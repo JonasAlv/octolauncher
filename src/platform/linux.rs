@@ -138,6 +138,14 @@ fn which(bin: &str) -> bool {
     std::env::split_paths(&paths).any(|dir| dir.join(bin).is_file())
 }
 
+pub fn has_umu_run() -> bool {
+    which("umu-run")
+}
+
+pub fn has_system_wine() -> bool {
+    which("wine")
+}
+
 async fn systemd_run_available() -> bool {
     if !which("systemd-run") {
         return false;

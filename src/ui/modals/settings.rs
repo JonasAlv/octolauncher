@@ -99,26 +99,67 @@ pub fn ui(app: &mut OctoApp, ctx: &egui::Context, p: Palette) {
 
                     #[cfg(target_os = "linux")]
                     {
-                        let selected = app.prefs.proton_path.as_deref().unwrap_or("Auto");
+                        let has_umu = crate::platform::has_umu_run();
+                        let has_cachy_wine = crate::platform::has_wine_cachyos();
+                        let has_wine = crate::platform::has_system_wine();
+
+                        let mut options: Vec<String> = Vec::new();
+                        if has_umu {
+                            options.push("Auto (UMU GE-Proton)".to_string());
+                        }
+                        for pv in &app.proton_versions {
+                            options.push(pv.name.clone());
+                        }
+                        if has_cachy_wine {
+                            options.push("wine-cachyOS".to_string());
+                        }
+                        if has_wine {
+                            options.push("System Wine".to_string());
+                        }
+
+                        let selected_label = if !app.prefs.use_proton {
+                            if app.prefs.proton_path.as_deref()
+                                == Some(crate::platform::WINE_CACHYOS_BIN)
+                            {
+                                "wine-cachyOS".to_string()
+                            } else {
+                                "System Wine".to_string()
+                            }
+                        } else if let Some(saved_path) = app.prefs.proton_path.as_deref() {
+                            app.proton_versions
+                                .iter()
+                                .find(|pv| pv.path.to_string_lossy() == saved_path)
+                                .map(|pv| pv.name.clone())
+                                .unwrap_or_else(|| {
+                                    std::path::Path::new(saved_path)
+                                        .file_name()
+                                        .map(|n| n.to_string_lossy().to_string())
+                                        .unwrap_or_else(|| saved_path.to_string())
+                                })
+                        } else if has_umu {
+                            "Auto (UMU GE-Proton)".to_string()
+                        } else if let Some(first) = app.proton_versions.first() {
+                            first.name.clone()
+                        } else {
+                            "System Wine".to_string()
+                        };
+
                         row_label(
                             ui,
                             "Wine / Proton Runner",
-                            "Runner used to launch WoW.exe on Linux.",
+                            "Defaults to umu-run, then Proton, then plain Wine.",
                             p,
                             |ui| {
                                 egui::ComboBox::from_id_salt("proton_picker")
-                                    .selected_text(selected)
+                                    .width(200.0)
+                                    .selected_text(&selected_label)
                                     .show_ui(ui, |ui| {
-                                        for pv in &app.proton_versions {
+                                        for label in &options {
                                             if ui
-                                                .selectable_label(
-                                                    app.prefs.proton_path.as_deref()
-                                                        == Some(pv.name.as_str()),
-                                                    &pv.name,
-                                                )
+                                                .selectable_label(selected_label == *label, label)
                                                 .clicked()
                                             {
-                                                app.emit(Message::SelectProton(pv.name.clone()));
+                                                app.emit(Message::SelectProton(label.clone()));
                                             }
                                         }
                                     });
