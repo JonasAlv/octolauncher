@@ -1,6 +1,5 @@
 pub mod schema;
 pub mod server;
-pub mod theme;
 
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;

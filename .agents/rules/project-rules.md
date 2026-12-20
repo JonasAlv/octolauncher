@@ -18,7 +18,7 @@ All contributors and AI agents working in this repository must follow these rule
 2. **Idiomatic Rust & `egui` (`eframe` + `glow`) Architecture**
    - Write idiomatic, convention-safe Rust following standard community practices and `egui` immediate-mode design guidelines (no Elm-architecture boilerplate).
    - Mutate synchronous UI state directly inside `ui()` and call `persist()` when preferences change; use `mpsc` channels and `UiTask` on the shared `tokio` runtime strictly for background async work and external events drained in `eframe::App::logic()`.
-   - Keep centralized `Palette` tokens in `src/ui/theme.rs` backed by the dev-only embedded `assets/themes/warcraft.toml` spec, square corners (`CornerRadius::ZERO`), a single main `panel_frame()` per tab (no nested list boxes), and exclusive use of **Tabler Icons** (`assets/fonts/tabler-icons.ttf`).
+   - Keep centralized `Palette` constants in `src/ui/theme.rs`, square corners (`CornerRadius::ZERO`), a single main `panel_frame()` per tab (no nested list boxes), and exclusive use of **Tabler Icons** (`assets/fonts/tabler-icons.ttf`).
 
 3. **No Fallbacks / Fail Fast**
    - Never add or keep legacy compatibility shims, JSON config fallbacks (TOML `config.toml` is the only config format), or silent error-swallowing branches for superseded prototypes.

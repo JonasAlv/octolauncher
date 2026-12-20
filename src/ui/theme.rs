@@ -4,7 +4,28 @@ use egui::{
     Color32, CornerRadius, FontData, FontDefinitions, FontFamily, FontId, Shadow, Stroke, Visuals,
 };
 
-use crate::config::theme::{load_theme_spec, parse_hex_rgba};
+// Warcraft theme palette constants (previously assets/themes/warcraft.toml)
+const SURFACE_TINT_STRENGTH: f32 = 0.10;
+const ACCENT: Color32 = Color32::from_rgb(0xE2, 0x9F, 0x17);
+const CTA_BORDER: Color32 = Color32::from_rgb(0xF6, 0xD8, 0x11);
+const CTA_HOVER: Color32 = Color32::from_rgb(0xF1, 0xB8, 0x2A);
+const CANVAS: Color32 = Color32::from_rgb(0x0E, 0x0C, 0x0B);
+const PANEL: Color32 = Color32::from_rgb(0x14, 0x11, 0x0F);
+const CARD: Color32 = Color32::from_rgb(0x1C, 0x18, 0x15);
+const ELEVATED: Color32 = Color32::from_rgb(0x27, 0x22, 0x1D);
+const PANEL_ALPHA: f32 = 0.78;
+const CARD_ALPHA: f32 = 0.80;
+const ELEVATED_ALPHA: f32 = 0.86;
+const GOLD_BORDER_RGB: (u8, u8, u8) = (0xB7, 0x94, 0x43);
+const DIVIDER_ALPHA: u8 = 0x2E;
+const FRAME_BORDER_ALPHA: u8 = 0x47;
+const CARD_BORDER_ALPHA: u8 = 0x29;
+const WINDOW_BORDER_ALPHA: u8 = 0x2E;
+const TEXT_PRIMARY: Color32 = Color32::from_rgb(0xF0, 0xEC, 0xE1);
+const TEXT_SECONDARY: Color32 = Color32::from_rgb(0xAD, 0xAB, 0xA8);
+const TEXT_MUTED: Color32 = Color32::from_rgb(0x7A, 0x78, 0x77);
+const WARNING: Color32 = Color32::from_rgb(0xD6, 0xB2, 0x66);
+const DANGER: Color32 = Color32::from_rgb(0xDB, 0x57, 0x57);
 
 pub const TABLER_FONT_NAME: &str = "tabler-icons";
 pub const WOW_FONT_NAME: &str = "Goodmountain";
@@ -120,11 +141,6 @@ fn rgba_f32_to_color32(r: f32, g: f32, b: f32, a: f32) -> Color32 {
     )
 }
 
-fn hex_color(hex: &str) -> Color32 {
-    let (r, g, b, a) = parse_hex_rgba(hex).unwrap_or((1.0, 0.0, 1.0, 1.0));
-    rgba_f32_to_color32(r, g, b, a)
-}
-
 fn to_linear(c: u8) -> f32 {
     let s = c as f32 / 255.0;
     if s <= 0.04045 {
@@ -230,58 +246,48 @@ impl Palette {
     }
 
     pub fn resolve(bg_accent: Option<(f32, f32, f32)>) -> Self {
-        let spec = load_theme_spec();
         let is_dark = true;
-        let colors = &spec.dark;
-        let mono = hex_color(&colors.mono_accent);
-        let accent = spec.fixed_accent.as_deref().map(hex_color).unwrap_or(mono);
+        let accent = ACCENT;
         let accent_text = on_accent_color(accent);
-        let strength = spec.surface_tint_strength;
-        let tint = if strength > 0.0 {
-            bg_accent.map(|(r, g, b)| rgba_f32_to_color32(r, g, b, 1.0))
-        } else {
-            None
-        };
+        let strength = SURFACE_TINT_STRENGTH;
+        let tint = bg_accent.map(|(r, g, b)| rgba_f32_to_color32(r, g, b, 1.0));
 
-        let canvas = apply_tint(hex_color(&colors.canvas), tint, strength);
-        let panel = with_alpha(
-            apply_tint(hex_color(&colors.panel), tint, strength),
-            colors.panel_alpha,
-        );
-        let card = with_alpha(
-            apply_tint(hex_color(&colors.card), tint, strength),
-            colors.card_alpha,
-        );
-        let elevated = with_alpha(
-            apply_tint(hex_color(&colors.elevated), tint, strength),
-            colors.elevated_alpha,
-        );
+        let canvas = apply_tint(CANVAS, tint, strength);
+        let panel = with_alpha(apply_tint(PANEL, tint, strength), PANEL_ALPHA);
+        let card = with_alpha(apply_tint(CARD, tint, strength), CARD_ALPHA);
+        let elevated = with_alpha(apply_tint(ELEVATED, tint, strength), ELEVATED_ALPHA);
+
+        let (br, bg, bb) = GOLD_BORDER_RGB;
+        let divider = Color32::from_rgba_unmultiplied(br, bg, bb, DIVIDER_ALPHA);
+        let frame_border = Color32::from_rgba_unmultiplied(br, bg, bb, FRAME_BORDER_ALPHA);
+        let card_border = Color32::from_rgba_unmultiplied(br, bg, bb, CARD_BORDER_ALPHA);
+        let window_border = Color32::from_rgba_unmultiplied(0xFF, 0xFF, 0xFF, WINDOW_BORDER_ALPHA);
 
         Self {
             is_dark,
             has_background: true,
-            heading_uses_accent: spec.heading_uses_accent,
-            borderless_icon_buttons: spec.borderless_icon_buttons,
-            use_wow_font: spec.display_font == WOW_FONT_NAME,
-            use_mono_font: spec.mono_font == MONO_FONT_NAME,
-            cta_border: hex_color(&spec.cta_border),
-            cta_hover: hex_color(&spec.cta_hover),
+            heading_uses_accent: true,
+            borderless_icon_buttons: true,
+            use_wow_font: true,
+            use_mono_font: true,
+            cta_border: CTA_BORDER,
+            cta_hover: CTA_HOVER,
             canvas,
             panel,
             card,
             elevated,
-            divider: apply_tint(hex_color(&colors.divider), tint, strength),
-            frame_border: apply_tint(hex_color(&colors.frame_border), tint, strength),
-            card_border: apply_tint(hex_color(&colors.card_border), tint, strength),
-            window_border: apply_tint(hex_color(&colors.window_border), tint, strength),
-            text_primary: hex_color(&colors.text_primary),
-            text_secondary: hex_color(&colors.text_secondary),
-            text_muted: hex_color(&colors.text_muted),
+            divider: apply_tint(divider, tint, strength),
+            frame_border: apply_tint(frame_border, tint, strength),
+            card_border: apply_tint(card_border, tint, strength),
+            window_border: apply_tint(window_border, tint, strength),
+            text_primary: TEXT_PRIMARY,
+            text_secondary: TEXT_SECONDARY,
+            text_muted: TEXT_MUTED,
             accent,
             accent_fg: contrast_accent_fg(accent, card, is_dark),
             accent_text,
-            warning: hex_color(&colors.warning),
-            danger: hex_color(&colors.danger),
+            warning: WARNING,
+            danger: DANGER,
         }
     }
 
