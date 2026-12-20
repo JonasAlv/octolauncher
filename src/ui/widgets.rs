@@ -1,6 +1,6 @@
 use egui::{
-    Align, Color32, CornerRadius, FontId, Layout, Rect, Response, RichText, Sense, Stroke, Ui,
-    Vec2, pos2,
+    Align, Color32, CornerRadius, CursorIcon, FontId, Layout, Rect, Response, RichText, Sense,
+    Stroke, Ui, Vec2, pos2,
 };
 
 use crate::config::theme::{NavStyle, SubTabsStyle};
@@ -54,6 +54,44 @@ pub fn accent_label(ui: &mut Ui, label: &str, size: f32, p: Palette) -> Response
     resp
 }
 
+pub fn accent_link(
+    ui: &mut Ui,
+    icon: Option<&str>,
+    label: &str,
+    size: f32,
+    p: Palette,
+) -> Response {
+    let font = FontId::proportional(size);
+    let label_galley = ui
+        .painter()
+        .layout_no_wrap(label.to_owned(), font, p.accent_fg);
+    let icon_galley = icon.map(|g| {
+        ui.painter()
+            .layout_no_wrap(g.to_owned(), Palette::tabler_font_id(size), p.accent_fg)
+    });
+    let gap = if icon_galley.is_some() { 5.0 } else { 0.0 };
+    let icon_w = icon_galley.as_ref().map_or(0.0, |g| g.size().x);
+    let total_h = icon_galley.as_ref().map_or(label_galley.size().y, |g| {
+        g.size().y.max(label_galley.size().y)
+    });
+    let total_size = Vec2::new(icon_w + gap + label_galley.size().x, total_h);
+    let (rect, resp) = ui.allocate_exact_size(total_size, Sense::click());
+    let color = if resp.hovered() && p.has_background {
+        p.cta_hover
+    } else {
+        p.accent_fg
+    };
+    let mut x = rect.left();
+    if let Some(ig) = icon_galley {
+        let iy = rect.center().y - ig.size().y * 0.5;
+        paint_galley(ui.painter(), pos2(x, iy), ig, color, p);
+        x += icon_w + gap;
+    }
+    let ly = rect.center().y - label_galley.size().y * 0.5;
+    paint_galley(ui.painter(), pos2(x, ly), label_galley, color, p);
+    resp.on_hover_cursor(CursorIcon::PointingHand)
+}
+
 pub fn nav_tab_button(ui: &mut Ui, label: &str, active: bool, p: Palette) -> bool {
     if p.nav_style == NavStyle::PillBar {
         return pill_tab_button(ui, label, active, p, [14.0, 6.0]);
@@ -87,7 +125,7 @@ pub fn nav_tab_button(ui: &mut Ui, label: &str, active: bool, p: Palette) -> boo
         ui.painter()
             .rect_filled(urect, CornerRadius::ZERO, p.accent_fg);
     }
-    resp.clicked()
+    resp.on_hover_cursor(CursorIcon::PointingHand).clicked()
 }
 
 pub fn branch_tab_button(
@@ -139,7 +177,7 @@ pub fn branch_tab_button(
         ui.painter()
             .rect_filled(urect, CornerRadius::ZERO, p.accent_fg);
     }
-    enabled && resp.clicked()
+    enabled && resp.on_hover_cursor(CursorIcon::PointingHand).clicked()
 }
 
 pub fn pill_tab_button(
@@ -180,7 +218,7 @@ pub fn pill_tab_button(
     );
     ui.painter()
         .galley(rect.center() - fg_galley.size() * 0.5, fg_galley, fg);
-    resp.clicked()
+    resp.on_hover_cursor(CursorIcon::PointingHand).clicked()
 }
 
 pub fn sub_tabs_bar(ui: &mut Ui, tabs: &[(&str, bool)], p: Palette) -> Option<usize> {
@@ -194,14 +232,16 @@ pub fn sub_tabs_bar(ui: &mut Ui, tabs: &[(&str, bool)], p: Palette) -> Option<us
                 } else {
                     p.text_secondary
                 };
-                let resp = ui.add(
-                    egui::Button::new(
-                        RichText::new(*label)
-                            .font(p.display_font_id(tokens::FONT_SECTION))
-                            .color(color),
+                let resp = ui
+                    .add(
+                        egui::Button::new(
+                            RichText::new(*label)
+                                .font(p.display_font_id(tokens::FONT_SECTION))
+                                .color(color),
+                        )
+                        .frame(false),
                     )
-                    .frame(false),
-                );
+                    .on_hover_cursor(CursorIcon::PointingHand);
                 if resp.clicked() {
                     clicked = Some(idx);
                 }
@@ -255,7 +295,7 @@ pub fn icon_button(ui: &mut Ui, glyph: &str, size: f32, color: Color32, p: Palet
         .layout_no_wrap(glyph.to_owned(), Palette::tabler_font_id(size), fg);
     ui.painter()
         .galley(rect.center() - galley.size() * 0.5, galley, fg);
-    resp
+    resp.on_hover_cursor(CursorIcon::PointingHand)
 }
 
 pub fn ghost_icon_button(
@@ -275,7 +315,7 @@ pub fn ghost_icon_button(
             .layout_no_wrap(glyph.to_owned(), Palette::tabler_font_id(size), color);
     ui.painter()
         .galley(rect.center() - galley.size() * 0.5, galley, color);
-    resp
+    resp.on_hover_cursor(CursorIcon::PointingHand)
 }
 
 pub fn ghost_button(
@@ -289,7 +329,7 @@ pub fn ghost_button(
         .fill(Color32::TRANSPARENT)
         .stroke(Stroke::NONE)
         .corner_radius(CornerRadius::ZERO);
-    ui.add(btn)
+    ui.add(btn).on_hover_cursor(CursorIcon::PointingHand)
 }
 
 pub fn outlined_button(ui: &mut Ui, label: &str, p: Palette, enabled: bool) -> Response {
@@ -309,7 +349,12 @@ pub fn outlined_button(ui: &mut Ui, label: &str, p: Palette, enabled: bool) -> R
     ))
     .corner_radius(CornerRadius::ZERO)
     .min_size(Vec2::new(0.0, 34.0));
-    ui.add_enabled(enabled, btn)
+    let resp = ui.add_enabled(enabled, btn);
+    if enabled {
+        resp.on_hover_cursor(CursorIcon::PointingHand)
+    } else {
+        resp
+    }
 }
 
 pub fn primary_cta_button(ui: &mut Ui, label: &str, p: Palette, enabled: bool) -> Response {
@@ -361,7 +406,11 @@ pub fn primary_cta_button(ui: &mut Ui, label: &str, p: Palette, enabled: bool) -
     let fg_galley = ui.painter().layout_no_wrap(label.to_owned(), font, fg);
     ui.painter()
         .galley(rect.center() - fg_galley.size() * 0.5, fg_galley, fg);
-    resp
+    if enabled {
+        resp.on_hover_cursor(CursorIcon::PointingHand)
+    } else {
+        resp
+    }
 }
 
 pub fn toggle_switch(ui: &mut Ui, on: &mut bool, p: Palette) -> Response {
@@ -389,7 +438,7 @@ pub fn toggle_switch(ui: &mut Ui, on: &mut bool, p: Palette) -> Response {
     let knob_col = if *on { p.accent_text } else { p.text_secondary };
     ui.painter()
         .circle_filled(pos2(knob_x, rect.center().y), radius - 3.0, knob_col);
-    response
+    response.on_hover_cursor(CursorIcon::PointingHand)
 }
 
 pub fn toggle_row(

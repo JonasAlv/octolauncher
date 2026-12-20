@@ -4,7 +4,7 @@ use crate::core::news::NewsItem;
 use crate::ui::app::{Message, OctoApp};
 use crate::ui::theme::{Palette, icons};
 use crate::ui::tokens;
-use crate::ui::widgets::{accent_label, ghost_icon_button, icon_text, subtle_rule};
+use crate::ui::widgets::{accent_link, ghost_icon_button, subtle_rule};
 
 pub fn ui(app: &OctoApp, ui: &mut Ui, p: Palette) {
     let total_w = ui.available_width();
@@ -172,32 +172,17 @@ fn news_column(
                                                     .size(tokens::FONT_BODY)
                                                     .color(p.text_primary),
                                             );
-                                            if let Some(url) = &item.url {
-                                                let resp = ui.horizontal(|ui| {
-                                                    ui.spacing_mut().item_spacing.x = 5.0;
-                                                    ui.label(icon_text(
-                                                        icons::LINK_EXTERNAL,
-                                                        tokens::ICON_SM,
-                                                        p.accent_fg,
-                                                    ));
-                                                    accent_label(
-                                                        ui,
-                                                        "Read more",
-                                                        tokens::FONT_CAPTION,
-                                                        p,
-                                                    )
-                                                });
-                                                if resp
-                                                    .response
-                                                    .interact(egui::Sense::click())
-                                                    .clicked()
-                                                    || resp
-                                                        .inner
-                                                        .interact(egui::Sense::click())
-                                                        .clicked()
-                                                {
-                                                    app.emit(Message::OpenUrl(url.clone()));
-                                                }
+                                            if let Some(url) = &item.url
+                                                && accent_link(
+                                                    ui,
+                                                    Some(icons::LINK_EXTERNAL),
+                                                    "Read more",
+                                                    tokens::FONT_CAPTION,
+                                                    p,
+                                                )
+                                                .clicked()
+                                            {
+                                                app.emit(Message::OpenUrl(url.clone()));
                                             }
                                         });
                                     });

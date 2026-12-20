@@ -5,7 +5,7 @@ use crate::ui::app::{AddonTab, Message, OctoApp};
 use crate::ui::theme::{Palette, icons};
 use crate::ui::tokens;
 use crate::ui::widgets::{
-    accent_label, ghost_button, ghost_icon_button, icon_text, outlined_button, primary_cta_button,
+    accent_link, ghost_button, ghost_icon_button, icon_text, outlined_button, primary_cta_button,
     sub_tabs_bar, subtle_rule,
 };
 
@@ -54,12 +54,15 @@ pub fn ui(app: &mut OctoApp, ui: &mut Ui, p: Palette) {
                             if ghost_button(ui, "Catalogs", p.text_secondary, p).clicked() {
                                 app.emit(Message::OpenCatalogsDir);
                             }
-                            let add_resp = ui.horizontal(|ui| {
-                                ui.spacing_mut().item_spacing.x = 4.0;
-                                accent_label(ui, "Add custom", tokens::FONT_CAPTION, p);
-                                ui.label(icon_text(icons::ADD, tokens::ICON_XS, p.accent_fg));
-                            });
-                            if add_resp.response.interact(egui::Sense::click()).clicked() {
+                            if accent_link(
+                                ui,
+                                Some(icons::ADD),
+                                "Add custom",
+                                tokens::FONT_CAPTION,
+                                p,
+                            )
+                            .clicked()
+                            {
                                 app.show_custom_addon = !app.show_custom_addon;
                             }
                             if ui

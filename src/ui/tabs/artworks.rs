@@ -211,7 +211,11 @@ fn artwork_card(app: &OctoApp, ui: &mut Ui, item: &ArtworkItem, width: f32, p: P
                         ui.painter()
                             .galley(rect.center() - g.size() * 0.5, g, p.text_muted);
                     }
-                    if resp.clicked() && downloading_pct.is_none() {
+                    if resp
+                        .on_hover_cursor(egui::CursorIcon::PointingHand)
+                        .clicked()
+                        && downloading_pct.is_none()
+                    {
                         app.emit(Message::DownloadArtwork(item.id.clone()));
                     }
 

@@ -6,7 +6,7 @@ use crate::ui::app::{Message, OctoApp, Tab};
 use crate::ui::theme::{Palette, icons};
 use crate::ui::tokens;
 use crate::ui::widgets::{
-    accent_label, branch_tab_button, ghost_button, icon_button, icon_text, nav_tab_button,
+    accent_label, accent_link, branch_tab_button, ghost_button, icon_button, nav_tab_button,
     outlined_button, primary_cta_button,
 };
 
@@ -195,20 +195,16 @@ pub fn footer(app: &mut OctoApp, shell_ui: &mut Ui, p: Palette) {
                     if ghost_button(ui, "Sign out", p.text_muted, p).clicked() {
                         app.emit(Message::SignOutPriority);
                     }
-                } else {
-                    let resp = ui.horizontal(|ui| {
-                        ui.label(icon_text(
-                            icons::LINK_EXTERNAL,
-                            tokens::ICON_SM,
-                            p.accent_fg,
-                        ));
-                        accent_label(ui, "Sign in for priority login", tokens::FONT_BODY, p)
-                    });
-                    if resp.response.interact(Sense::click()).clicked()
-                        || resp.inner.interact(Sense::click()).clicked()
-                    {
-                        app.emit(Message::SignInPriority);
-                    }
+                } else if accent_link(
+                    ui,
+                    Some(icons::LINK_EXTERNAL),
+                    "Sign in for priority login",
+                    tokens::FONT_BODY,
+                    p,
+                )
+                .clicked()
+                {
+                    app.emit(Message::SignInPriority);
                 }
             });
             ui.label(
