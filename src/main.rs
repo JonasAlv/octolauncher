@@ -84,10 +84,9 @@ fn log_system_info(prefs: &Preferences) {
     }
 
     tracing::info!(
-        "Config: server={:?}, locale={}, software_rendering={}, client_dir={:?}",
+        "Config: server={:?}, locale={}, client_dir={:?}",
         prefs.server,
         prefs.locale.tag(),
-        prefs.software_rendering,
         prefs.client_dir
     );
 }

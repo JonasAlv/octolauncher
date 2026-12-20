@@ -185,8 +185,6 @@ pub struct Preferences {
     #[serde(default)]
     pub background_artwork: Option<String>,
     #[serde(default)]
-    pub software_rendering: bool,
-    #[serde(default)]
     pub launch_args: String,
     #[serde(default = "default_true")]
     pub share_downloads: bool,
@@ -227,7 +225,6 @@ impl Default for Preferences {
             exit_on_launch: false,
             minimize_to_tray_on_play: true,
             background_artwork: None,
-            software_rendering: false,
             launch_args: String::new(),
             share_downloads: true,
             use_torrent_download: false,

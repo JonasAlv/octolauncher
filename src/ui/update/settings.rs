@@ -343,13 +343,6 @@ impl OctoApp {
                 self.persist();
                 Some(Task::none())
             }
-            Message::ToggleSoftwareRendering(v) => {
-                self.prefs.software_rendering = v;
-                self.persist();
-                self.status_line =
-                    "Software rendering setting saved (restart to apply).".to_string();
-                Some(Task::none())
-            }
             Message::ToggleProtonWayland(v) => {
                 self.prefs.proton_wayland = v;
                 self.persist();

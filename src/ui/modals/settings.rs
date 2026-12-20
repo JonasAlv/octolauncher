@@ -238,16 +238,6 @@ pub fn ui(app: &mut OctoApp, ctx: &egui::Context, p: Palette) {
                     );
                     subtle_rule(ui, p);
 
-                    toggle_setting(
-                        ui,
-                        "Software Rendering",
-                        "Legacy renderer flag (restarts required).",
-                        app.prefs.software_rendering,
-                        p,
-                        |v| app.emit(Message::ToggleSoftwareRendering(v)),
-                    );
-                    subtle_rule(ui, p);
-
                     row_label(
                         ui,
                         "Launch Arguments",

@@ -84,7 +84,6 @@ pub enum Message {
     ToggleShareDownloads(bool),
     ToggleTorrentDownload(bool),
     ToggleExitOnLaunch(bool),
-    ToggleSoftwareRendering(bool),
     ToggleProtonWayland(bool),
     ToggleProtonWow64(bool),
     SetLaunchArgs(String),

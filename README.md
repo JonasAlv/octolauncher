@@ -13,7 +13,7 @@ A fast, native, cross-platform Rust launcher for **OctoWoW (Mysteries of Azeroth
 
 #### Inspiration
 
-- Built with **Rust** and **Iced** using the Elm architecture (`Model -> Message -> update -> view`).
+- Built with **Rust**, **`egui` / `eframe` (`glow`)**, and **`tokio`** using immediate-mode UI state with async background tasks.
 - Designed for low memory usage, local TOML caching, modular DLL/HD mod management, and one-click self-updating.
 
 

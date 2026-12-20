@@ -23,7 +23,7 @@ All contributors and AI agents working in this repository must follow these rule
 3. **No Fallbacks / Fail Fast**
    - Never add or keep legacy compatibility shims, JSON config fallbacks (TOML `config.toml` is the only config format), or silent error-swallowing branches for superseded prototypes.
    - When replacing an implementation, delete the old path completely and surface clear, contextual errors (`anyhow::Context` / `thiserror`).
-   - Only keep explicit branching when required by actively supported runtime targets (e.g., `#[cfg(target_os = "linux")]` vs `windows`, `umu-run` vs Steam Proton vs `System Wine` / `wine-cachyOS`, or `wgpu` vs `tiny-skia` software rendering).
+   - Only keep explicit branching when required by actively supported runtime targets (e.g., `#[cfg(target_os = "linux")]` vs `windows`, `umu-run` vs Steam Proton vs `System Wine` / `wine-cachyOS`).
 
 ---
 
@@ -68,7 +68,7 @@ cargo fmt --check
 cargo clippy --locked --all-targets -- -D warnings
 cargo test --locked
 ```
-plus enforces zero `egui`/`eframe`/`iced` references in `src/core/` and `src/platform/`.
+plus enforces zero `egui`/`eframe` references in `src/core/` and `src/platform/`.
 
 All checks must pass with **0 formatting diffs, 0 warnings, and 0 errors** (`warnings = "deny"` / `-D warnings` and `undocumented_unsafe_blocks = "deny"` are enforced).
 - **Handle warnings cleanly:** Fix the underlying cause (remove dead code, fix types/borrows, or satisfy the invariant) — never silence warnings with `#[allow(...)]`, `#[expect(...)]`, or dummy workarounds.
