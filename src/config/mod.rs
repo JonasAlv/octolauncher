@@ -15,6 +15,15 @@ pub fn app_config_dir() -> Result<PathBuf> {
     Ok(base.config_dir().join("octolauncher"))
 }
 
+pub fn hex_lower(bytes: &[u8]) -> String {
+    use std::fmt::Write;
+    let mut out = String::with_capacity(bytes.len() * 2);
+    for b in bytes {
+        let _ = write!(out, "{b:02x}");
+    }
+    out
+}
+
 pub fn config_file_path() -> Result<PathBuf> {
     Ok(app_config_dir()?.join("preferences.toml"))
 }
@@ -25,7 +34,10 @@ pub fn init_log_file_path() -> Result<PathBuf> {
     if let Some(existing) = ACTIVE_LOG_PATH.get() {
         return Ok(existing.clone());
     }
-    let stamp = chrono::Local::now().format("%Y-%m-%d_%H-%M-%S");
+    let stamp = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_secs())
+        .unwrap_or(0);
     let path = app_config_dir()?
         .join("logs")
         .join(format!("octolauncher-{stamp}.log"));

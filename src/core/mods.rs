@@ -134,7 +134,7 @@ pub async fn install_mod_with_url(
     if url == def.download_url
         && let Some(expected) = def.sha256.as_deref()
     {
-        let digest = hex::encode(Sha256::digest(&bytes));
+        let digest = crate::config::hex_lower(&Sha256::digest(&bytes));
         if !digest.eq_ignore_ascii_case(expected) {
             anyhow::bail!(
                 "SHA-256 mismatch for {}: expected {expected}, got {digest}",

@@ -4660,14 +4660,12 @@ name = "octolauncher"
 version = "0.1.0"
 dependencies = [
  "anyhow",
- "chrono",
  "directories",
  "eframe",
  "egui",
  "flate2",
  "futures",
  "gix",
- "hex",
  "image",
  "librqbit",
  "open",
@@ -4678,7 +4676,6 @@ dependencies = [
  "sha1",
  "sha2 0.10.9",
  "tar",
- "thiserror 2.0.21",
  "tokio",
  "toml",
  "tracing",

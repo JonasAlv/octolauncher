@@ -27,7 +27,6 @@ const DANGER: Color32 = Color32::from_rgb(0xDB, 0x57, 0x57);
 
 pub const TABLER_FONT_NAME: &str = "tabler-icons";
 pub const WOW_FONT_NAME: &str = "Goodmountain";
-pub const MONO_FONT_NAME: &str = "JetBrains Mono";
 
 pub mod icons {
     pub const ADD: &str = "\u{eb0b}";
@@ -62,12 +61,6 @@ pub fn install_fonts(ctx: &egui::Context) {
             "../../assets/fonts/Goodmountain-Regular.otf"
         ))),
     );
-    fonts.font_data.insert(
-        MONO_FONT_NAME.to_owned(),
-        Arc::new(FontData::from_static(include_bytes!(
-            "../../assets/fonts/JetBrainsMono-Regular.ttf"
-        ))),
-    );
 
     fonts
         .families
@@ -85,12 +78,6 @@ pub fn install_fonts(ctx: &egui::Context) {
         .entry(FontFamily::Name(WOW_FONT_NAME.into()))
         .or_default()
         .extend([WOW_FONT_NAME.to_owned(), first_prop]);
-
-    fonts
-        .families
-        .entry(FontFamily::Name(MONO_FONT_NAME.into()))
-        .or_default()
-        .push(MONO_FONT_NAME.to_owned());
 
     // Add tabler-icons as fallback so glyphs never render as boxes if used inline.
     fonts
@@ -209,7 +196,7 @@ impl Palette {
     }
 
     pub fn mono_font_id(self, size: f32) -> FontId {
-        FontId::new(size, FontFamily::Name(MONO_FONT_NAME.into()))
+        FontId::monospace(size)
     }
 
     pub fn tabler_font_id(size: f32) -> FontId {

@@ -103,7 +103,7 @@ fn generate_state() -> String {
     hasher.update(h1.finish().to_le_bytes());
     hasher.update(h2.to_le_bytes());
     hasher.update(std::process::id().to_le_bytes());
-    let full = hex::encode(hasher.finalize());
+    let full = crate::config::hex_lower(&hasher.finalize());
     full[..32].to_string()
 }
 

@@ -51,8 +51,8 @@ impl InlineHasher {
 
     fn finalize_hex(self) -> String {
         match self {
-            Self::Sha1(h) => hex::encode(h.finalize()),
-            Self::Sha256(h) => hex::encode(h.finalize()),
+            Self::Sha1(h) => crate::config::hex_lower(&h.finalize()),
+            Self::Sha256(h) => crate::config::hex_lower(&h.finalize()),
         }
     }
 }
