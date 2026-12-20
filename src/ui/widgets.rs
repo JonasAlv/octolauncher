@@ -19,7 +19,7 @@ pub fn subtle_rule(ui: &mut Ui, p: Palette) {
         .rect_filled(rect, CornerRadius::ZERO, p.divider);
 }
 
-/// Paints a pre-laid-out galley with a lightweight 1px 4-way dark outline.
+/// Paints a pre-laid-out galley with a classic soft offset drop shadow.
 /// Reuses the same `Arc<Galley>` so there is zero extra text shaping.
 fn paint_galley(
     painter: &egui::Painter,
@@ -28,15 +28,8 @@ fn paint_galley(
     color: Color32,
     _p: Palette,
 ) {
-    let outline = Color32::from_rgba_unmultiplied(0, 0, 0, 210);
-    for offset in [
-        Vec2::new(-1.0, 0.0),
-        Vec2::new(1.0, 0.0),
-        Vec2::new(0.0, -1.0),
-        Vec2::new(0.0, 1.0),
-    ] {
-        painter.galley_with_override_text_color(pos + offset, galley.clone(), outline);
-    }
+    let shadow = Color32::from_rgba_unmultiplied(0, 0, 0, 190);
+    painter.galley_with_override_text_color(pos + Vec2::new(1.5, 1.5), galley.clone(), shadow);
     painter.galley_with_override_text_color(pos, galley, color);
 }
 
