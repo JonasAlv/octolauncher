@@ -75,7 +75,7 @@ pub fn header(app: &mut OctoApp, shell_ui: &mut Ui, ctx: &egui::Context, p: Pale
 
     // Top-right locale picker, settings, and window controls
     let ctrl_rect = Rect::from_min_max(
-        pos2(header_rect.right() - 220.0, header_rect.top()),
+        pos2(header_rect.right() - 240.0, header_rect.top()),
         header_rect.max,
     );
     let mut ctrl_ui = shell_ui.new_child(
@@ -87,8 +87,8 @@ pub fn header(app: &mut OctoApp, shell_ui: &mut Ui, ctx: &egui::Context, p: Pale
     if icon_button(
         &mut ctrl_ui,
         icons::CLOSE,
-        tokens::ICON_SM,
-        p.text_secondary,
+        tokens::ICON_LG,
+        p.text_primary,
         p,
     )
     .clicked()
@@ -100,15 +100,7 @@ pub fn header(app: &mut OctoApp, shell_ui: &mut Ui, ctx: &egui::Context, p: Pale
     } else {
         icons::MAXIMIZE
     };
-    if icon_button(
-        &mut ctrl_ui,
-        max_glyph,
-        tokens::ICON_SM,
-        p.text_secondary,
-        p,
-    )
-    .clicked()
-    {
+    if icon_button(&mut ctrl_ui, max_glyph, tokens::ICON_LG, p.text_primary, p).clicked() {
         let next = !ctx.input(|i| i.viewport().maximized.unwrap_or(false));
         app.is_maximized = next;
         ctx.send_viewport_cmd(ViewportCommand::Maximized(next));
@@ -116,8 +108,8 @@ pub fn header(app: &mut OctoApp, shell_ui: &mut Ui, ctx: &egui::Context, p: Pale
     if icon_button(
         &mut ctrl_ui,
         icons::MINIMIZE,
-        tokens::ICON_SM,
-        p.text_secondary,
+        tokens::ICON_LG,
+        p.text_primary,
         p,
     )
     .clicked()
@@ -127,8 +119,8 @@ pub fn header(app: &mut OctoApp, shell_ui: &mut Ui, ctx: &egui::Context, p: Pale
     if icon_button(
         &mut ctrl_ui,
         icons::GEAR,
-        tokens::ICON_SM,
-        p.text_secondary,
+        tokens::ICON_LG,
+        p.text_primary,
         p,
     )
     .clicked()

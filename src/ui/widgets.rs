@@ -293,8 +293,13 @@ pub fn icon_button(ui: &mut Ui, glyph: &str, size: f32, color: Color32, p: Palet
     let galley = ui
         .painter()
         .layout_no_wrap(glyph.to_owned(), Palette::tabler_font_id(size), fg);
-    ui.painter()
-        .galley(rect.center() - galley.size() * 0.5, galley, fg);
+    paint_galley(
+        ui.painter(),
+        rect.center() - galley.size() * 0.5,
+        galley,
+        fg,
+        p,
+    );
     resp.on_hover_cursor(CursorIcon::PointingHand)
 }
 
