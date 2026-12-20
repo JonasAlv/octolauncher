@@ -69,7 +69,8 @@ pub fn ui(app: &mut OctoApp, ui: &mut Ui, p: Palette) {
                                             if ghost_button(ui, "Configure Packs", p.accent_fg, p)
                                                 .clicked()
                                             {
-                                                app.emit(Message::ToggleHdPackConfig(true));
+                                                app.show_hd_pack_config = true;
+                                                app.refresh_mod_disk_state();
                                             }
                                         }
                                         ModsTab::Mods => {
@@ -98,7 +99,7 @@ pub fn ui(app: &mut OctoApp, ui: &mut Ui, p: Palette) {
                                             )
                                             .clicked()
                                             {
-                                                app.emit(Message::ToggleCustomModForm);
+                                                app.show_custom_mod = !app.show_custom_mod;
                                             }
                                         }
                                         ModsTab::Tweaks => {}
@@ -365,7 +366,8 @@ fn tweaks_ui(app: &mut OctoApp, ui: &mut Ui, p: Palette) {
         false,
         p,
     ) {
-        app.emit(Message::ToggleAutoLoot(v));
+        app.prefs.config.always_auto_loot = v;
+        app.persist();
     }
     subtle_rule(ui, p);
     if let Some(v) = toggle_row(
@@ -387,67 +389,73 @@ fn tweaks_ui(app: &mut OctoApp, ui: &mut Ui, p: Palette) {
         true,
         p,
     ) {
-        app.emit(Message::ToggleLargeAddress(v));
+        app.prefs.config.large_address = v;
+        app.persist();
     }
     subtle_rule(ui, p);
-    let mut nameplate = app.nameplate_input.clone();
     if input_row(
         ui,
         "Nameplate range",
         "Visible nameplate distance. [Vanilla: 20] [Classic: 41]",
-        &mut nameplate,
+        &mut app.nameplate_input,
         false,
         p,
-    ) {
-        app.emit(Message::SetNameplateRange(nameplate));
+    ) && let Ok(v) = app.nameplate_input.trim().parse::<f32>()
+    {
+        app.prefs.config.nameplate_range = v.clamp(10.0, 100.0);
+        app.persist();
     }
     subtle_rule(ui, p);
-    let mut fov = app.fov_input.clone();
     if input_row(
         ui,
         "Field of View",
         "Recommended for widescreen. [Vanilla: 90] [Tweaks: 110]",
-        &mut fov,
+        &mut app.fov_input,
         false,
         p,
-    ) {
-        app.emit(Message::SetFov(fov));
+    ) && let Ok(v) = app.fov_input.trim().parse::<f32>()
+    {
+        app.prefs.config.field_of_view = v.clamp(50.0, 140.0);
+        app.persist();
     }
     subtle_rule(ui, p);
-    let mut far_clip = app.far_clip_input.clone();
     if input_row(
         ui,
         "Render distance",
         "Maximum render distance. [Vanilla: 777] [Tweaks: 1500]",
-        &mut far_clip,
+        &mut app.far_clip_input,
         true,
         p,
-    ) {
-        app.emit(Message::SetFarClip(far_clip));
+    ) && let Ok(v) = app.far_clip_input.trim().parse::<f32>()
+    {
+        app.prefs.config.far_clip = v.clamp(177.0, 2000.0);
+        app.persist();
     }
     subtle_rule(ui, p);
-    let mut frill = app.frill_input.clone();
     if input_row(
         ui,
         "Ground clutter distance",
         "Ground clutter render distance. [Vanilla: 70] [Tweaks: 300]",
-        &mut frill,
+        &mut app.frill_input,
         false,
         p,
-    ) {
-        app.emit(Message::SetFrillDistance(frill));
+    ) && let Ok(v) = app.frill_input.trim().parse::<f32>()
+    {
+        app.prefs.config.frill_distance = v.clamp(30.0, 400.0);
+        app.persist();
     }
     subtle_rule(ui, p);
-    let mut camera = app.camera_input.clone();
     if input_row(
         ui,
         "Camera distance",
         "Maximum camera zoom-out distance. [Vanilla: 50] [Max: 100]",
-        &mut camera,
+        &mut app.camera_input,
         false,
         p,
-    ) {
-        app.emit(Message::SetCameraDistance(camera));
+    ) && let Ok(v) = app.camera_input.trim().parse::<f32>()
+    {
+        app.prefs.config.camera_distance = v.clamp(10.0, 100.0);
+        app.persist();
     }
     subtle_rule(ui, p);
     if let Some(v) = toggle_row(
@@ -458,7 +466,8 @@ fn tweaks_ui(app: &mut OctoApp, ui: &mut Ui, p: Palette) {
         true,
         p,
     ) {
-        app.emit(Message::ToggleSoundInBg(v));
+        app.prefs.config.sound_in_background = v;
+        app.persist();
     }
     subtle_rule(ui, p);
 
@@ -473,7 +482,14 @@ fn tweaks_ui(app: &mut OctoApp, ui: &mut Ui, p: Palette) {
         );
         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
             if outlined_button(ui, "Reset Defaults", p, true).clicked() {
-                app.emit(Message::ResetTweaks);
+                app.prefs.config = Default::default();
+                app.fov_input = app.prefs.config.field_of_view.to_string();
+                app.far_clip_input = app.prefs.config.far_clip.to_string();
+                app.frill_input = app.prefs.config.frill_distance.to_string();
+                app.camera_input = app.prefs.config.camera_distance.to_string();
+                app.nameplate_input = app.prefs.config.nameplate_range.to_string();
+                app.persist();
+                app.status_line = "Tweaks reset to defaults.".to_string();
             }
         });
     });

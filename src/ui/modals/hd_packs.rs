@@ -51,7 +51,7 @@ pub fn ui(app: &mut OctoApp, ctx: &egui::Context, p: Palette) {
                     if ghost_icon_button(ui, icons::CLOSE, tokens::ICON_SM, p.text_secondary, p)
                         .clicked()
                     {
-                        app.emit(Message::ToggleHdPackConfig(false));
+                        app.show_hd_pack_config = false;
                     }
                 });
             });

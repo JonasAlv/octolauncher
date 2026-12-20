@@ -10,9 +10,7 @@ use egui::{
     Vec2,
 };
 
-use crate::config::{
-    ClientBranch, ClientLocale, Preferences, ServerKind, is_valid_client_dir, save_preferences,
-};
+use crate::config::{ClientBranch, Preferences, is_valid_client_dir, save_preferences};
 use crate::core::addons::AddonInfo;
 use crate::core::artwork::{self, ArtworkItem};
 use crate::core::auth::{self, AuthState};
@@ -63,7 +61,6 @@ pub enum Message {
     WindowShowReady,
     WindowHideToTray,
     PollTray,
-    ToggleSettings(bool),
     PickClientDir,
     PickClientDirForInstall,
     ClientDirSelected(Option<PathBuf>),
@@ -74,28 +71,10 @@ pub enum Message {
     CheckLauncherUpdate,
     LauncherUpdateProgress(f32),
     LauncherUpdateDone(Result<crate::core::self_update::UpdateOutcome, String>),
-    SelectServer(ServerKind),
     SelectClientBranch(ClientBranch),
-    SelectLocale(ClientLocale),
     SelectProton(String),
-    ToggleCleanWdb(bool),
-    ToggleMinimizeToTray(bool),
     ToggleShareDownloads(bool),
-    ToggleTorrentDownload(bool),
-    ToggleExitOnLaunch(bool),
-    ToggleProtonWayland(bool),
-    ToggleProtonWow64(bool),
-    SetLaunchArgs(String),
     ToggleRaidVisuals(bool),
-    ToggleLargeAddress(bool),
-    ToggleAutoLoot(bool),
-    ToggleSoundInBg(bool),
-    SetFov(String),
-    SetFarClip(String),
-    SetFrillDistance(String),
-    SetCameraDistance(String),
-    SetNameplateRange(String),
-    ResetTweaks,
     SetBackgroundArtwork(Option<String>),
     DownloadArtwork(String),
     ArtworkDownloadProgress(String, u8),
@@ -126,7 +105,6 @@ pub enum Message {
     GameStatusChecked(bool),
     LoadAddons,
     AddonsLoaded(Result<Vec<AddonInfo>, String>),
-    SelectAddonDetail(Option<Box<AddonInfo>>),
     SubmitCustomAddon,
     InstallAddon(String, String, Option<String>),
     RemoveAddon(String),
@@ -136,11 +114,9 @@ pub enum Message {
     ModMetadataLoaded(HashMap<String, (String, String)>, Option<String>),
     ReloadCatalogs,
     RemoteCatalogsSynced(bool),
-    ToggleCustomModForm,
     SubmitCustomMod,
     ToggleHdPack(String, bool),
     DeleteHdPack(String),
-    ToggleHdPackConfig(bool),
     ToggleHdFile(usize, bool),
     DeleteHdFile(usize),
     HdPackProgress(crate::core::hd_packs::HdPackProgress),
@@ -500,24 +476,16 @@ impl OctoApp {
         if matches!(msg, Message::Noop) {
             return;
         }
-        let task = match msg {
-            Message::ToggleSettings(open) => {
-                self.show_settings = open;
-                Task::none()
-            }
-            other => {
-                if let Some(t) = self.handle_window_message(other.clone()) {
-                    t
-                } else if let Some(t) = self.handle_launcher_message(other.clone()) {
-                    t
-                } else if let Some(t) = self.handle_settings_message(other.clone()) {
-                    t
-                } else if let Some(t) = self.handle_addons_mods_message(other) {
-                    t
-                } else {
-                    Task::none()
-                }
-            }
+        let task = if let Some(t) = self.handle_window_message(msg.clone()) {
+            t
+        } else if let Some(t) = self.handle_launcher_message(msg.clone()) {
+            t
+        } else if let Some(t) = self.handle_settings_message(msg.clone()) {
+            t
+        } else if let Some(t) = self.handle_addons_mods_message(msg) {
+            t
+        } else {
+            Task::none()
         };
         task.execute(&self.rt, &self.msg_tx, self.egui_ctx.as_ref());
     }

@@ -45,7 +45,7 @@ pub fn ui(app: &mut OctoApp, ctx: &egui::Context, addon: &AddonInfo, p: Palette)
                     if ghost_icon_button(ui, icons::CLOSE, tokens::ICON_SM, p.text_secondary, p)
                         .clicked()
                     {
-                        app.emit(Message::SelectAddonDetail(None));
+                        app.selected_addon = None;
                     }
                 });
             });
@@ -128,7 +128,7 @@ pub fn ui(app: &mut OctoApp, ctx: &egui::Context, addon: &AddonInfo, p: Palette)
                 if addon.installed {
                     if outlined_button(ui, "Remove", p, true).clicked() {
                         app.emit(Message::RemoveAddon(addon.name.clone()));
-                        app.emit(Message::SelectAddonDetail(None));
+                        app.selected_addon = None;
                     }
                 } else if primary_cta_button(ui, "Install", p, true).clicked() {
                     app.emit(Message::InstallAddon(
@@ -136,7 +136,7 @@ pub fn ui(app: &mut OctoApp, ctx: &egui::Context, addon: &AddonInfo, p: Palette)
                         addon.git_url.clone(),
                         addon.branch.clone(),
                     ));
-                    app.emit(Message::SelectAddonDetail(None));
+                    app.selected_addon = None;
                 }
             });
         });

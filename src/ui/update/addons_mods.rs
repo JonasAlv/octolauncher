@@ -50,10 +50,6 @@ impl OctoApp {
                 }
                 Some(Task::none())
             }
-            Message::SelectAddonDetail(addon) => {
-                self.selected_addon = addon.map(|b| *b);
-                Some(Task::none())
-            }
             Message::SubmitCustomAddon => {
                 let name = self.custom_addon_name.trim().to_string();
                 let url = self.custom_addon_url.trim().to_string();
@@ -237,10 +233,6 @@ impl OctoApp {
                 }
                 Some(Task::none())
             }
-            Message::ToggleCustomModForm => {
-                self.show_custom_mod = !self.show_custom_mod;
-                Some(Task::none())
-            }
             Message::SubmitCustomMod => {
                 let name = self.custom_mod_name.trim().to_string();
                 let dll = self.custom_mod_dll.trim().to_string();
@@ -346,13 +338,6 @@ impl OctoApp {
                 }
                 if hd_rel.is_some() {
                     self.hd_release = hd_rel;
-                }
-                Some(Task::none())
-            }
-            Message::ToggleHdPackConfig(open) => {
-                self.show_hd_pack_config = open;
-                if open {
-                    self.refresh_mod_disk_state();
                 }
                 Some(Task::none())
             }

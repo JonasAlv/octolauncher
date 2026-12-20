@@ -45,7 +45,7 @@ pub fn ui(app: &mut OctoApp, ctx: &egui::Context, p: Palette) {
                     if ghost_icon_button(ui, icons::CLOSE, tokens::ICON_SM, p.text_secondary, p)
                         .clicked()
                     {
-                        app.emit(Message::ToggleSettings(false));
+                        app.show_settings = false;
                     }
                 });
             });
@@ -88,7 +88,8 @@ pub fn ui(app: &mut OctoApp, ctx: &egui::Context, p: Palette) {
                                             p,
                                             [10.0, 4.0],
                                         ) {
-                                            app.emit(Message::SelectServer(s));
+                                            app.prefs.server = s;
+                                            app.persist();
                                         }
                                     }
                                 });
@@ -173,7 +174,10 @@ pub fn ui(app: &mut OctoApp, ctx: &egui::Context, p: Palette) {
                             "Enable native Wayland driver when supported.",
                             app.prefs.proton_wayland,
                             p,
-                            |v| app.emit(Message::ToggleProtonWayland(v)),
+                            |v| {
+                                app.prefs.proton_wayland = v;
+                                app.persist();
+                            },
                         );
                         subtle_rule(ui, p);
 
@@ -183,7 +187,10 @@ pub fn ui(app: &mut OctoApp, ctx: &egui::Context, p: Palette) {
                             "Use experimental 64-bit WoW64 mode.",
                             app.prefs.proton_wow64,
                             p,
-                            |v| app.emit(Message::ToggleProtonWow64(v)),
+                            |v| {
+                                app.prefs.proton_wow64 = v;
+                                app.persist();
+                            },
                         );
                         subtle_rule(ui, p);
                     }
@@ -194,7 +201,10 @@ pub fn ui(app: &mut OctoApp, ctx: &egui::Context, p: Palette) {
                         "Clear WDB folder before launching.",
                         app.prefs.clean_wdb,
                         p,
-                        |v| app.emit(Message::ToggleCleanWdb(v)),
+                        |v| {
+                            app.prefs.clean_wdb = v;
+                            app.persist();
+                        },
                     );
                     subtle_rule(ui, p);
 
@@ -204,7 +214,13 @@ pub fn ui(app: &mut OctoApp, ctx: &egui::Context, p: Palette) {
                         "Hide launcher to system tray while game runs.",
                         app.prefs.minimize_to_tray_on_play,
                         p,
-                        |v| app.emit(Message::ToggleMinimizeToTray(v)),
+                        |v| {
+                            app.prefs.minimize_to_tray_on_play = v;
+                            if v {
+                                app.prefs.exit_on_launch = false;
+                            }
+                            app.persist();
+                        },
                     );
                     subtle_rule(ui, p);
 
@@ -214,7 +230,13 @@ pub fn ui(app: &mut OctoApp, ctx: &egui::Context, p: Palette) {
                         "Close launcher immediately after starting WoW.",
                         app.prefs.exit_on_launch,
                         p,
-                        |v| app.emit(Message::ToggleExitOnLaunch(v)),
+                        |v| {
+                            app.prefs.exit_on_launch = v;
+                            if v {
+                                app.prefs.minimize_to_tray_on_play = false;
+                            }
+                            app.persist();
+                        },
                     );
                     subtle_rule(ui, p);
 
@@ -224,7 +246,10 @@ pub fn ui(app: &mut OctoApp, ctx: &egui::Context, p: Palette) {
                         "Use P2P torrent download for client updates.",
                         app.prefs.use_torrent_download,
                         p,
-                        |v| app.emit(Message::ToggleTorrentDownload(v)),
+                        |v| {
+                            app.prefs.use_torrent_download = v;
+                            app.persist();
+                        },
                     );
                     subtle_rule(ui, p);
 
@@ -244,16 +269,15 @@ pub fn ui(app: &mut OctoApp, ctx: &egui::Context, p: Palette) {
                         "Extra flags passed to WoW.exe.",
                         p,
                         |ui| {
-                            let mut args = app.prefs.launch_args.clone();
                             if ui
                                 .add(
-                                    egui::TextEdit::singleline(&mut args)
+                                    egui::TextEdit::singleline(&mut app.prefs.launch_args)
                                         .hint_text("-windowed")
                                         .desired_width(180.0),
                                 )
                                 .changed()
                             {
-                                app.emit(Message::SetLaunchArgs(args));
+                                app.persist();
                             }
                         },
                     );

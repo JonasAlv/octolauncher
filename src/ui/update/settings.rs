@@ -254,16 +254,6 @@ impl OctoApp {
                     }
                 }
             }
-            Message::SelectServer(s) => {
-                self.prefs.server = s;
-                self.persist();
-                Some(Task::none())
-            }
-            Message::SelectLocale(loc) => {
-                self.prefs.locale = loc;
-                self.persist();
-                Some(Task::none())
-            }
             Message::SelectProton(name) => {
                 if name == "System Wine" {
                     self.prefs.use_proton = false;
@@ -277,19 +267,6 @@ impl OctoApp {
                 } else if let Some(found) = self.proton_versions.iter().find(|p| p.name == name) {
                     self.prefs.use_proton = true;
                     self.prefs.proton_path = Some(found.path.to_string_lossy().to_string());
-                }
-                self.persist();
-                Some(Task::none())
-            }
-            Message::ToggleCleanWdb(v) => {
-                self.prefs.clean_wdb = v;
-                self.persist();
-                Some(Task::none())
-            }
-            Message::ToggleMinimizeToTray(v) => {
-                self.prefs.minimize_to_tray_on_play = v;
-                if v {
-                    self.prefs.exit_on_launch = false;
                 }
                 self.persist();
                 Some(Task::none())
@@ -318,34 +295,6 @@ impl OctoApp {
                     }))
                 }
             }
-            Message::ToggleTorrentDownload(v) => {
-                self.prefs.use_torrent_download = v;
-                self.persist();
-                Some(Task::none())
-            }
-            Message::ToggleExitOnLaunch(v) => {
-                self.prefs.exit_on_launch = v;
-                if v {
-                    self.prefs.minimize_to_tray_on_play = false;
-                }
-                self.persist();
-                Some(Task::none())
-            }
-            Message::ToggleProtonWayland(v) => {
-                self.prefs.proton_wayland = v;
-                self.persist();
-                Some(Task::none())
-            }
-            Message::ToggleProtonWow64(v) => {
-                self.prefs.proton_wow64 = v;
-                self.persist();
-                Some(Task::none())
-            }
-            Message::SetLaunchArgs(s) => {
-                self.prefs.launch_args = s;
-                self.persist();
-                Some(Task::none())
-            }
             Message::ToggleRaidVisuals(v) => {
                 self.prefs.config.raid_visuals = v;
                 self.persist();
@@ -372,72 +321,6 @@ impl OctoApp {
                         },
                     ));
                 }
-                Some(Task::none())
-            }
-            Message::ToggleLargeAddress(v) => {
-                self.prefs.config.large_address = v;
-                self.persist();
-                Some(Task::none())
-            }
-            Message::ToggleAutoLoot(v) => {
-                self.prefs.config.always_auto_loot = v;
-                self.persist();
-                Some(Task::none())
-            }
-            Message::ToggleSoundInBg(v) => {
-                self.prefs.config.sound_in_background = v;
-                self.persist();
-                Some(Task::none())
-            }
-            Message::SetFov(s) => {
-                self.fov_input = s.clone();
-                if let Ok(v) = s.trim().parse::<f32>() {
-                    self.prefs.config.field_of_view = v.clamp(50.0, 140.0);
-                    self.persist();
-                }
-                Some(Task::none())
-            }
-            Message::SetFarClip(s) => {
-                self.far_clip_input = s.clone();
-                if let Ok(v) = s.trim().parse::<f32>() {
-                    self.prefs.config.far_clip = v.clamp(177.0, 2000.0);
-                    self.persist();
-                }
-                Some(Task::none())
-            }
-            Message::SetFrillDistance(s) => {
-                self.frill_input = s.clone();
-                if let Ok(v) = s.trim().parse::<f32>() {
-                    self.prefs.config.frill_distance = v.clamp(30.0, 400.0);
-                    self.persist();
-                }
-                Some(Task::none())
-            }
-            Message::SetCameraDistance(s) => {
-                self.camera_input = s.clone();
-                if let Ok(v) = s.trim().parse::<f32>() {
-                    self.prefs.config.camera_distance = v.clamp(10.0, 100.0);
-                    self.persist();
-                }
-                Some(Task::none())
-            }
-            Message::SetNameplateRange(s) => {
-                self.nameplate_input = s.clone();
-                if let Ok(v) = s.trim().parse::<f32>() {
-                    self.prefs.config.nameplate_range = v.clamp(10.0, 100.0);
-                    self.persist();
-                }
-                Some(Task::none())
-            }
-            Message::ResetTweaks => {
-                self.prefs.config = Default::default();
-                self.fov_input = self.prefs.config.field_of_view.to_string();
-                self.far_clip_input = self.prefs.config.far_clip.to_string();
-                self.frill_input = self.prefs.config.frill_distance.to_string();
-                self.camera_input = self.prefs.config.camera_distance.to_string();
-                self.nameplate_input = self.prefs.config.nameplate_range.to_string();
-                self.persist();
-                self.status_line = "Tweaks reset to defaults.".to_string();
                 Some(Task::none())
             }
             Message::SetBackgroundArtwork(opt_id) => {

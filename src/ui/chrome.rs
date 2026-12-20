@@ -126,7 +126,8 @@ pub fn header(app: &mut OctoApp, shell_ui: &mut Ui, ctx: &egui::Context, p: Pale
                     .selectable_label(app.prefs.locale == *loc, loc.tag())
                     .clicked()
                 {
-                    app.emit(Message::SelectLocale(*loc));
+                    app.prefs.locale = *loc;
+                    app.persist();
                 }
             }
         });
