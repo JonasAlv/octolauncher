@@ -67,7 +67,7 @@ pub async fn fetch_forever_manifest() -> Result<ForeverManifest> {
         bail!("Forever feed URL is not configured in server.toml");
     }
     let client = reqwest::Client::builder()
-        .user_agent("octo-rs/0.1")
+        .user_agent("octolauncher/0.1")
         .timeout(Duration::from_secs(12))
         .build()?;
     let resp = client
@@ -107,7 +107,7 @@ where
         .unwrap_or("http://forever-dl.octowow.st:18081/forever");
 
     let client = reqwest::Client::builder()
-        .user_agent("octo-rs/0.1")
+        .user_agent("octolauncher/0.1")
         .connect_timeout(Duration::from_secs(15))
         .build()?;
 

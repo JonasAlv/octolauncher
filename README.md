@@ -4,12 +4,12 @@ A fast, native, cross-platform Rust launcher for **OctoWoW (Mysteries of Azeroth
 
 #### Downloads
 
-[![Latest Release](https://img.shields.io/github/v/release/JonasAlv/octo-rs?style=for-the-badge&label=Release&color=8a40d9)](https://github.com/JonasAlv/octo-rs/releases/latest)
-[![Total Downloads](https://img.shields.io/github/downloads/JonasAlv/octo-rs/total?style=for-the-badge&label=Downloads&color=2ea043)](https://github.com/JonasAlv/octo-rs/releases/latest)
+[![Latest Release](https://img.shields.io/github/v/release/JonasAlv/octolauncher?style=for-the-badge&label=Release&color=8a40d9)](https://github.com/JonasAlv/octolauncher/releases/latest)
+[![Total Downloads](https://img.shields.io/github/downloads/JonasAlv/octolauncher/total?style=for-the-badge&label=Downloads&color=2ea043)](https://github.com/JonasAlv/octolauncher/releases/latest)
 
-- [![Download for Linux](https://img.shields.io/badge/Linux-AppImage-1f6feb?style=for-the-badge&logo=linux&logoColor=white)](https://github.com/JonasAlv/octo-rs/releases/latest) — Download `octolauncher-<version>-x86_64.AppImage`, make executable (`chmod +x`), and run.
+- [![Download for Linux](https://img.shields.io/badge/Linux-AppImage-1f6feb?style=for-the-badge&logo=linux&logoColor=white)](https://github.com/JonasAlv/octolauncher/releases/latest) — Download `octolauncher-<version>-x86_64.AppImage`, make executable (`chmod +x`), and run.
   - Requires `fuse3` on Linux (most modern distros include it; if unavailable, run with `--appimage-extract-and-run`).
-- [![Download for Windows](https://img.shields.io/badge/Windows-.exe-0078d4?style=for-the-badge&logo=data%3Aimage%2Fsvg%2Bxml%3Bbase64%2CPHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0id2hpdGUiPjxwYXRoIGQ9Ik0wIDMuNEw5LjggMi4xdjkuNEgwVjMuNHptMTAuOS0xLjVMMjQgMHYxMS41SDEwLjlWMS45ek0wIDEyLjVoOS44djkuNEwwIDIwLjZ2LTguMXptMTAuOSAwSDI0VjI0bC0xMy4xLTEuOXYtOS42eiIvPjwvc3ZnPg%3D%3D)](https://github.com/JonasAlv/octo-rs/releases/latest) — Download `octolauncher-<version>-x86_64.exe` and run.
+- [![Download for Windows](https://img.shields.io/badge/Windows-.exe-0078d4?style=for-the-badge&logo=data%3Aimage%2Fsvg%2Bxml%3Bbase64%2CPHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0id2hpdGUiPjxwYXRoIGQ9Ik0wIDMuNEw5LjggMi4xdjkuNEgwVjMuNHptMTAuOS0xLjVMMjQgMHYxMS41SDEwLjlWMS45ek0wIDEyLjVoOS44djkuNEwwIDIwLjZ2LTguMXptMTAuOSAwSDI0VjI0bC0xMy4xLTEuOXYtOS42eiIvPjwvc3ZnPg%3D%3D)](https://github.com/JonasAlv/octolauncher/releases/latest) — Download `octolauncher-<version>-x86_64.exe` and run.
 
 #### Inspiration
 
@@ -35,8 +35,8 @@ A fast, native, cross-platform Rust launcher for **OctoWoW (Mysteries of Azeroth
 
 - **Clone & Run (Dev)**
   ```bash
-  git clone https://github.com/JonasAlv/octo-rs.git
-  cd octo-rs
+  git clone https://github.com/JonasAlv/octolauncher.git
+  cd octolauncher
   cargo run
   ```
 - **Run Checks & Tests**

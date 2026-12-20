@@ -50,7 +50,7 @@ cat > "$APPDIR/usr/share/metainfo/io.github.jonasalv.octolauncher.appdata.xml" <
   </description>
   <launchable type="desktop-id">io.github.jonasalv.octolauncher.desktop</launchable>
   <content_rating type="oars-1.1"/>
-  <url type="homepage">https://github.com/JonasAlv/octo-rs</url>
+  <url type="homepage">https://github.com/JonasAlv/octolauncher</url>
   <releases>
     <release version="${VERSION}" date="$(date -u +%Y-%m-%d)"/>
   </releases>

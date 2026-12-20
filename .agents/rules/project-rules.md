@@ -1,4 +1,4 @@
-# OctoWoW Launcher (`octo-rs`) Agent & Contributor Rules
+# OctoWoW Launcher (`octolauncher`) Agent & Contributor Rules
 
 All contributors and AI agents working in this repository must follow these rules.
 

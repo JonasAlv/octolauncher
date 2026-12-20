@@ -98,7 +98,7 @@ pub async fn fetch_latest_hd_manifest() -> Option<String> {
     }
 
     let client = reqwest::Client::builder()
-        .user_agent("octo-rs/0.1")
+        .user_agent("octolauncher/0.1")
         .timeout(Duration::from_secs(10))
         .build()
         .ok()?;
@@ -434,7 +434,7 @@ where
     tokio::fs::create_dir_all(&data_dir).await?;
 
     let client = reqwest::Client::builder()
-        .user_agent("octo-rs/0.1")
+        .user_agent("octolauncher/0.1")
         .build()?;
     let cache = load_hd_cache_file();
     prepare_patch_t_for_pack(client_dir, &data_dir, pack, &cache).await?;
@@ -518,7 +518,7 @@ where
     let data_dir = resolve_path_ci(client_dir, &["Data"]);
     tokio::fs::create_dir_all(&data_dir).await?;
     let client = reqwest::Client::builder()
-        .user_agent("octo-rs/0.1")
+        .user_agent("octolauncher/0.1")
         .build()?;
     let cache = load_hd_cache_file();
     let ctx = FileSyncCtx {

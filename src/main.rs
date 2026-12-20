@@ -115,7 +115,7 @@ fn main() -> eframe::Result {
         .with(file_layer)
         .init();
 
-    tracing::info!("OctoLauncher (octo-rs / egui) starting...");
+    tracing::info!("OctoLauncher (octolauncher / egui) starting...");
 
     let prefs = load_preferences();
     log_system_info(&prefs);

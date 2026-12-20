@@ -122,7 +122,7 @@ pub async fn fetch_addon_catalog(client_dir: Option<&Path>) -> Result<Vec<AddonI
         Vec::new()
     } else {
         match reqwest::Client::builder()
-            .user_agent("octo-rs/0.1")
+            .user_agent("octolauncher/0.1")
             .build()?
             .get(addons_url)
             .send()

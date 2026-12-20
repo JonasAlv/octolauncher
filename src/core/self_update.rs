@@ -137,7 +137,7 @@ where
     .await??;
 
     let client = reqwest::Client::builder()
-        .user_agent("octo-rs/0.1")
+        .user_agent("octolauncher/0.1")
         .timeout(Duration::from_secs(30))
         .build()?;
 

@@ -88,9 +88,9 @@ impl Default for ServerProfile {
             app_id: "octolauncher".to_string(),
             name: "OctoWoW".to_string(),
             subtitle: "Mysteries of Azeroth".to_string(),
-            github_repo: "JonasAlv/octo-rs".to_string(),
+            github_repo: "JonasAlv/octolauncher".to_string(),
             catalogs_base_url:
-                "https://raw.githubusercontent.com/JonasAlv/octo-rs/main/assets/catalogs"
+                "https://raw.githubusercontent.com/JonasAlv/octolauncher/main/assets/catalogs"
                     .to_string(),
             endpoints: ServerEndpoints::default(),
             features: ServerFeatures::default(),

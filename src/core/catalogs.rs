@@ -166,7 +166,7 @@ pub async fn sync_remote_catalogs(force: bool) -> bool {
     }
 
     let Ok(client) = reqwest::Client::builder()
-        .user_agent("octo-rs/0.1")
+        .user_agent("octolauncher/0.1")
         .timeout(Duration::from_secs(10))
         .build()
     else {
