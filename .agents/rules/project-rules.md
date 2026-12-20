@@ -15,8 +15,10 @@ All contributors and AI agents working in this repository must follow these rule
    - **Data-driven modularity:** Model extensible catalogs (mods, HD packs, addons, logos, title fonts, theme presets, tweaks) as declarative registries/enums backed by shared install, cache, and rendering pipelines so adding a new entry requires a single data definition rather than duplicated logic or UI boilerplate.
    - **No duplicated logic:** Reuse shared helpers (`resolve_path_ci`, `theme::*_style`, `widgets::*`) instead of copy-pasting path lookups, HTTP clients, or widget styles across modules.
 
-2. **egui (`eframe` + `glow`) UI/UX & Theme Architecture**
-   - Follow [UIUX.md](UIUX.md) for all UI work: `eframe::App::logic` message loop + pure immediate-mode `eframe::App::ui`, async `UiTask` execution on the shared `tokio` runtime, centralized `Palette`/`Radii` tokens in `src/ui/theme.rs` backed by dev-only embedded `assets/themes/*.toml` specs, single main `panel_frame()` per tab (no nested list boxes), and exclusive use of **Tabler Icons** (`assets/fonts/tabler-icons.ttf`).
+2. **Idiomatic Rust & `egui` (`eframe` + `glow`) Architecture**
+   - Write idiomatic, convention-safe Rust following standard community practices and `egui` immediate-mode design guidelines (no Elm-architecture boilerplate).
+   - Follow [UIUX.md](UIUX.md) for all UI work: mutate synchronous UI state directly inside `ui()` and call `persist()` when preferences change; use `mpsc` channels and `UiTask` on the shared `tokio` runtime strictly for background async work and external events drained in `eframe::App::logic()`.
+   - Keep centralized `Palette`/`Radii` tokens in `src/ui/theme.rs` backed by dev-only embedded `assets/themes/*.toml` specs, a single main `panel_frame()` per tab (no nested list boxes), and exclusive use of **Tabler Icons** (`assets/fonts/tabler-icons.ttf`).
    - Support both `LauncherTheme::Warcraft` (default custom Warcraft skin) and `LauncherTheme::ModernSolid` (stock COSMIC Dark/Light guidelines).
 
 3. **No Fallbacks / Fail Fast**
