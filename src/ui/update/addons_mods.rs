@@ -214,15 +214,6 @@ impl OctoApp {
                 self.refresh_mod_disk_state();
                 Some(Task::none())
             }
-            Message::OpenCatalogsDir => {
-                match catalogs::ensure_catalog_files() {
-                    Ok(dir) => {
-                        let _ = open::that_detached(&dir);
-                    }
-                    Err(err) => self.status_line = format!("Catalog error: {err}"),
-                }
-                Some(Task::none())
-            }
             Message::ReloadCatalogs => {
                 self.status_line = "Syncing remote catalogs...".to_string();
                 Some(Task::perform(catalogs::sync_remote_catalogs(true), |_| {

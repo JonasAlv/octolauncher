@@ -7,7 +7,7 @@ use crate::ui::app::{Message, ModsTab, OctoApp};
 use crate::ui::theme::{Palette, icons};
 use crate::ui::tokens;
 use crate::ui::widgets::{
-    accent_label, accent_link, ghost_button, ghost_icon_button, icon_text, primary_cta_button,
+    accent_label, accent_link, ghost_button, ghost_icon_button, icon_text, outlined_button,
     sub_tabs_bar, subtle_rule, toggle_switch,
 };
 
@@ -42,9 +42,20 @@ pub fn ui(app: &mut OctoApp, ui: &mut Ui, p: Palette) {
                                     app.mods_tab = tab;
                                 }
                                 ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                                    ui.spacing_mut().item_spacing.x = 6.0;
+                                    ui.spacing_mut().item_spacing.x = 10.0;
                                     match app.mods_tab {
                                         ModsTab::HdPacks => {
+                                            if ghost_icon_button(
+                                                ui,
+                                                icons::REFRESH,
+                                                tokens::ICON_SM,
+                                                p.text_secondary,
+                                                p,
+                                            )
+                                            .clicked()
+                                            {
+                                                app.emit(Message::ReloadCatalogs);
+                                            }
                                             if ghost_button(ui, "README", p.accent_fg, p).clicked()
                                             {
                                                 app.emit(Message::OpenUrl(
@@ -57,27 +68,6 @@ pub fn ui(app: &mut OctoApp, ui: &mut Ui, p: Palette) {
                                                 app.emit(Message::OpenUrl(
                                                     SERVER.endpoints.hd_index_url.clone(),
                                                 ));
-                                            }
-                                            if ghost_icon_button(
-                                                ui,
-                                                icons::REFRESH,
-                                                tokens::ICON_SM,
-                                                p.text_secondary,
-                                                p,
-                                            )
-                                            .clicked()
-                                            {
-                                                app.emit(Message::ReloadCatalogs);
-                                            }
-                                            if ghost_button(ui, "Catalogs", p.text_secondary, p)
-                                                .clicked()
-                                            {
-                                                app.emit(Message::OpenCatalogsDir);
-                                            }
-                                            if ghost_button(ui, "Add DLL...", p.text_secondary, p)
-                                                .clicked()
-                                            {
-                                                app.emit(Message::PickCustomDll);
                                             }
                                             if ghost_button(ui, "Configure Packs", p.accent_fg, p)
                                                 .clicked()
@@ -96,11 +86,6 @@ pub fn ui(app: &mut OctoApp, ui: &mut Ui, p: Palette) {
                                             .clicked()
                                             {
                                                 app.emit(Message::ReloadCatalogs);
-                                            }
-                                            if ghost_button(ui, "Catalogs", p.text_secondary, p)
-                                                .clicked()
-                                            {
-                                                app.emit(Message::OpenCatalogsDir);
                                             }
                                             if ghost_button(ui, "Add DLL...", p.text_secondary, p)
                                                 .clicked()
@@ -177,7 +162,7 @@ fn mods_list(app: &mut OctoApp, ui: &mut Ui, p: Palette) {
                     {
                         app.emit(Message::SetCustomModUrl(url));
                     }
-                    if primary_cta_button(ui, "Save", p, true).clicked() {
+                    if outlined_button(ui, "Save", p, true).clicked() {
                         app.emit(Message::SubmitCustomMod);
                     }
                 });

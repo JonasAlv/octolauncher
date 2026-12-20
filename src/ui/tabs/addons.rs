@@ -5,8 +5,7 @@ use crate::ui::app::{AddonTab, Message, OctoApp};
 use crate::ui::theme::{Palette, icons};
 use crate::ui::tokens;
 use crate::ui::widgets::{
-    accent_link, ghost_button, ghost_icon_button, icon_text, outlined_button, primary_cta_button,
-    sub_tabs_bar, subtle_rule,
+    accent_link, ghost_icon_button, icon_text, outlined_button, sub_tabs_bar, subtle_rule,
 };
 
 const ADDONS_PER_PAGE: usize = 8;
@@ -39,7 +38,7 @@ pub fn ui(app: &mut OctoApp, ui: &mut Ui, p: Palette) {
                             app.addon_page = 0;
                         }
                         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                            ui.spacing_mut().item_spacing.x = 6.0;
+                            ui.spacing_mut().item_spacing.x = 10.0;
                             if ghost_icon_button(
                                 ui,
                                 icons::REFRESH,
@@ -50,9 +49,6 @@ pub fn ui(app: &mut OctoApp, ui: &mut Ui, p: Palette) {
                             .clicked()
                             {
                                 app.emit(Message::LoadAddons);
-                            }
-                            if ghost_button(ui, "Catalogs", p.text_secondary, p).clicked() {
-                                app.emit(Message::OpenCatalogsDir);
                             }
                             if accent_link(
                                 ui,
@@ -98,7 +94,7 @@ pub fn ui(app: &mut OctoApp, ui: &mut Ui, p: Palette) {
                                             .hint_text("Git URL (https://...)")
                                             .desired_width(url_w),
                                     );
-                                    if primary_cta_button(ui, "Clone", p, true).clicked() {
+                                    if outlined_button(ui, "Clone", p, true).clicked() {
                                         app.emit(Message::SubmitCustomAddon);
                                     }
                                 });

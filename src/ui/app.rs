@@ -144,7 +144,6 @@ pub enum Message {
     ToggleMod(String, bool),
     LoadModMetadata,
     ModMetadataLoaded(HashMap<String, (String, String)>, Option<String>),
-    OpenCatalogsDir,
     ReloadCatalogs,
     RemoteCatalogsSynced(bool),
     ToggleCustomModForm,
