@@ -196,11 +196,8 @@ fn artwork_card(app: &OctoApp, ui: &mut Ui, item: &ArtworkItem, width: f32, p: P
                     if let Some(tex) = app.artwork_thumbs.get(&item.id) {
                         draw_cover_image(ui.painter(), rect, tex.id(), tex.resolution_vec2());
                     } else {
-                        ui.painter().rect_filled(
-                            rect,
-                            CornerRadius::same(p.radii.card),
-                            p.elevated,
-                        );
+                        ui.painter()
+                            .rect_filled(rect, CornerRadius::ZERO, p.elevated);
                         let label = if let Some(pct) = downloading_pct {
                             format!("Downloading {pct}%")
                         } else {

@@ -482,12 +482,6 @@ impl OctoApp {
                 self.persist();
                 Some(self.sync_tray_and_window_icon(true))
             }
-            Message::SetCornerRoundness(roundness) => {
-                self.prefs.corner_roundness = roundness;
-                self.refresh_palette();
-                self.persist();
-                Some(Task::none())
-            }
             Message::SetTrayIconStyle(style) => {
                 self.prefs.tray_icon_style = style;
                 self.persist();
@@ -729,7 +723,6 @@ impl OctoApp {
                 let next = crate::ui::theme::Palette::resolve(
                     self.prefs.launcher_theme,
                     self.prefs.modern_theme_mode,
-                    self.prefs.corner_roundness,
                     self.artwork_accent.or(self.default_bg_accent),
                 );
                 let changed = next.is_dark != self.palette.is_dark

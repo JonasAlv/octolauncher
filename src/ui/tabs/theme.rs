@@ -1,6 +1,6 @@
 use egui::{Align, Layout, RichText, ScrollArea, Ui, Vec2};
 
-use crate::config::{CornerRoundness, LauncherTheme, LogoStyle, ThemeMode, TrayIconStyle};
+use crate::config::{LauncherTheme, LogoStyle, ThemeMode, TrayIconStyle};
 use crate::ui::app::{Message, OctoApp};
 use crate::ui::theme::Palette;
 use crate::ui::tokens;
@@ -33,7 +33,7 @@ pub fn ui(app: &OctoApp, ui: &mut Ui, p: Palette) {
                             setting_row(
                                     ui,
                                     "Theme",
-                                    "Warcraft style with artwork tinting, or stock COSMIC Modern Solid.",
+                                    "Warcraft style with artwork tinting, or neutral Modern Solid.",
                                     p,
                                     |ui| {
                                         p.segmented_bar_frame().show(ui, |ui| {
@@ -101,43 +101,6 @@ pub fn ui(app: &OctoApp, ui: &mut Ui, p: Palette) {
                                         },
                                     );
                                 }
-
-                                subtle_rule(ui, p);
-                                setting_row(
-                                    ui,
-                                    "Roundness",
-                                    "Adjust corner radius across cards, tabs, and controls.",
-                                    p,
-                                    |ui| {
-                                        p.segmented_bar_frame().show(ui, |ui| {
-                                            ui.horizontal(|ui| {
-                                                ui.spacing_mut().item_spacing.x = 4.0;
-                                                for (label, r) in [
-                                                    ("Round", CornerRoundness::Round),
-                                                    (
-                                                        "Slightly Round",
-                                                        CornerRoundness::SlightlyRound,
-                                                    ),
-                                                    (
-                                                        "Slightly Square",
-                                                        CornerRoundness::SlightlySquare,
-                                                    ),
-                                                    ("Square", CornerRoundness::Square),
-                                                ] {
-                                                    if pill_tab_button(
-                                                        ui,
-                                                        label,
-                                                        app.prefs.corner_roundness == r,
-                                                        p,
-                                                        [10.0, 5.0],
-                                                    ) {
-                                                        app.emit(Message::SetCornerRoundness(r));
-                                                    }
-                                                }
-                                            });
-                                        });
-                                    },
-                                );
 
                                 subtle_rule(ui, p);
                                 setting_row(

@@ -25,15 +25,7 @@ pub fn accent_label(ui: &mut Ui, label: &str, size: f32, p: Palette) -> Response
     let galley = ui
         .painter()
         .layout_no_wrap(label.to_owned(), font, p.accent_fg);
-    let (rect, resp) = ui.allocate_exact_size(galley.size() + Vec2::new(1.0, 1.0), Sense::hover());
-    let shadow_alpha = if p.is_dark { 166 } else { 61 };
-    let shadow = Color32::from_rgba_unmultiplied(0, 0, 0, shadow_alpha);
-    ui.painter().galley(
-        rect.min + Vec2::new(1.0, 1.0),
-        ui.painter()
-            .layout_no_wrap(label.to_owned(), FontId::proportional(size), shadow),
-        shadow,
-    );
+    let (rect, resp) = ui.allocate_exact_size(galley.size(), Sense::hover());
     ui.painter().galley(rect.min, galley, p.accent_fg);
     resp
 }
@@ -58,17 +50,10 @@ pub fn nav_tab_button(ui: &mut Ui, label: &str, active: bool, p: Palette) -> boo
     } else {
         p.text_primary
     };
-    let shadow_alpha = if p.is_dark { 166 } else { 61 };
-    let shadow = Color32::from_rgba_unmultiplied(0, 0, 0, shadow_alpha);
     let text_pos = pos2(
         rect.center().x - text_galley.size().x * 0.5,
         rect.top() + pad.y,
     );
-    let sg = ui
-        .painter()
-        .layout_no_wrap(label.to_owned(), font.clone(), shadow);
-    ui.painter()
-        .galley(text_pos + Vec2::new(1.0, 1.0), sg, shadow);
     let fg_galley = ui.painter().layout_no_wrap(label.to_owned(), font, fg);
     ui.painter().galley(text_pos, fg_galley, fg);
     if active {
@@ -77,7 +62,7 @@ pub fn nav_tab_button(ui: &mut Ui, label: &str, active: bool, p: Palette) -> boo
         let uy = rect.bottom() - pad.y * 0.5 - uh;
         let urect = Rect::from_min_size(pos2(rect.center().x - uw * 0.5, uy), Vec2::new(uw, uh));
         ui.painter()
-            .rect_filled(urect, CornerRadius::same(1), p.accent_fg);
+            .rect_filled(urect, CornerRadius::ZERO, p.accent_fg);
     }
     resp.clicked()
 }
@@ -159,8 +144,7 @@ pub fn pill_tab_button(
         None
     };
     if let Some(fill) = bg {
-        ui.painter()
-            .rect_filled(rect, CornerRadius::same(p.radii.pill), fill);
+        ui.painter().rect_filled(rect, CornerRadius::ZERO, fill);
     }
     let fg = if active {
         p.accent_text
@@ -221,21 +205,20 @@ pub fn icon_button(ui: &mut Ui, glyph: &str, size: f32, color: Color32, p: Palet
     if p.borderless_icon_buttons {
         if resp.hovered() {
             ui.painter()
-                .rect_filled(rect, CornerRadius::same(p.radii.pill), p.elevated);
+                .rect_filled(rect, CornerRadius::ZERO, p.elevated);
             ui.painter().rect_stroke(
                 rect,
-                CornerRadius::same(p.radii.pill),
+                CornerRadius::ZERO,
                 Stroke::new(1.0, p.card_border),
                 egui::StrokeKind::Inside,
             );
         }
     } else {
         let fill = if resp.hovered() { p.elevated } else { p.panel };
-        ui.painter()
-            .rect_filled(rect, CornerRadius::same(p.radii.pill), fill);
+        ui.painter().rect_filled(rect, CornerRadius::ZERO, fill);
         ui.painter().rect_stroke(
             rect,
-            CornerRadius::same(p.radii.pill),
+            CornerRadius::ZERO,
             Stroke::new(1.0, p.divider),
             egui::StrokeKind::Inside,
         );
@@ -263,7 +246,7 @@ pub fn ghost_icon_button(
     let (rect, resp) = ui.allocate_exact_size(Vec2::splat(size + 10.0), Sense::click());
     if resp.hovered() {
         ui.painter()
-            .rect_filled(rect, CornerRadius::same(p.radii.control), p.elevated);
+            .rect_filled(rect, CornerRadius::ZERO, p.elevated);
     }
     let galley =
         ui.painter()
@@ -273,12 +256,17 @@ pub fn ghost_icon_button(
     resp
 }
 
-pub fn ghost_button(ui: &mut Ui, label: impl Into<String>, color: Color32, p: Palette) -> Response {
+pub fn ghost_button(
+    ui: &mut Ui,
+    label: impl Into<String>,
+    color: Color32,
+    _p: Palette,
+) -> Response {
     let text = label.into();
     let btn = egui::Button::new(RichText::new(text).size(tokens::FONT_CAPTION).color(color))
         .fill(Color32::TRANSPARENT)
         .stroke(Stroke::NONE)
-        .corner_radius(CornerRadius::same(p.radii.control));
+        .corner_radius(CornerRadius::ZERO);
     ui.add(btn)
 }
 
@@ -297,7 +285,7 @@ pub fn outlined_button(ui: &mut Ui, label: &str, p: Palette, enabled: bool) -> R
         1.0,
         if enabled { p.card_border } else { p.divider },
     ))
-    .corner_radius(CornerRadius::same(p.radii.control))
+    .corner_radius(CornerRadius::ZERO)
     .min_size(Vec2::new(0.0, 34.0));
     ui.add_enabled(enabled, btn)
 }
@@ -320,7 +308,7 @@ pub fn primary_cta_button(ui: &mut Ui, label: &str, p: Palette, enabled: bool) -
     let (rect, resp) = ui.allocate_exact_size(size, sense);
     let (bg, fg, border_col, border_w) = if !enabled {
         (p.elevated, p.text_muted, p.divider, 1.0)
-    } else if p.cta_shadow {
+    } else if p.has_background {
         let fill = if resp.hovered() {
             p.cta_hover
         } else {
@@ -339,18 +327,11 @@ pub fn primary_cta_button(ui: &mut Ui, label: &str, p: Palette, enabled: bool) -
         };
         (fill, p.accent_text, Color32::TRANSPARENT, 0.0)
     };
-    if enabled && p.cta_shadow {
-        let shadow_shape = p
-            .cta_shadow_val()
-            .as_shape(rect, CornerRadius::same(p.radii.control));
-        ui.painter().add(shadow_shape);
-    }
-    ui.painter()
-        .rect_filled(rect, CornerRadius::same(p.radii.control), bg);
+    ui.painter().rect_filled(rect, CornerRadius::ZERO, bg);
     if border_w > 0.0 {
         ui.painter().rect_stroke(
             rect,
-            CornerRadius::same(p.radii.control),
+            CornerRadius::ZERO,
             Stroke::new(border_w, border_col),
             egui::StrokeKind::Inside,
         );

@@ -2,11 +2,10 @@ use std::sync::Arc;
 
 use egui::{
     Color32, CornerRadius, FontData, FontDefinitions, FontFamily, FontId, Shadow, Stroke, Visuals,
-    epaint::Shadow as EpaintShadow,
 };
 
 use crate::config::theme::{AccentSource, NavStyle, SubTabsStyle, load_theme_spec, parse_hex_rgba};
-use crate::config::{CornerRoundness, LauncherTheme, ThemeMode};
+use crate::config::{LauncherTheme, ThemeMode};
 
 pub const TABLER_FONT_NAME: &str = "tabler-icons";
 pub const WOW_FONT_NAME: &str = "Goodmountain";
@@ -86,51 +85,10 @@ pub fn install_fonts(ctx: &egui::Context) {
 }
 
 #[derive(Debug, Clone, Copy)]
-pub struct Radii {
-    pub surface: u8,
-    pub card: u8,
-    pub control: u8,
-    pub pill: u8,
-}
-
-impl Radii {
-    pub fn from_roundness(roundness: CornerRoundness) -> Self {
-        match roundness {
-            CornerRoundness::Square => Self {
-                surface: 0,
-                card: 0,
-                control: 0,
-                pill: 0,
-            },
-            CornerRoundness::SlightlySquare => Self {
-                surface: 6,
-                card: 5,
-                control: 4,
-                pill: 4,
-            },
-            CornerRoundness::SlightlyRound => Self {
-                surface: 12,
-                card: 10,
-                control: 8,
-                pill: 8,
-            },
-            CornerRoundness::Round => Self {
-                surface: 16,
-                card: 14,
-                control: 10,
-                pill: 255,
-            },
-        }
-    }
-}
-
-#[derive(Debug, Clone, Copy)]
 pub struct Palette {
     pub is_dark: bool,
     pub has_background: bool,
     pub heading_uses_accent: bool,
-    pub panel_shadow: bool,
-    pub cta_shadow: bool,
     pub borderless_icon_buttons: bool,
     pub nav_style: NavStyle,
     pub sub_tabs_style: SubTabsStyle,
@@ -138,7 +96,6 @@ pub struct Palette {
     pub use_mono_font: bool,
     pub cta_border: Color32,
     pub cta_hover: Color32,
-    pub radii: Radii,
     pub canvas: Color32,
     pub panel: Color32,
     pub card: Color32,
@@ -278,10 +235,8 @@ impl Palette {
     pub fn resolve(
         launcher_theme: LauncherTheme,
         modern_theme_mode: ThemeMode,
-        roundness: CornerRoundness,
         bg_accent: Option<(f32, f32, f32)>,
     ) -> Self {
-        let radii = Radii::from_roundness(roundness);
         let spec = load_theme_spec(launcher_theme);
         let is_dark = match &spec.light {
             Some(_) => match modern_theme_mode {
@@ -329,8 +284,6 @@ impl Palette {
             is_dark,
             has_background: spec.has_background,
             heading_uses_accent: spec.heading_uses_accent,
-            panel_shadow: spec.panel_shadow,
-            cta_shadow: spec.cta_shadow,
             borderless_icon_buttons: spec.borderless_icon_buttons,
             nav_style: spec.nav_style,
             sub_tabs_style: spec.sub_tabs_style,
@@ -338,7 +291,6 @@ impl Palette {
             use_mono_font: spec.mono_font == MONO_FONT_NAME,
             cta_border: hex_color(&spec.cta_border),
             cta_hover: hex_color(&spec.cta_hover),
-            radii,
             canvas,
             panel,
             card,
@@ -367,7 +319,7 @@ impl Palette {
         visuals.panel_fill = Color32::TRANSPARENT;
         visuals.window_fill = self.panel;
         visuals.window_stroke = Stroke::new(1.0, self.window_border);
-        visuals.window_corner_radius = CornerRadius::same(self.radii.surface);
+        visuals.window_corner_radius = CornerRadius::ZERO;
         visuals.extreme_bg_color = self.card;
         visuals.faint_bg_color = self.elevated;
         visuals.override_text_color = Some(self.text_primary);
@@ -376,13 +328,13 @@ impl Palette {
         visuals.widgets.noninteractive.bg_fill = self.panel;
         visuals.widgets.noninteractive.bg_stroke = Stroke::new(1.0, self.divider);
         visuals.widgets.noninteractive.fg_stroke = Stroke::new(1.0, self.text_primary);
-        visuals.widgets.noninteractive.corner_radius = CornerRadius::same(self.radii.control);
+        visuals.widgets.noninteractive.corner_radius = CornerRadius::ZERO;
 
         visuals.widgets.inactive.bg_fill = self.card;
         visuals.widgets.inactive.weak_bg_fill = self.card;
         visuals.widgets.inactive.bg_stroke = Stroke::new(1.0, self.card_border);
         visuals.widgets.inactive.fg_stroke = Stroke::new(1.0, self.text_primary);
-        visuals.widgets.inactive.corner_radius = CornerRadius::same(self.radii.control);
+        visuals.widgets.inactive.corner_radius = CornerRadius::ZERO;
 
         visuals.widgets.hovered.bg_fill = self.elevated;
         visuals.widgets.hovered.weak_bg_fill = self.elevated;
@@ -402,20 +354,15 @@ impl Palette {
                 self.text_primary
             },
         );
-        visuals.widgets.hovered.corner_radius = CornerRadius::same(self.radii.control);
+        visuals.widgets.hovered.corner_radius = CornerRadius::ZERO;
 
         visuals.widgets.active.bg_fill = self.accent;
         visuals.widgets.active.weak_bg_fill = self.accent;
         visuals.widgets.active.bg_stroke = Stroke::new(1.0, self.accent);
         visuals.widgets.active.fg_stroke = Stroke::new(1.0, self.accent_text);
-        visuals.widgets.active.corner_radius = CornerRadius::same(self.radii.control);
+        visuals.widgets.active.corner_radius = CornerRadius::ZERO;
 
-        visuals.popup_shadow = EpaintShadow {
-            offset: [0, 4],
-            blur: 12,
-            spread: 0,
-            color: Color32::from_rgba_unmultiplied(0, 0, 0, 110),
-        };
+        visuals.popup_shadow = Shadow::NONE;
         ctx.set_visuals(visuals);
     }
 
@@ -423,44 +370,21 @@ impl Palette {
         egui::Frame::new()
             .fill(self.panel)
             .stroke(Stroke::new(1.0, self.frame_border))
-            .corner_radius(CornerRadius::same(self.radii.surface))
-            .shadow(if self.panel_shadow {
-                Shadow {
-                    offset: [0, 4],
-                    blur: 12,
-                    spread: 0,
-                    color: Color32::from_rgba_unmultiplied(0, 0, 0, 90),
-                }
-            } else {
-                Shadow::NONE
-            })
+            .corner_radius(CornerRadius::ZERO)
     }
 
     pub fn grouped_card_frame(self) -> egui::Frame {
         egui::Frame::new()
             .fill(self.card)
             .stroke(Stroke::new(1.0, self.card_border))
-            .corner_radius(CornerRadius::same(self.radii.card))
+            .corner_radius(CornerRadius::ZERO)
     }
 
     pub fn segmented_bar_frame(self) -> egui::Frame {
         egui::Frame::new()
             .fill(self.panel)
             .stroke(Stroke::new(1.0, self.divider))
-            .corner_radius(CornerRadius::same(self.radii.pill))
+            .corner_radius(CornerRadius::ZERO)
             .inner_margin(egui::Margin::same(4))
-    }
-
-    pub fn cta_shadow_val(self) -> Shadow {
-        if self.cta_shadow {
-            Shadow {
-                offset: [0, 3],
-                blur: 10,
-                spread: 0,
-                color: Color32::from_rgba_unmultiplied(0, 0, 0, 115),
-            }
-        } else {
-            Shadow::NONE
-        }
     }
 }

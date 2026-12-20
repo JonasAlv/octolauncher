@@ -9,8 +9,8 @@ use anyhow::{Context, Result};
 use directories::BaseDirs;
 
 pub use schema::{
-    ClientBranch, ClientLocale, CornerRoundness, LauncherTheme, LogoStyle, Preferences, ServerKind,
-    ThemeMode, TrayIconStyle,
+    ClientBranch, ClientLocale, LauncherTheme, LogoStyle, Preferences, ServerKind, ThemeMode,
+    TrayIconStyle,
 };
 pub use server::SERVER;
 
@@ -144,7 +144,6 @@ mod tests {
         assert_eq!(decoded.server, prefs.server);
         assert_eq!(decoded.launcher_theme, prefs.launcher_theme);
         assert_eq!(decoded.modern_theme_mode, prefs.modern_theme_mode);
-        assert_eq!(decoded.corner_roundness, prefs.corner_roundness);
         assert_eq!(decoded.config.far_clip, prefs.config.far_clip);
         Ok(())
     }

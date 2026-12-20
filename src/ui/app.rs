@@ -11,8 +11,8 @@ use egui::{
 };
 
 use crate::config::{
-    ClientBranch, ClientLocale, CornerRoundness, LauncherTheme, LogoStyle, Preferences, SERVER,
-    ServerKind, ThemeMode, TrayIconStyle, is_valid_client_dir, save_preferences,
+    ClientBranch, ClientLocale, LauncherTheme, LogoStyle, Preferences, SERVER, ServerKind,
+    ThemeMode, TrayIconStyle, is_valid_client_dir, save_preferences,
 };
 use crate::core::addons::AddonInfo;
 use crate::core::artwork::{self, ArtworkItem};
@@ -109,7 +109,6 @@ pub enum Message {
     ResetTweaks,
     SetLauncherTheme(LauncherTheme),
     SetModernThemeMode(ThemeMode),
-    SetCornerRoundness(CornerRoundness),
     SetTrayIconStyle(TrayIconStyle),
     SetShortcutIconStyle(TrayIconStyle),
     SetLogoStyle(LogoStyle),
@@ -327,7 +326,6 @@ impl OctoApp {
         let palette = Palette::resolve(
             prefs.launcher_theme,
             prefs.modern_theme_mode,
-            prefs.corner_roundness,
             artwork_accent.or(default_bg_accent),
         );
         palette.apply_visuals(ctx);
@@ -544,7 +542,6 @@ impl OctoApp {
         self.palette = Palette::resolve(
             self.prefs.launcher_theme,
             self.prefs.modern_theme_mode,
-            self.prefs.corner_roundness,
             self.artwork_accent.or(self.default_bg_accent),
         );
         if let Some(ctx) = &self.egui_ctx {

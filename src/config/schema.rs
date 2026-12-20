@@ -59,16 +59,6 @@ impl std::fmt::Display for LogoStyle {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
 #[serde(rename_all = "snake_case")]
-pub enum CornerRoundness {
-    Square,
-    SlightlySquare,
-    #[default]
-    SlightlyRound,
-    Round,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
-#[serde(rename_all = "snake_case")]
 pub enum ClientBranch {
     #[default]
     Classic112,
@@ -260,8 +250,6 @@ pub struct Preferences {
     #[serde(default)]
     pub background_artwork: Option<String>,
     #[serde(default)]
-    pub corner_roundness: CornerRoundness,
-    #[serde(default)]
     pub software_rendering: bool,
     #[serde(default)]
     pub launch_args: String,
@@ -309,7 +297,6 @@ impl Default for Preferences {
             shortcut_icon_style: TrayIconStyle::Monochrome,
             logo_style: LogoStyle::Silhouette,
             background_artwork: None,
-            corner_roundness: CornerRoundness::SlightlyRound,
             software_rendering: false,
             launch_args: String::new(),
             share_downloads: true,
