@@ -50,34 +50,8 @@ impl OctoApp {
                 }
                 Some(Task::none())
             }
-            Message::SetAddonSearch(q) => {
-                self.addon_search = q;
-                self.addon_page = 0;
-                Some(Task::none())
-            }
-            Message::SetAddonTab(tab) => {
-                self.addon_tab = tab;
-                self.addon_page = 0;
-                Some(Task::none())
-            }
-            Message::SetAddonPage(page) => {
-                self.addon_page = page;
-                Some(Task::none())
-            }
             Message::SelectAddonDetail(addon) => {
                 self.selected_addon = addon.map(|b| *b);
-                Some(Task::none())
-            }
-            Message::ToggleCustomAddonForm => {
-                self.show_custom_addon = !self.show_custom_addon;
-                Some(Task::none())
-            }
-            Message::SetCustomAddonName(n) => {
-                self.custom_addon_name = n;
-                Some(Task::none())
-            }
-            Message::SetCustomAddonUrl(u) => {
-                self.custom_addon_url = u;
                 Some(Task::none())
             }
             Message::SubmitCustomAddon => {
@@ -376,10 +350,6 @@ impl OctoApp {
                     Err(err) => self.status_line = format!("Mod error: {err}"),
                 }
                 Some(self.drain_mod_download_queue())
-            }
-            Message::SetModsTab(tab) => {
-                self.mods_tab = tab;
-                Some(Task::none())
             }
             Message::LoadModMetadata => Some(Task::perform(
                 async {

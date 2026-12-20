@@ -35,7 +35,8 @@ pub fn ui(app: &mut OctoApp, ui: &mut Ui, p: Palette) {
                                 1 => AddonTab::Available,
                                 _ => AddonTab::Installed,
                             };
-                            app.emit(Message::SetAddonTab(tab));
+                            app.addon_tab = tab;
+                            app.addon_page = 0;
                         }
                         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                             ui.spacing_mut().item_spacing.x = 6.0;
@@ -59,18 +60,17 @@ pub fn ui(app: &mut OctoApp, ui: &mut Ui, p: Palette) {
                                 ui.label(icon_text(icons::ADD, tokens::ICON_XS, p.accent_fg));
                             });
                             if add_resp.response.interact(egui::Sense::click()).clicked() {
-                                app.emit(Message::ToggleCustomAddonForm);
+                                app.show_custom_addon = !app.show_custom_addon;
                             }
-                            let mut search = app.addon_search.clone();
                             if ui
                                 .add(
-                                    egui::TextEdit::singleline(&mut search)
+                                    egui::TextEdit::singleline(&mut app.addon_search)
                                         .hint_text("Search addons...")
                                         .desired_width(190.0),
                                 )
                                 .changed()
                             {
-                                app.emit(Message::SetAddonSearch(search));
+                                app.addon_page = 0;
                             }
                             ui.label(icon_text(icons::SEARCH, tokens::ICON_SM, p.text_secondary));
                         });
@@ -84,30 +84,17 @@ pub fn ui(app: &mut OctoApp, ui: &mut Ui, p: Palette) {
                             .inner_margin(egui::Margin::symmetric(0, 10))
                             .show(ui, |ui| {
                                 ui.horizontal(|ui| {
-                                    let mut name = app.custom_addon_name.clone();
-                                    if ui
-                                        .add(
-                                            egui::TextEdit::singleline(&mut name)
-                                                .hint_text("Folder name (e.g. MyAddon)")
-                                                .desired_width(180.0),
-                                        )
-                                        .changed()
-                                    {
-                                        app.emit(Message::SetCustomAddonName(name));
-                                    }
-                                    let mut url = app.custom_addon_url.clone();
-                                    if ui
-                                        .add(
-                                            egui::TextEdit::singleline(&mut url)
-                                                .hint_text("Git URL (https://...)")
-                                                .desired_width(
-                                                    (ui.available_width() - 120.0).max(160.0),
-                                                ),
-                                        )
-                                        .changed()
-                                    {
-                                        app.emit(Message::SetCustomAddonUrl(url));
-                                    }
+                                    ui.add(
+                                        egui::TextEdit::singleline(&mut app.custom_addon_name)
+                                            .hint_text("Folder name (e.g. MyAddon)")
+                                            .desired_width(180.0),
+                                    );
+                                    let url_w = (ui.available_width() - 120.0).max(160.0);
+                                    ui.add(
+                                        egui::TextEdit::singleline(&mut app.custom_addon_url)
+                                            .hint_text("Git URL (https://...)")
+                                            .desired_width(url_w),
+                                    );
                                     if primary_cta_button(ui, "Clone", p, true).clicked() {
                                         app.emit(Message::SubmitCustomAddon);
                                     }
@@ -146,6 +133,7 @@ pub fn ui(app: &mut OctoApp, ui: &mut Ui, p: Palette) {
                     };
 
                     let list_h = (ui.available_height() - 34.0).max(100.0);
+                    let mut select_detail = None;
                     ScrollArea::vertical()
                         .id_salt("addons_scroll")
                         .max_height(list_h)
@@ -174,10 +162,15 @@ pub fn ui(app: &mut OctoApp, ui: &mut Ui, p: Palette) {
                                         subtle_rule(ui, p);
                                     }
                                     let rec = is_rec(addon);
-                                    addon_row(app, ui, addon, rec, p);
+                                    if addon_row(app, ui, addon, rec, p) {
+                                        select_detail = Some(addon.clone());
+                                    }
                                 }
                             }
                         });
+                    if let Some(detail) = select_detail {
+                        app.selected_addon = Some(detail);
+                    }
 
                     ui.add_space(6.0);
                     ui.horizontal(|ui| {
@@ -190,10 +183,10 @@ pub fn ui(app: &mut OctoApp, ui: &mut Ui, p: Palette) {
                             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                                 if outlined_button(ui, "Next", p, page + 1 < total_pages).clicked()
                                 {
-                                    app.emit(Message::SetAddonPage(page + 1));
+                                    app.addon_page = page + 1;
                                 }
                                 if outlined_button(ui, "Prev", p, page > 0).clicked() {
-                                    app.emit(Message::SetAddonPage(page.saturating_sub(1)));
+                                    app.addon_page = page.saturating_sub(1);
                                 }
                                 ui.label(
                                     RichText::new(format!("Page {} of {}", page + 1, total_pages))
@@ -208,7 +201,8 @@ pub fn ui(app: &mut OctoApp, ui: &mut Ui, p: Palette) {
     });
 }
 
-fn addon_row(app: &OctoApp, ui: &mut Ui, addon: &AddonInfo, recommended: bool, p: Palette) {
+fn addon_row(app: &OctoApp, ui: &mut Ui, addon: &AddonInfo, recommended: bool, p: Palette) -> bool {
+    let mut open_detail = false;
     egui::Frame::new()
         .inner_margin(egui::Margin::symmetric(16, 10))
         .show(ui, |ui| {
@@ -220,7 +214,7 @@ fn addon_row(app: &OctoApp, ui: &mut Ui, addon: &AddonInfo, recommended: bool, p
                     (icons::HELP_CIRCLE, p.text_muted)
                 };
                 if ghost_icon_button(ui, info_glyph.0, tokens::ICON_LG, info_glyph.1, p).clicked() {
-                    app.emit(Message::SelectAddonDetail(Some(Box::new(addon.clone()))));
+                    open_detail = true;
                 }
 
                 ui.allocate_ui_with_layout(
@@ -299,4 +293,5 @@ fn addon_row(app: &OctoApp, ui: &mut Ui, addon: &AddonInfo, recommended: bool, p
                 });
             });
         });
+    open_detail
 }

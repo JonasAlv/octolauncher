@@ -8,25 +8,6 @@ use crate::ui::tray::TrayAction;
 impl OctoApp {
     pub(in crate::ui) fn handle_window_message(&mut self, msg: Message) -> Option<Task<Message>> {
         match msg {
-            Message::DragWindow => {
-                if let Some(ctx) = &self.egui_ctx {
-                    ctx.send_viewport_cmd(ViewportCommand::StartDrag);
-                }
-                Some(Task::none())
-            }
-            Message::MinimizeWindow => {
-                if let Some(ctx) = &self.egui_ctx {
-                    ctx.send_viewport_cmd(ViewportCommand::Minimized(true));
-                }
-                Some(Task::none())
-            }
-            Message::ToggleMaximizeWindow => {
-                self.is_maximized = !self.is_maximized;
-                if let Some(ctx) = &self.egui_ctx {
-                    ctx.send_viewport_cmd(ViewportCommand::Maximized(self.is_maximized));
-                }
-                Some(Task::none())
-            }
             Message::CloseWindow => {
                 self.quit_requested = true;
                 if let Some(ctx) = &self.egui_ctx {

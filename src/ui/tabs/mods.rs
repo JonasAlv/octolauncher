@@ -39,7 +39,7 @@ pub fn ui(app: &mut OctoApp, ui: &mut Ui, p: Palette) {
                                         1 => ModsTab::HdPacks,
                                         _ => ModsTab::Tweaks,
                                     };
-                                    app.emit(Message::SetModsTab(tab));
+                                    app.mods_tab = tab;
                                 }
                                 ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                                     ui.spacing_mut().item_spacing.x = 6.0;

@@ -1,4 +1,5 @@
 pub mod app;
+pub mod chrome;
 pub mod logo;
 pub mod modals;
 pub mod tabs;

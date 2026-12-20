@@ -628,11 +628,6 @@ impl OctoApp {
                 }
                 Some(Task::batch(tasks))
             }
-            Message::SetArtworkSearch(query) => {
-                self.artwork_search = query;
-                self.artwork_page = 0;
-                Some(self.sync_artwork_page_thumbs())
-            }
             Message::SetArtworkPage(page) => {
                 self.artwork_page = page;
                 Some(self.sync_artwork_page_thumbs())

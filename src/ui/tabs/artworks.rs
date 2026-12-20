@@ -85,16 +85,16 @@ pub fn ui(app: &mut OctoApp, ui: &mut Ui, p: Palette) {
                             {
                                 app.emit(Message::DownloadAllArtworkThumbs);
                             }
-                            let mut search = app.artwork_search.clone();
                             if ui
                                 .add(
-                                    egui::TextEdit::singleline(&mut search)
+                                    egui::TextEdit::singleline(&mut app.artwork_search)
                                         .hint_text("Search title or artist...")
                                         .desired_width(190.0),
                                 )
                                 .changed()
                             {
-                                app.emit(Message::SetArtworkSearch(search));
+                                app.artwork_page = 0;
+                                app.emit(Message::SetArtworkPage(0));
                             }
                             ui.label(icon_text(icons::SEARCH, tokens::ICON_SM, p.text_secondary));
                         });

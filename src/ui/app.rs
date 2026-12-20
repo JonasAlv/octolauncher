@@ -6,13 +6,13 @@ use std::sync::mpsc::{Receiver, Sender, channel};
 use std::time::{Duration, Instant};
 
 use egui::{
-    Align, Color32, ColorImage, CornerRadius, Layout, Rect, ResizeDirection, RichText, Sense,
-    Stroke, TextureHandle, TextureOptions, Vec2, pos2,
+    Align, Color32, ColorImage, CornerRadius, Layout, Sense, Stroke, TextureHandle, TextureOptions,
+    Vec2,
 };
 
 use crate::config::{
-    ClientBranch, ClientLocale, LauncherTheme, LogoStyle, Preferences, SERVER, ServerKind,
-    ThemeMode, TrayIconStyle, is_valid_client_dir, save_preferences,
+    ClientBranch, ClientLocale, LauncherTheme, LogoStyle, Preferences, ServerKind, ThemeMode,
+    TrayIconStyle, is_valid_client_dir, save_preferences,
 };
 use crate::core::addons::AddonInfo;
 use crate::core::artwork::{self, ArtworkItem};
@@ -24,13 +24,10 @@ use crate::platform::{self, ProtonInstall};
 use crate::ui::modals;
 use crate::ui::tabs;
 use crate::ui::task::UiTask as Task;
-use crate::ui::theme::{self, Palette, icons};
+use crate::ui::theme::{self, Palette};
 use crate::ui::tokens;
 use crate::ui::tray::AppTray;
-use crate::ui::widgets::{
-    accent_label, branch_tab_button, draw_cover_image, ghost_button, icon_button, icon_text,
-    nav_tab_button, outlined_button, primary_cta_button,
-};
+use crate::ui::widgets::draw_cover_image;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Tab {
@@ -64,15 +61,11 @@ pub enum ModQueueItem {
 
 #[derive(Debug, Clone)]
 pub enum Message {
-    DragWindow,
-    MinimizeWindow,
-    ToggleMaximizeWindow,
     CloseWindow,
     SyncWindowIcon,
     WindowShowReady,
     WindowHideToTray,
     PollTray,
-    SelectTab(Tab),
     ToggleSettings(bool),
     PickClientDir,
     PickClientDirForInstall,
@@ -123,7 +116,6 @@ pub enum Message {
     DownloadAllArtworkThumbs,
     ArtworkAllThumbsProgress(usize, usize),
     ArtworkAllThumbsDone(Result<usize, String>),
-    SetArtworkSearch(String),
     SetArtworkPage(usize),
     PollSystemTheme,
     LoadNews,
@@ -144,19 +136,12 @@ pub enum Message {
     GameStatusChecked(bool),
     LoadAddons,
     AddonsLoaded(Result<Vec<AddonInfo>, String>),
-    SetAddonSearch(String),
-    SetAddonTab(AddonTab),
-    SetAddonPage(usize),
     SelectAddonDetail(Option<Box<AddonInfo>>),
-    ToggleCustomAddonForm,
-    SetCustomAddonName(String),
-    SetCustomAddonUrl(String),
     SubmitCustomAddon,
     InstallAddon(String, String, Option<String>),
     RemoveAddon(String),
     AddonActionDone(Result<String, String>),
     ToggleMod(String, bool),
-    SetModsTab(ModsTab),
     LoadModMetadata,
     ModMetadataLoaded(HashMap<String, (String, String)>, Option<String>),
     OpenCatalogsDir,
@@ -197,8 +182,6 @@ pub struct OctoApp {
     pub(super) default_bg_accent: Option<(f32, f32, f32)>,
     pub(super) background_tex: Option<TextureHandle>,
     pub(super) default_background_tex: TextureHandle,
-    pub(super) header_logo_tex: TextureHandle,
-    pub(super) header_logo_forever_tex: TextureHandle,
     pub(super) active_tab: Tab,
     pub(super) show_settings: bool,
     pub(super) pending_install_after_pick: bool,
@@ -312,17 +295,6 @@ impl OctoApp {
             decode_to_color_image(default_bg_bytes),
             TextureOptions::LINEAR,
         );
-        let header_logo_tex = ctx.load_texture(
-            "header_logo",
-            decode_to_color_image(include_bytes!("../../assets/icons/header_logo.png")),
-            TextureOptions::LINEAR,
-        );
-        let header_logo_forever_tex = ctx.load_texture(
-            "header_logo_forever",
-            decode_to_color_image(include_bytes!("../../assets/icons/header_logo_forever.png")),
-            TextureOptions::LINEAR,
-        );
-
         let palette = Palette::resolve(
             prefs.launcher_theme,
             prefs.modern_theme_mode,
@@ -368,8 +340,6 @@ impl OctoApp {
             default_bg_accent,
             background_tex,
             default_background_tex,
-            header_logo_tex,
-            header_logo_forever_tex,
             active_tab: Tab::News,
             show_settings: false,
             pending_install_after_pick: false,
@@ -549,22 +519,24 @@ impl OctoApp {
         }
     }
 
+    pub(in crate::ui) fn select_tab(&mut self, tab: Tab) {
+        self.active_tab = tab;
+        let task = match tab {
+            Tab::Addons if self.addons.is_empty() => Task::done(Message::LoadAddons),
+            Tab::Artworks if self.artworks.is_empty() => Task::done(Message::LoadArtworks),
+            Tab::Mods if self.mod_releases.is_empty() || self.hd_release.is_none() => {
+                Task::done(Message::LoadModMetadata)
+            }
+            _ => Task::none(),
+        };
+        task.execute(&self.rt, &self.msg_tx, self.egui_ctx.as_ref());
+    }
+
     pub(in crate::ui) fn dispatch(&mut self, msg: Message) {
         if matches!(msg, Message::Noop) {
             return;
         }
         let task = match msg {
-            Message::SelectTab(tab) => {
-                self.active_tab = tab;
-                match tab {
-                    Tab::Addons if self.addons.is_empty() => Task::done(Message::LoadAddons),
-                    Tab::Artworks if self.artworks.is_empty() => Task::done(Message::LoadArtworks),
-                    Tab::Mods if self.mod_releases.is_empty() || self.hd_release.is_none() => {
-                        Task::done(Message::LoadModMetadata)
-                    }
-                    _ => Task::none(),
-                }
-            }
             Message::ToggleSettings(open) => {
                 self.show_settings = open;
                 Task::none()
@@ -584,85 +556,6 @@ impl OctoApp {
             }
         };
         task.execute(&self.rt, &self.msg_tx, self.egui_ctx.as_ref());
-    }
-
-    fn draw_resize_handles(&self, ctx: &egui::Context) {
-        let rect = ctx.content_rect();
-        let e = tokens::RESIZE_EDGE;
-        let zones = [
-            (
-                Rect::from_min_max(rect.min, pos2(rect.left() + e, rect.top() + e)),
-                ResizeDirection::NorthWest,
-                egui::CursorIcon::ResizeNwSe,
-            ),
-            (
-                Rect::from_min_max(
-                    pos2(rect.right() - e, rect.top()),
-                    pos2(rect.right(), rect.top() + e),
-                ),
-                ResizeDirection::NorthEast,
-                egui::CursorIcon::ResizeNeSw,
-            ),
-            (
-                Rect::from_min_max(
-                    pos2(rect.left(), rect.bottom() - e),
-                    pos2(rect.left() + e, rect.bottom()),
-                ),
-                ResizeDirection::SouthWest,
-                egui::CursorIcon::ResizeNeSw,
-            ),
-            (
-                Rect::from_min_max(pos2(rect.right() - e, rect.bottom() - e), rect.max),
-                ResizeDirection::SouthEast,
-                egui::CursorIcon::ResizeNwSe,
-            ),
-            (
-                Rect::from_min_max(
-                    pos2(rect.left() + e, rect.top()),
-                    pos2(rect.right() - e, rect.top() + e),
-                ),
-                ResizeDirection::North,
-                egui::CursorIcon::ResizeNorth,
-            ),
-            (
-                Rect::from_min_max(
-                    pos2(rect.left() + e, rect.bottom() - e),
-                    pos2(rect.right() - e, rect.bottom()),
-                ),
-                ResizeDirection::South,
-                egui::CursorIcon::ResizeSouth,
-            ),
-            (
-                Rect::from_min_max(
-                    pos2(rect.left(), rect.top() + e),
-                    pos2(rect.left() + e, rect.bottom() - e),
-                ),
-                ResizeDirection::West,
-                egui::CursorIcon::ResizeWest,
-            ),
-            (
-                Rect::from_min_max(
-                    pos2(rect.right() - e, rect.top() + e),
-                    pos2(rect.right(), rect.bottom() - e),
-                ),
-                ResizeDirection::East,
-                egui::CursorIcon::ResizeEast,
-            ),
-        ];
-        egui::Area::new(egui::Id::unique("resize_handles"))
-            .fixed_pos(rect.min)
-            .order(egui::Order::Foreground)
-            .show(ctx, |ui| {
-                for (i, (r, dir, cursor)) in zones.into_iter().enumerate() {
-                    let resp = ui.interact(r, egui::Id::unique(("resize_edge", i)), Sense::drag());
-                    if resp.hovered() || resp.dragged() {
-                        ctx.set_cursor_icon(cursor);
-                    }
-                    if resp.drag_started() {
-                        ctx.send_viewport_cmd(egui::ViewportCommand::BeginResize(dir));
-                    }
-                }
-            });
     }
 }
 
@@ -720,13 +613,6 @@ impl eframe::App for OctoApp {
             egui::StrokeKind::Inside,
         );
 
-        let is_forever = self.prefs.client_branch == ClientBranch::Forever116;
-        let logo_height = if is_forever {
-            tokens::HEADER_FOREVER_LOGO_HEIGHT
-        } else {
-            tokens::HEADER_LOGO_HEIGHT
-        };
-
         // Main padded shell
         let inner = full_rect.shrink2(Vec2::new(22.0, 10.0));
         let mut shell_ui = ui.new_child(
@@ -735,173 +621,14 @@ impl eframe::App for OctoApp {
                 .layout(Layout::top_down(Align::LEFT)),
         );
 
-        // --- Header ---
-        let (header_rect, header_resp) = shell_ui.allocate_exact_size(
-            Vec2::new(shell_ui.available_width(), logo_height + 4.0),
-            Sense::click_and_drag(),
-        );
-        if header_resp.drag_started() {
-            self.emit(Message::DragWindow);
-        }
-        let header_ui = shell_ui.new_child(
-            egui::UiBuilder::new()
-                .max_rect(header_rect)
-                .layout(Layout::left_to_right(Align::Center)),
-        );
-
-        // Logo slot (centered in fixed width so 1.12 and Forever share center)
-        let logo_tex = if is_forever {
-            &self.header_logo_forever_tex
-        } else {
-            &self.header_logo_tex
-        };
-        let slot_rect = Rect::from_min_size(
-            pos2(header_rect.left(), header_rect.top()),
-            Vec2::new(tokens::HEADER_LOGO_SLOT_WIDTH, logo_height),
-        );
-        let tex_size = logo_tex.resolution_vec2();
-        let aspect = (tex_size.x / tex_size.y.max(1.0)).max(0.1);
-        let draw_h = logo_height;
-        let draw_w = (draw_h * aspect).min(tokens::HEADER_LOGO_SLOT_WIDTH);
-        let final_h = draw_w / aspect;
-        let logo_rect = Rect::from_center_size(slot_rect.center(), Vec2::new(draw_w, final_h));
-        header_ui.painter().image(
-            logo_tex.id(),
-            logo_rect,
-            Rect::from_min_max(pos2(0.0, 0.0), pos2(1.0, 1.0)),
-            Color32::WHITE,
-        );
-
-        // Nav tabs centered across header
-        let mut tabs_list = vec![("News", Tab::News), ("Addons", Tab::Addons)];
-        if !is_forever {
-            tabs_list.push(("Mods", Tab::Mods));
-        }
-        tabs_list.push(("Artworks", Tab::Artworks));
-        tabs_list.push(("Theme", Tab::Theme));
-
-        let nav_area = Rect::from_min_max(
-            pos2(slot_rect.right() + 12.0, header_rect.top()),
-            pos2(header_rect.right() - 210.0, header_rect.bottom()),
-        );
-        let nav_bar_h = 40.0;
-        let nav_rect = Rect::from_center_size(
-            nav_area.center(),
-            Vec2::new(nav_area.width().max(120.0), nav_bar_h),
-        );
-        let mut nav_ui = shell_ui.new_child(
-            egui::UiBuilder::new()
-                .max_rect(nav_rect)
-                .layout(Layout::left_to_right(Align::Center).with_main_align(Align::Center)),
-        );
-        let mut clicked_tab = None;
-        let draw_tabs = |ui: &mut egui::Ui, clicked_tab: &mut Option<Tab>| {
-            ui.horizontal(|ui| {
-                ui.spacing_mut().item_spacing.x = if p.has_background {
-                    tokens::SPACE_MD
-                } else {
-                    4.0
-                };
-                for (label, tab) in &tabs_list {
-                    if nav_tab_button(ui, label, self.active_tab == *tab, p) {
-                        *clicked_tab = Some(*tab);
-                    }
-                }
-            });
-        };
-        if p.nav_style == crate::config::theme::NavStyle::PillBar {
-            p.segmented_bar_frame()
-                .show(&mut nav_ui, |ui| draw_tabs(ui, &mut clicked_tab));
-        } else {
-            draw_tabs(&mut nav_ui, &mut clicked_tab);
-        }
-        if let Some(tab) = clicked_tab {
-            self.emit(Message::SelectTab(tab));
-        }
-
-        // Top-right window controls
-        let ctrl_rect = Rect::from_min_max(
-            pos2(header_rect.right() - 220.0, header_rect.top() + 2.0),
-            pos2(header_rect.right(), header_rect.top() + 38.0),
-        );
-        let mut ctrl_ui = shell_ui.new_child(
-            egui::UiBuilder::new()
-                .max_rect(ctrl_rect)
-                .layout(Layout::right_to_left(Align::Center)),
-        );
-        ctrl_ui.spacing_mut().item_spacing.x = 6.0;
-        if icon_button(
-            &mut ctrl_ui,
-            icons::CLOSE,
-            tokens::ICON_SM,
-            p.text_secondary,
-            p,
-        )
-        .clicked()
-        {
-            self.emit(Message::CloseWindow);
-        }
-        let max_glyph = if self.is_maximized {
-            icons::RESTORE
-        } else {
-            icons::MAXIMIZE
-        };
-        if icon_button(
-            &mut ctrl_ui,
-            max_glyph,
-            tokens::ICON_SM,
-            p.text_secondary,
-            p,
-        )
-        .clicked()
-        {
-            self.emit(Message::ToggleMaximizeWindow);
-        }
-        if icon_button(
-            &mut ctrl_ui,
-            icons::MINIMIZE,
-            tokens::ICON_SM,
-            p.text_secondary,
-            p,
-        )
-        .clicked()
-        {
-            self.emit(Message::MinimizeWindow);
-        }
-        if icon_button(
-            &mut ctrl_ui,
-            icons::GEAR,
-            tokens::ICON_SM,
-            p.text_secondary,
-            p,
-        )
-        .clicked()
-        {
-            self.emit(Message::ToggleSettings(true));
-        }
-        egui::ComboBox::from_id_salt("locale_picker")
-            .width(64.0)
-            .selected_text(
-                RichText::new(self.prefs.locale.tag())
-                    .size(tokens::FONT_CAPTION)
-                    .color(p.text_primary),
-            )
-            .show_ui(&mut ctrl_ui, |ui| {
-                for loc in ClientLocale::ALL {
-                    if ui
-                        .selectable_label(self.prefs.locale == *loc, loc.tag())
-                        .clicked()
-                    {
-                        self.emit(Message::SelectLocale(*loc));
-                    }
-                }
-            });
+        // Header (top-left tabs, top-right controls)
+        crate::ui::chrome::header(self, &mut shell_ui, &ctx, p);
 
         shell_ui.add_space(tokens::SPACE_SM);
 
-        // --- Footer height reserved ---
-        let footer_h = 54.0;
-        let center_h = (shell_ui.available_height() - footer_h - tokens::SPACE_MD).max(200.0);
+        // Center tab content
+        let center_h =
+            (shell_ui.available_height() - tokens::FOOTER_HEIGHT - tokens::SPACE_MD).max(200.0);
         let (center_rect, _) = shell_ui.allocate_exact_size(
             Vec2::new(shell_ui.available_width(), center_h),
             Sense::hover(),
@@ -921,148 +648,11 @@ impl eframe::App for OctoApp {
 
         shell_ui.add_space(tokens::SPACE_MD);
 
-        // --- Footer ---
-        let (footer_rect, _) = shell_ui.allocate_exact_size(
-            Vec2::new(shell_ui.available_width(), footer_h),
-            Sense::hover(),
-        );
-        let mut footer_ui = shell_ui.new_child(
-            egui::UiBuilder::new()
-                .max_rect(footer_rect)
-                .layout(Layout::left_to_right(Align::Center)),
-        );
-
-        // Left: auth + status / progress bar
-        footer_ui.vertical(|ui| {
-            ui.set_max_width((footer_rect.width() - 380.0).max(200.0));
-            ui.spacing_mut().item_spacing.y = 3.0;
-            if let Some(frac) = self.progress {
-                ui.add(
-                    egui::ProgressBar::new(frac.clamp(0.0, 1.0))
-                        .fill(p.accent)
-                        .desired_height(6.0),
-                );
-                ui.label(
-                    RichText::new(&self.status_line)
-                        .size(tokens::FONT_MICRO)
-                        .color(p.text_secondary),
-                );
-            } else {
-                ui.horizontal(|ui| {
-                    ui.spacing_mut().item_spacing.x = 6.0;
-                    if self.auth_state.is_signed_in() {
-                        let label = if self.auth_state.eligible {
-                            "Signed in (Priority login)"
-                        } else {
-                            "Signed in (Standard login)"
-                        };
-                        accent_label(ui, label, tokens::FONT_BODY, p);
-                        if ghost_button(ui, "Sign out", p.text_muted, p).clicked() {
-                            self.emit(Message::SignOutPriority);
-                        }
-                    } else {
-                        let resp = ui.horizontal(|ui| {
-                            ui.label(icon_text(
-                                icons::LINK_EXTERNAL,
-                                tokens::ICON_SM,
-                                p.accent_fg,
-                            ));
-                            accent_label(ui, "Sign in for priority login", tokens::FONT_BODY, p)
-                        });
-                        if resp.response.interact(Sense::click()).clicked()
-                            || resp.inner.interact(Sense::click()).clicked()
-                        {
-                            self.emit(Message::SignInPriority);
-                        }
-                    }
-                });
-                ui.label(
-                    RichText::new(&self.status_line)
-                        .size(tokens::FONT_MICRO)
-                        .color(p.text_secondary),
-                );
-            }
-        });
-
-        // Right: branch switcher + Verify/Cancel + Play/Install
-        let right_rect = Rect::from_min_max(
-            pos2(footer_rect.right() - 370.0, footer_rect.top()),
-            footer_rect.max,
-        );
-        let mut right_ui = shell_ui.new_child(
-            egui::UiBuilder::new()
-                .max_rect(right_rect)
-                .layout(Layout::right_to_left(Align::Center)),
-        );
-        right_ui.spacing_mut().item_spacing.x = tokens::SPACE_MD;
-
-        let active_dir = if is_forever {
-            &self.prefs.forever_dir
-        } else {
-            &self.prefs.client_dir
-        };
-        let primary_label = if active_dir.is_none() {
-            "Install"
-        } else {
-            "Play"
-        };
-        if primary_cta_button(
-            &mut right_ui,
-            primary_label,
-            p,
-            !self.busy && !self.game_running,
-        )
-        .clicked()
-        {
-            self.emit(Message::LaunchGame);
-        }
-
-        if self.busy {
-            if outlined_button(&mut right_ui, "Cancel", p, true).clicked() {
-                self.emit(Message::CancelVerify);
-            }
-        } else if outlined_button(&mut right_ui, "Verify", p, !self.game_running).clicked() {
-            self.emit(Message::StartVerify);
-        }
-
-        if SERVER.features.forever {
-            let enabled = !self.busy && !self.game_running;
-            let draw_branch = |ui: &mut egui::Ui| {
-                ui.spacing_mut().item_spacing.x = if p.has_background {
-                    tokens::SPACE_SM
-                } else {
-                    3.0
-                };
-                if branch_tab_button(
-                    ui,
-                    "Forever",
-                    self.prefs.client_branch == ClientBranch::Forever116,
-                    p,
-                    enabled,
-                ) {
-                    self.emit(Message::SelectClientBranch(ClientBranch::Forever116));
-                }
-                if branch_tab_button(
-                    ui,
-                    "1.12",
-                    self.prefs.client_branch == ClientBranch::Classic112,
-                    p,
-                    enabled,
-                ) {
-                    self.emit(Message::SelectClientBranch(ClientBranch::Classic112));
-                }
-            };
-            if p.nav_style == crate::config::theme::NavStyle::PillBar {
-                p.segmented_bar_frame().show(&mut right_ui, |ui| {
-                    ui.horizontal(|ui| draw_branch(ui));
-                });
-            } else {
-                draw_branch(&mut right_ui);
-            }
-        }
+        // Footer action bar
+        crate::ui::chrome::footer(self, &mut shell_ui, p);
 
         // Resize handles along outer edges
-        self.draw_resize_handles(&ctx);
+        crate::ui::chrome::draw_resize_handles(&ctx);
 
         // Modals
         if self.show_settings {
