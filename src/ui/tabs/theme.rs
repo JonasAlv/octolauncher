@@ -33,7 +33,7 @@ pub fn ui(app: &OctoApp, ui: &mut Ui, p: Palette) {
                             setting_row(
                                     ui,
                                     "Theme",
-                                    "Warcraft style with artwork tinting, or neutral Modern Solid.",
+                                    "Warcraft style with artwork tinting, or flat Modern theme.",
                                     p,
                                     |ui| {
                                         p.segmented_bar_frame().show(ui, |ui| {
@@ -41,14 +41,14 @@ pub fn ui(app: &OctoApp, ui: &mut Ui, p: Palette) {
                                                 ui.spacing_mut().item_spacing.x = 4.0;
                                                 if pill_tab_button(
                                                     ui,
-                                                    "Modern Solid",
+                                                    "Modern",
                                                     app.prefs.launcher_theme
-                                                        == LauncherTheme::ModernSolid,
+                                                        == LauncherTheme::Modern,
                                                     p,
                                                     [12.0, 5.0],
                                                 ) {
                                                     app.emit(Message::SetLauncherTheme(
-                                                        LauncherTheme::ModernSolid,
+                                                        LauncherTheme::Modern,
                                                     ));
                                                 }
                                                 if pill_tab_button(
@@ -68,7 +68,7 @@ pub fn ui(app: &OctoApp, ui: &mut Ui, p: Palette) {
                                     },
                                 );
 
-                                if app.prefs.launcher_theme == LauncherTheme::ModernSolid {
+                                if app.prefs.launcher_theme == LauncherTheme::Modern {
                                     subtle_rule(ui, p);
                                     setting_row(
                                         ui,

@@ -3,7 +3,7 @@ use serde::Deserialize;
 use crate::config::LauncherTheme;
 
 const WARCRAFT_TOML: &str = include_str!("../../assets/themes/warcraft.toml");
-const MODERN_SOLID_TOML: &str = include_str!("../../assets/themes/modern_solid.toml");
+const MODERN_TOML: &str = include_str!("../../assets/themes/modern.toml");
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -96,7 +96,7 @@ pub fn parse_hex_rgba(hex: &str) -> Option<(f32, f32, f32, f32)> {
 pub fn load_embedded_theme(theme: LauncherTheme) -> anyhow::Result<ThemeSpec> {
     let raw = match theme {
         LauncherTheme::Warcraft => WARCRAFT_TOML,
-        LauncherTheme::ModernSolid => MODERN_SOLID_TOML,
+        LauncherTheme::Modern => MODERN_TOML,
     };
     let spec: ThemeSpec = toml::from_str(raw)?;
     Ok(spec)
@@ -106,7 +106,7 @@ pub fn load_embedded_theme(theme: LauncherTheme) -> anyhow::Result<ThemeSpec> {
 pub fn load_theme_spec(theme: LauncherTheme) -> ThemeSpec {
     let id = match theme {
         LauncherTheme::Warcraft => "warcraft",
-        LauncherTheme::ModernSolid => "modern_solid",
+        LauncherTheme::Modern => "modern",
     };
     let spec = load_embedded_theme(theme).unwrap_or_else(|e| {
         tracing::error!("Failed to parse embedded theme '{id}': {e}");
@@ -179,7 +179,7 @@ mod tests {
 
     #[test]
     fn embedded_themes_parse_and_have_valid_hex_colors() -> anyhow::Result<()> {
-        for theme in [LauncherTheme::Warcraft, LauncherTheme::ModernSolid] {
+        for theme in [LauncherTheme::Warcraft, LauncherTheme::Modern] {
             let spec = load_embedded_theme(theme)?;
             if let Some(ref fixed) = spec.fixed_accent {
                 assert!(

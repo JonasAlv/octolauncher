@@ -32,7 +32,7 @@ pub fn ui(app: &mut OctoApp, ctx: &egui::Context, p: Palette) {
         .resizable(false)
         .anchor(egui::Align2::CENTER_CENTER, egui::Vec2::ZERO)
         .fixed_size(egui::Vec2::new(620.0, 520.0))
-        .frame(p.panel_frame().inner_margin(egui::Margin::same(20)))
+        .frame(p.modal_frame().inner_margin(egui::Margin::same(20)))
         .show(ctx, |ui| {
             ui.horizontal(|ui| {
                 ui.label(

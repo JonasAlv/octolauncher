@@ -1,5 +1,5 @@
-id = "modern_solid"
-name = "Modern Solid"
+id = "modern"
+name = "Modern"
 surface_tint_strength = 0.0
 has_background = false
 accent_source = "system"

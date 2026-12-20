@@ -367,17 +367,32 @@ impl Palette {
     }
 
     pub fn panel_frame(self) -> egui::Frame {
+        if self.has_background {
+            egui::Frame::new()
+                .fill(self.panel)
+                .stroke(Stroke::new(1.0, self.frame_border))
+                .corner_radius(CornerRadius::ZERO)
+        } else {
+            egui::Frame::new()
+        }
+    }
+
+    pub fn modal_frame(self) -> egui::Frame {
         egui::Frame::new()
             .fill(self.panel)
-            .stroke(Stroke::new(1.0, self.frame_border))
+            .stroke(Stroke::new(1.0, self.window_border))
             .corner_radius(CornerRadius::ZERO)
     }
 
     pub fn grouped_card_frame(self) -> egui::Frame {
-        egui::Frame::new()
-            .fill(self.card)
-            .stroke(Stroke::new(1.0, self.card_border))
-            .corner_radius(CornerRadius::ZERO)
+        if self.has_background {
+            egui::Frame::new()
+                .fill(self.card)
+                .stroke(Stroke::new(1.0, self.card_border))
+                .corner_radius(CornerRadius::ZERO)
+        } else {
+            egui::Frame::new()
+        }
     }
 
     pub fn segmented_bar_frame(self) -> egui::Frame {

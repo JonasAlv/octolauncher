@@ -7,7 +7,7 @@ use serde::{Deserialize, Serialize};
 pub enum LauncherTheme {
     #[default]
     Warcraft,
-    ModernSolid,
+    Modern,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]

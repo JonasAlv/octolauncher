@@ -687,7 +687,7 @@ impl eframe::App for OctoApp {
             self.last_game_poll = now;
             self.dispatch(Message::PollGameStatus);
         }
-        if (self.prefs.launcher_theme == LauncherTheme::ModernSolid
+        if (self.prefs.launcher_theme == LauncherTheme::Modern
             || self.prefs.tray_icon_style == TrayIconStyle::Monochrome)
             && now.duration_since(self.last_theme_poll) >= Duration::from_secs(2)
         {
