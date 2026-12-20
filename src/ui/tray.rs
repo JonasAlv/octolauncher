@@ -1,7 +1,6 @@
 use tray_icon::menu::{Menu, MenuEvent, MenuId, MenuItem};
 use tray_icon::{Icon, TrayIcon, TrayIconBuilder, TrayIconEvent};
 
-use crate::config::{LogoStyle, TrayIconStyle};
 use crate::ui::logo::render_tray_rgba;
 use crate::ui::theme::Palette;
 
@@ -19,7 +18,7 @@ pub struct AppTray {
 }
 
 impl AppTray {
-    pub fn new(palette: Palette, style: TrayIconStyle, logo: LogoStyle) -> Option<Self> {
+    pub fn new(palette: Palette) -> Option<Self> {
         let menu = Menu::new();
         let toggle_item = MenuItem::new("Hide", true, None);
         let quit_item = MenuItem::new("Quit", true, None);
@@ -30,7 +29,7 @@ impl AppTray {
             return None;
         }
 
-        let rgba = render_tray_rgba(palette, style, logo, 32);
+        let rgba = render_tray_rgba(palette, 32);
         let icon = Icon::from_rgba(rgba, 32, 32).ok()?;
 
         let tray = TrayIconBuilder::new()
@@ -53,8 +52,8 @@ impl AppTray {
             .set_text(if visible { "Hide" } else { "Show" });
     }
 
-    pub fn update_icon(&self, palette: Palette, style: TrayIconStyle, logo: LogoStyle) {
-        let rgba = render_tray_rgba(palette, style, logo, 32);
+    pub fn update_icon(&self, palette: Palette) {
+        let rgba = render_tray_rgba(palette, 32);
         if let Ok(icon) = Icon::from_rgba(rgba, 32, 32) {
             let _ = self.tray.set_icon(Some(icon));
         }

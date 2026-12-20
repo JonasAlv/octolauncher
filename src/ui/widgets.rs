@@ -3,7 +3,6 @@ use egui::{
     Stroke, Ui, Vec2, pos2,
 };
 
-use crate::config::theme::{NavStyle, SubTabsStyle};
 use crate::ui::theme::{Palette, icons};
 use crate::ui::tokens;
 
@@ -93,9 +92,6 @@ pub fn accent_link(
 }
 
 pub fn nav_tab_button(ui: &mut Ui, label: &str, active: bool, p: Palette) -> bool {
-    if p.nav_style == NavStyle::PillBar {
-        return pill_tab_button(ui, label, active, p, [14.0, 6.0]);
-    }
     let font = p.display_font_id(tokens::FONT_NAV_TAB);
     let text_galley = ui
         .painter()
@@ -135,13 +131,6 @@ pub fn branch_tab_button(
     p: Palette,
     enabled: bool,
 ) -> bool {
-    if p.nav_style == NavStyle::PillBar {
-        return ui
-            .add_enabled_ui(enabled, |ui| {
-                pill_tab_button(ui, label, active, p, [10.0, 5.0])
-            })
-            .inner;
-    }
     let font = p.display_font_id(tokens::FONT_SECTION);
     let text_galley = ui
         .painter()
@@ -223,42 +212,29 @@ pub fn pill_tab_button(
 
 pub fn sub_tabs_bar(ui: &mut Ui, tabs: &[(&str, bool)], p: Palette) -> Option<usize> {
     let mut clicked = None;
-    if p.sub_tabs_style == SubTabsStyle::Titles {
-        ui.horizontal(|ui| {
-            ui.spacing_mut().item_spacing.x = tokens::SPACE_MD;
-            for (idx, (label, active)) in tabs.iter().enumerate() {
-                let color = if *active {
-                    p.accent_fg
-                } else {
-                    p.text_secondary
-                };
-                let resp = ui
-                    .add(
-                        egui::Button::new(
-                            RichText::new(*label)
-                                .font(p.display_font_id(tokens::FONT_SECTION))
-                                .color(color),
-                        )
-                        .frame(false),
+    ui.horizontal(|ui| {
+        ui.spacing_mut().item_spacing.x = tokens::SPACE_MD;
+        for (idx, (label, active)) in tabs.iter().enumerate() {
+            let color = if *active {
+                p.accent_fg
+            } else {
+                p.text_secondary
+            };
+            let resp = ui
+                .add(
+                    egui::Button::new(
+                        RichText::new(*label)
+                            .font(p.display_font_id(tokens::FONT_SECTION))
+                            .color(color),
                     )
-                    .on_hover_cursor(CursorIcon::PointingHand);
-                if resp.clicked() {
-                    clicked = Some(idx);
-                }
+                    .frame(false),
+                )
+                .on_hover_cursor(CursorIcon::PointingHand);
+            if resp.clicked() {
+                clicked = Some(idx);
             }
-        });
-    } else {
-        p.segmented_bar_frame().show(ui, |ui| {
-            ui.horizontal(|ui| {
-                ui.spacing_mut().item_spacing.x = 4.0;
-                for (idx, (label, active)) in tabs.iter().enumerate() {
-                    if pill_tab_button(ui, label, *active, p, [12.0, 5.0]) {
-                        clicked = Some(idx);
-                    }
-                }
-            });
-        });
-    }
+        }
+    });
     clicked
 }
 

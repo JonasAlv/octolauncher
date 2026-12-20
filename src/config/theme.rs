@@ -1,30 +1,6 @@
 use serde::Deserialize;
 
-use crate::config::LauncherTheme;
-
 const WARCRAFT_TOML: &str = include_str!("../../assets/themes/warcraft.toml");
-const MODERN_TOML: &str = include_str!("../../assets/themes/modern.toml");
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum AccentSource {
-    Fixed,
-    System,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum NavStyle {
-    Underline,
-    PillBar,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum SubTabsStyle {
-    Titles,
-    PillBar,
-}
 
 #[derive(Debug, Clone, Deserialize)]
 pub struct ThemeColors {
@@ -50,8 +26,6 @@ pub struct ThemeColors {
 #[derive(Debug, Clone, Deserialize)]
 pub struct ThemeSpec {
     pub surface_tint_strength: f32,
-    pub has_background: bool,
-    pub accent_source: AccentSource,
     pub fixed_accent: Option<String>,
     pub cta_border: String,
     pub cta_hover: String,
@@ -59,10 +33,7 @@ pub struct ThemeSpec {
     pub mono_font: String,
     pub heading_uses_accent: bool,
     pub borderless_icon_buttons: bool,
-    pub nav_style: NavStyle,
-    pub sub_tabs_style: SubTabsStyle,
     pub dark: ThemeColors,
-    pub light: Option<ThemeColors>,
 }
 
 /// Parses `#RRGGBB` or `#RRGGBBAA` into normalized `(r, g, b, a)` floats.
@@ -91,57 +62,44 @@ pub fn parse_hex_rgba(hex: &str) -> Option<(f32, f32, f32, f32)> {
     }
 }
 
-pub fn load_embedded_theme(theme: LauncherTheme) -> anyhow::Result<ThemeSpec> {
-    let raw = match theme {
-        LauncherTheme::Warcraft => WARCRAFT_TOML,
-        LauncherTheme::Modern => MODERN_TOML,
-    };
-    let spec: ThemeSpec = toml::from_str(raw)?;
+pub fn load_embedded_theme() -> anyhow::Result<ThemeSpec> {
+    let spec: ThemeSpec = toml::from_str(WARCRAFT_TOML)?;
     Ok(spec)
 }
 
-/// Loads an embedded theme spec (dev-only built-in themes).
-pub fn load_theme_spec(theme: LauncherTheme) -> ThemeSpec {
-    let id = match theme {
-        LauncherTheme::Warcraft => "warcraft",
-        LauncherTheme::Modern => "modern",
-    };
-    load_embedded_theme(theme).unwrap_or_else(|e| {
-        tracing::error!("Failed to parse embedded theme '{id}': {e}");
+/// Loads the embedded Warcraft theme spec (dev-only built-in theme).
+pub fn load_theme_spec() -> ThemeSpec {
+    load_embedded_theme().unwrap_or_else(|e| {
+        tracing::error!("Failed to parse embedded theme 'warcraft': {e}");
         // Should never happen — validated by unit tests.
         ThemeSpec {
             surface_tint_strength: 0.0,
-            has_background: false,
-            accent_source: AccentSource::System,
-            fixed_accent: None,
-            cta_border: "#00000000".to_string(),
-            cta_hover: "#00000000".to_string(),
-            display_font: "system".to_string(),
-            mono_font: "system".to_string(),
-            heading_uses_accent: false,
-            borderless_icon_buttons: false,
-            nav_style: NavStyle::PillBar,
-            sub_tabs_style: SubTabsStyle::PillBar,
+            fixed_accent: Some("#E29F17".to_string()),
+            cta_border: "#F6D811".to_string(),
+            cta_hover: "#F1B82A".to_string(),
+            display_font: "Goodmountain".to_string(),
+            mono_font: "JetBrains Mono".to_string(),
+            heading_uses_accent: true,
+            borderless_icon_buttons: true,
             dark: ThemeColors {
-                canvas: "#151516".to_string(),
-                panel: "#1D1D1E".to_string(),
-                card: "#262627".to_string(),
-                elevated: "#313133".to_string(),
-                panel_alpha: 1.0,
-                card_alpha: 1.0,
-                elevated_alpha: 1.0,
-                divider: "#FFFFFF1F".to_string(),
-                frame_border: "#FFFFFF1F".to_string(),
-                card_border: "#FFFFFF1F".to_string(),
+                canvas: "#0E0C0B".to_string(),
+                panel: "#14110F".to_string(),
+                card: "#1C1815".to_string(),
+                elevated: "#27221D".to_string(),
+                panel_alpha: 0.78,
+                card_alpha: 0.80,
+                elevated_alpha: 0.86,
+                divider: "#B794432E".to_string(),
+                frame_border: "#B7944347".to_string(),
+                card_border: "#B7944329".to_string(),
                 window_border: "#FFFFFF2E".to_string(),
-                text_primary: "#EDEDEF".to_string(),
-                text_secondary: "#ABABB2".to_string(),
-                text_muted: "#787880".to_string(),
+                text_primary: "#F0ECE1".to_string(),
+                text_secondary: "#ADABA8".to_string(),
+                text_muted: "#7A7877".to_string(),
                 mono_accent: "#9E9EA3".to_string(),
                 warning: "#D6B266".to_string(),
                 danger: "#DB5757".to_string(),
             },
-            light: None,
         }
     })
 }
@@ -150,7 +108,18 @@ pub fn load_theme_spec(theme: LauncherTheme) -> ThemeSpec {
 mod tests {
     use super::*;
 
-    fn assert_colors_valid(colors: &ThemeColors) {
+    #[test]
+    fn embedded_theme_parses_and_has_valid_hex_colors() -> anyhow::Result<()> {
+        let spec = load_embedded_theme()?;
+        if let Some(ref fixed) = spec.fixed_accent {
+            assert!(
+                parse_hex_rgba(fixed).is_some(),
+                "invalid fixed_accent: {fixed}"
+            );
+        }
+        assert!(parse_hex_rgba(&spec.cta_border).is_some());
+        assert!(parse_hex_rgba(&spec.cta_hover).is_some());
+        let colors = &spec.dark;
         for hex in [
             &colors.canvas,
             &colors.panel,
@@ -168,25 +137,6 @@ mod tests {
             &colors.danger,
         ] {
             assert!(parse_hex_rgba(hex).is_some(), "invalid hex color: {hex}");
-        }
-    }
-
-    #[test]
-    fn embedded_themes_parse_and_have_valid_hex_colors() -> anyhow::Result<()> {
-        for theme in [LauncherTheme::Warcraft, LauncherTheme::Modern] {
-            let spec = load_embedded_theme(theme)?;
-            if let Some(ref fixed) = spec.fixed_accent {
-                assert!(
-                    parse_hex_rgba(fixed).is_some(),
-                    "invalid fixed_accent: {fixed}"
-                );
-            }
-            assert!(parse_hex_rgba(&spec.cta_border).is_some());
-            assert!(parse_hex_rgba(&spec.cta_hover).is_some());
-            assert_colors_valid(&spec.dark);
-            if let Some(ref light) = spec.light {
-                assert_colors_valid(light);
-            }
         }
         Ok(())
     }

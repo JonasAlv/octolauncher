@@ -11,8 +11,7 @@ use egui::{
 };
 
 use crate::config::{
-    ClientBranch, ClientLocale, LauncherTheme, LogoStyle, Preferences, ServerKind, ThemeMode,
-    TrayIconStyle, is_valid_client_dir, save_preferences,
+    ClientBranch, ClientLocale, Preferences, ServerKind, is_valid_client_dir, save_preferences,
 };
 use crate::core::addons::AddonInfo;
 use crate::core::artwork::{self, ArtworkItem};
@@ -35,7 +34,6 @@ pub enum Tab {
     Addons,
     Mods,
     Artworks,
-    Theme,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -100,11 +98,6 @@ pub enum Message {
     SetCameraDistance(String),
     SetNameplateRange(String),
     ResetTweaks,
-    SetLauncherTheme(LauncherTheme),
-    SetModernThemeMode(ThemeMode),
-    SetTrayIconStyle(TrayIconStyle),
-    SetShortcutIconStyle(TrayIconStyle),
-    SetLogoStyle(LogoStyle),
     SetBackgroundArtwork(Option<String>),
     DownloadArtwork(String),
     ArtworkDownloadProgress(String, u8),
@@ -117,7 +110,6 @@ pub enum Message {
     ArtworkAllThumbsProgress(usize, usize),
     ArtworkAllThumbsDone(Result<usize, String>),
     SetArtworkPage(usize),
-    PollSystemTheme,
     LoadNews,
     NewsLoaded(Result<(Vec<NewsItem>, Vec<NewsItem>), String>),
     OpenUrl(String),
@@ -172,7 +164,6 @@ pub struct OctoApp {
     pub(super) quit_requested: bool,
     last_tray_poll: Instant,
     last_game_poll: Instant,
-    last_theme_poll: Instant,
 
     pub(super) prefs: Preferences,
     pub(super) auth_state: AuthState,
@@ -294,14 +285,10 @@ impl OctoApp {
             decode_to_color_image(default_bg_bytes),
             TextureOptions::LINEAR,
         );
-        let palette = Palette::resolve(
-            prefs.launcher_theme,
-            prefs.modern_theme_mode,
-            artwork_accent.or(default_bg_accent),
-        );
+        let palette = Palette::resolve(artwork_accent.or(default_bg_accent));
         palette.apply_visuals(ctx);
 
-        let tray = AppTray::new(palette, prefs.tray_icon_style, prefs.logo_style);
+        let tray = AppTray::new(palette);
         let proton_versions = platform::list_proton_versions();
         let status_line = match prefs.client_dir.as_deref() {
             Some(dir) => format!("Client: {dir}"),
@@ -326,7 +313,6 @@ impl OctoApp {
             quit_requested: false,
             last_tray_poll: now,
             last_game_poll: now,
-            last_theme_poll: now,
             fov_input: prefs.config.field_of_view.to_string(),
             far_clip_input: prefs.config.far_clip.to_string(),
             frill_input: prefs.config.frill_distance.to_string(),
@@ -413,20 +399,11 @@ impl OctoApp {
         }
         if app.desktop_entry_installed {
             let palette = app.palette;
-            let shortcut_style = app.prefs.shortcut_icon_style;
-            let logo_style = app.prefs.logo_style;
             tasks.push(Task::perform(
                 async move {
                     let _ = tokio::task::spawn_blocking(move || {
                         let _ = platform::refresh_desktop_entry_if_moved(
-                            || {
-                                crate::ui::logo::render_shortcut_rgba(
-                                    palette,
-                                    shortcut_style,
-                                    logo_style,
-                                    256,
-                                )
-                            },
+                            || crate::ui::logo::render_shortcut_rgba(palette, 256),
                             256,
                         );
                     })
@@ -508,11 +485,7 @@ impl OctoApp {
     }
 
     pub(in crate::ui) fn refresh_palette(&mut self) {
-        self.palette = Palette::resolve(
-            self.prefs.launcher_theme,
-            self.prefs.modern_theme_mode,
-            self.artwork_accent.or(self.default_bg_accent),
-        );
+        self.palette = Palette::resolve(self.artwork_accent.or(self.default_bg_accent));
         if let Some(ctx) = &self.egui_ctx {
             self.palette.apply_visuals(ctx);
         }
@@ -579,13 +552,6 @@ impl eframe::App for OctoApp {
             self.last_game_poll = now;
             self.dispatch(Message::PollGameStatus);
         }
-        if (self.prefs.launcher_theme == LauncherTheme::Modern
-            || self.prefs.tray_icon_style == TrayIconStyle::Monochrome)
-            && now.duration_since(self.last_theme_poll) >= Duration::from_secs(2)
-        {
-            self.last_theme_poll = now;
-            self.dispatch(Message::PollSystemTheme);
-        }
         ctx.request_repaint_after(next_wake);
     }
 
@@ -642,7 +608,6 @@ impl eframe::App for OctoApp {
             Tab::Addons => tabs::addons::ui(self, &mut center_ui, p),
             Tab::Mods => tabs::mods::ui(self, &mut center_ui, p),
             Tab::Artworks => tabs::artworks::ui(self, &mut center_ui, p),
-            Tab::Theme => tabs::theme::ui(self, &mut center_ui, p),
         }
 
         shell_ui.add_space(tokens::SPACE_MD);

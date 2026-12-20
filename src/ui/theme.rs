@@ -4,8 +4,7 @@ use egui::{
     Color32, CornerRadius, FontData, FontDefinitions, FontFamily, FontId, Shadow, Stroke, Visuals,
 };
 
-use crate::config::theme::{AccentSource, NavStyle, SubTabsStyle, load_theme_spec, parse_hex_rgba};
-use crate::config::{LauncherTheme, ThemeMode};
+use crate::config::theme::{load_theme_spec, parse_hex_rgba};
 
 pub const TABLER_FONT_NAME: &str = "tabler-icons";
 pub const WOW_FONT_NAME: &str = "Goodmountain";
@@ -90,8 +89,6 @@ pub struct Palette {
     pub has_background: bool,
     pub heading_uses_accent: bool,
     pub borderless_icon_buttons: bool,
-    pub nav_style: NavStyle,
-    pub sub_tabs_style: SubTabsStyle,
     pub use_wow_font: bool,
     pub use_mono_font: bool,
     pub cta_border: Color32,
@@ -232,32 +229,12 @@ impl Palette {
         }
     }
 
-    pub fn resolve(
-        launcher_theme: LauncherTheme,
-        modern_theme_mode: ThemeMode,
-        bg_accent: Option<(f32, f32, f32)>,
-    ) -> Self {
-        let spec = load_theme_spec(launcher_theme);
-        let is_dark = match &spec.light {
-            Some(_) => match modern_theme_mode {
-                ThemeMode::Dark => true,
-                ThemeMode::Light => false,
-                ThemeMode::System => crate::platform::detect_system_dark(),
-            },
-            None => true,
-        };
-        let colors = if is_dark {
-            &spec.dark
-        } else {
-            spec.light.as_ref().unwrap_or(&spec.dark)
-        };
+    pub fn resolve(bg_accent: Option<(f32, f32, f32)>) -> Self {
+        let spec = load_theme_spec();
+        let is_dark = true;
+        let colors = &spec.dark;
         let mono = hex_color(&colors.mono_accent);
-        let accent = match spec.accent_source {
-            AccentSource::Fixed => spec.fixed_accent.as_deref().map(hex_color).unwrap_or(mono),
-            AccentSource::System => crate::platform::detect_system_accent()
-                .map(|(r, g, b)| rgba_f32_to_color32(r, g, b, 1.0))
-                .unwrap_or(mono),
-        };
+        let accent = spec.fixed_accent.as_deref().map(hex_color).unwrap_or(mono);
         let accent_text = on_accent_color(accent);
         let strength = spec.surface_tint_strength;
         let tint = if strength > 0.0 {
@@ -282,11 +259,9 @@ impl Palette {
 
         Self {
             is_dark,
-            has_background: spec.has_background,
+            has_background: true,
             heading_uses_accent: spec.heading_uses_accent,
             borderless_icon_buttons: spec.borderless_icon_buttons,
-            nav_style: spec.nav_style,
-            sub_tabs_style: spec.sub_tabs_style,
             use_wow_font: spec.display_font == WOW_FONT_NAME,
             use_mono_font: spec.mono_font == MONO_FONT_NAME,
             cta_border: hex_color(&spec.cta_border),

@@ -30,7 +30,6 @@ pub fn header(app: &mut OctoApp, shell_ui: &mut Ui, ctx: &egui::Context, p: Pale
     if p.has_background {
         tabs_list.push(("Artworks", Tab::Artworks));
     }
-    tabs_list.push(("Theme", Tab::Theme));
 
     if !tabs_list.iter().any(|(_, t)| *t == app.active_tab) {
         app.active_tab = Tab::News;
@@ -63,12 +62,7 @@ pub fn header(app: &mut OctoApp, shell_ui: &mut Ui, ctx: &egui::Context, p: Pale
             }
         });
     };
-    if p.nav_style == crate::config::theme::NavStyle::PillBar {
-        p.segmented_bar_frame()
-            .show(&mut nav_ui, |ui| draw_tabs(ui, &mut clicked_tab));
-    } else {
-        draw_tabs(&mut nav_ui, &mut clicked_tab);
-    }
+    draw_tabs(&mut nav_ui, &mut clicked_tab);
     if let Some(tab) = clicked_tab {
         app.select_tab(tab);
     }
@@ -275,13 +269,7 @@ pub fn footer(app: &mut OctoApp, shell_ui: &mut Ui, p: Palette) {
                 app.emit(Message::SelectClientBranch(ClientBranch::Classic112));
             }
         };
-        if p.nav_style == crate::config::theme::NavStyle::PillBar {
-            p.segmented_bar_frame().show(&mut right_ui, |ui| {
-                ui.horizontal(|ui| draw_branch(ui));
-            });
-        } else {
-            draw_branch(&mut right_ui);
-        }
+        draw_branch(&mut right_ui);
     }
 }
 

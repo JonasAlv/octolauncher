@@ -1,31 +1,17 @@
 use egui::{Color32, IconData};
 use resvg::{tiny_skia, usvg};
 
-use crate::config::{LogoStyle, TrayIconStyle};
 use crate::ui::theme::Palette;
 
-const OCTO_LOGO_SVG: &str = include_str!("../../assets/icons/octowow_logo.svg");
 const OCTO_SILHOUETTE_SVG: &str = include_str!("../../assets/icons/octopus_silhouette.svg");
-const CUTE_OCTO_SVG: &str = include_str!("../../assets/icons/cute_octopus.svg");
-const PINK_STICKER_SVG: &str = include_str!("../../assets/icons/pink_octopus_sticker.svg");
 
 fn color_hex(c: Color32) -> String {
     format!("#{:02x}{:02x}{:02x}", c.r(), c.g(), c.b())
 }
 
-fn tinted_svg(style: LogoStyle, color: Color32) -> String {
-    let raw = match style {
-        LogoStyle::Octopus => OCTO_LOGO_SVG,
-        LogoStyle::Silhouette => OCTO_SILHOUETTE_SVG,
-        LogoStyle::Cute => CUTE_OCTO_SVG,
-        LogoStyle::Sticker => PINK_STICKER_SVG,
-    };
-    raw.replace("#8a40d9", &color_hex(color))
-}
-
-/// Rasterizes the vector octopus SVG into a straight-RGBA buffer at `size`x`size`.
-pub fn render_octopus_rgba(color: Color32, style: LogoStyle, size: u32) -> Vec<u8> {
-    let svg_markup = tinted_svg(style, color);
+/// Rasterizes the fixed launcher icon SVG into a straight-RGBA buffer at `size`x`size`.
+pub fn render_octopus_rgba(color: Color32, size: u32) -> Vec<u8> {
+    let svg_markup = OCTO_SILHOUETTE_SVG.replace("#8a40d9", &color_hex(color));
     let Ok(tree) = usvg::Tree::from_data(svg_markup.as_bytes(), &usvg::Options::default()) else {
         return vec![0u8; (size * size * 4) as usize];
     };
@@ -57,38 +43,18 @@ pub fn render_octopus_rgba(color: Color32, style: LogoStyle, size: u32) -> Vec<u
     rgba
 }
 
-pub fn crest_window_icon(palette: Palette, style: LogoStyle, size: u32) -> IconData {
+pub fn crest_window_icon(palette: Palette, size: u32) -> IconData {
     IconData {
-        rgba: render_octopus_rgba(palette.accent, style, size),
+        rgba: render_octopus_rgba(palette.accent, size),
         width: size,
         height: size,
     }
 }
 
-pub fn render_tray_rgba(
-    palette: Palette,
-    style: TrayIconStyle,
-    logo: LogoStyle,
-    size: u32,
-) -> Vec<u8> {
-    let color = match style {
-        TrayIconStyle::Accent => palette.accent,
-        TrayIconStyle::Monochrome => {
-            if crate::platform::detect_system_dark() {
-                Color32::from_rgb(194, 196, 204)
-            } else {
-                Color32::from_rgb(51, 51, 61)
-            }
-        }
-    };
-    render_octopus_rgba(color, logo, size)
+pub fn render_tray_rgba(palette: Palette, size: u32) -> Vec<u8> {
+    render_octopus_rgba(palette.accent, size)
 }
 
-pub fn render_shortcut_rgba(
-    palette: Palette,
-    style: TrayIconStyle,
-    logo: LogoStyle,
-    size: u32,
-) -> Vec<u8> {
-    render_tray_rgba(palette, style, logo, size)
+pub fn render_shortcut_rgba(palette: Palette, size: u32) -> Vec<u8> {
+    render_octopus_rgba(palette.accent, size)
 }

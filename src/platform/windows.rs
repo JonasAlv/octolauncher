@@ -67,44 +67,6 @@ pub async fn launch_game(
     Ok(())
 }
 
-pub fn detect_system_dark() -> bool {
-    use winreg::RegKey;
-    use winreg::enums::HKEY_CURRENT_USER;
-
-    let hkcu = RegKey::predef(HKEY_CURRENT_USER);
-    if let Ok(key) =
-        hkcu.open_subkey("Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize")
-        && let Ok(val) = key.get_value::<u32, _>("AppsUseLightTheme")
-    {
-        return val == 0;
-    }
-    true
-}
-
-pub fn detect_system_accent() -> Option<(f32, f32, f32)> {
-    use winreg::RegKey;
-    use winreg::enums::HKEY_CURRENT_USER;
-
-    let hkcu = RegKey::predef(HKEY_CURRENT_USER);
-    if let Ok(key) = hkcu.open_subkey("Software\\Microsoft\\Windows\\DWM") {
-        // AccentColor is stored as 0xAABBGGRR
-        if let Ok(val) = key.get_value::<u32, _>("AccentColor") {
-            let r = (val & 0xFF) as f32 / 255.0;
-            let g = ((val >> 8) & 0xFF) as f32 / 255.0;
-            let b = ((val >> 16) & 0xFF) as f32 / 255.0;
-            return Some((r, g, b));
-        }
-        // ColorizationColor is stored as 0xAARRGGBB
-        if let Ok(val) = key.get_value::<u32, _>("ColorizationColor") {
-            let r = ((val >> 16) & 0xFF) as f32 / 255.0;
-            let g = ((val >> 8) & 0xFF) as f32 / 255.0;
-            let b = (val & 0xFF) as f32 / 255.0;
-            return Some((r, g, b));
-        }
-    }
-    None
-}
-
 fn desktop_icon_path() -> anyhow::Result<std::path::PathBuf> {
     Ok(crate::config::app_config_dir()?.join("icon.ico"))
 }

@@ -78,11 +78,7 @@ impl OctoApp {
 
     fn sync_tray_and_window_icon(&self, update_window_icon: bool) -> Task<Message> {
         if let Some(ref tray) = self.tray {
-            tray.update_icon(
-                self.palette,
-                self.prefs.tray_icon_style,
-                self.prefs.logo_style,
-            );
+            tray.update_icon(self.palette);
         }
         let mut tasks = Vec::new();
         if update_window_icon {
@@ -196,20 +192,13 @@ impl OctoApp {
             Message::ToggleDesktopEntry => {
                 let removing = self.desktop_entry_installed;
                 let palette = self.palette;
-                let shortcut_style = self.prefs.shortcut_icon_style;
-                let logo_style = self.prefs.logo_style;
                 Some(Task::perform(
                     async move {
                         tokio::task::spawn_blocking(move || {
                             if removing {
                                 platform::remove_desktop_entry().map(|()| false)
                             } else {
-                                let rgba = crate::ui::logo::render_shortcut_rgba(
-                                    palette,
-                                    shortcut_style,
-                                    logo_style,
-                                    256,
-                                );
+                                let rgba = crate::ui::logo::render_shortcut_rgba(palette, 256);
                                 platform::install_desktop_entry(&rgba, 256).map(|()| true)
                             }
                         })
@@ -470,35 +459,6 @@ impl OctoApp {
                 self.status_line = "Tweaks reset to defaults.".to_string();
                 Some(Task::none())
             }
-            Message::SetLauncherTheme(theme) => {
-                self.prefs.launcher_theme = theme;
-                self.refresh_palette();
-                self.persist();
-                Some(self.sync_tray_and_window_icon(true))
-            }
-            Message::SetModernThemeMode(mode) => {
-                self.prefs.modern_theme_mode = mode;
-                self.refresh_palette();
-                self.persist();
-                Some(self.sync_tray_and_window_icon(true))
-            }
-            Message::SetTrayIconStyle(style) => {
-                self.prefs.tray_icon_style = style;
-                self.persist();
-                Some(self.sync_tray_and_window_icon(false))
-            }
-            Message::SetShortcutIconStyle(style) => {
-                self.prefs.shortcut_icon_style = style;
-                self.persist();
-                self.status_line =
-                    "Shortcut icon style saved (applies on next launch).".to_string();
-                Some(Task::none())
-            }
-            Message::SetLogoStyle(style) => {
-                self.prefs.logo_style = style;
-                self.persist();
-                Some(self.sync_tray_and_window_icon(true))
-            }
             Message::SetBackgroundArtwork(opt_id) => {
                 self.prefs.background_artwork = opt_id.clone();
                 self.persist();
@@ -713,22 +673,6 @@ impl OctoApp {
                     }
                 }
                 Some(self.sync_artwork_page_thumbs())
-            }
-            Message::PollSystemTheme => {
-                let next = crate::ui::theme::Palette::resolve(
-                    self.prefs.launcher_theme,
-                    self.prefs.modern_theme_mode,
-                    self.artwork_accent.or(self.default_bg_accent),
-                );
-                let changed = next.is_dark != self.palette.is_dark
-                    || next.accent != self.palette.accent
-                    || next.accent_fg != self.palette.accent_fg;
-                if changed {
-                    self.palette = next;
-                    Some(self.sync_tray_and_window_icon(true))
-                } else {
-                    Some(Task::none())
-                }
             }
             _ => None,
         }

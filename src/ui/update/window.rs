@@ -17,7 +17,7 @@ impl OctoApp {
             }
             Message::SyncWindowIcon => {
                 if let Some(ctx) = &self.egui_ctx {
-                    let icon = crest_window_icon(self.palette, self.prefs.logo_style, 64);
+                    let icon = crest_window_icon(self.palette, 64);
                     ctx.send_viewport_cmd(ViewportCommand::Icon(Some(std::sync::Arc::new(icon))));
                 }
                 Some(Task::none())

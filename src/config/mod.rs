@@ -8,10 +8,7 @@ use std::sync::OnceLock;
 use anyhow::{Context, Result};
 use directories::BaseDirs;
 
-pub use schema::{
-    ClientBranch, ClientLocale, LauncherTheme, LogoStyle, Preferences, ServerKind, ThemeMode,
-    TrayIconStyle,
-};
+pub use schema::{ClientBranch, ClientLocale, Preferences, ServerKind};
 pub use server::SERVER;
 
 pub fn app_config_dir() -> Result<PathBuf> {
@@ -142,8 +139,6 @@ mod tests {
         let decoded: Preferences = toml::from_str(&encoded)?;
         assert_eq!(decoded.locale, prefs.locale);
         assert_eq!(decoded.server, prefs.server);
-        assert_eq!(decoded.launcher_theme, prefs.launcher_theme);
-        assert_eq!(decoded.modern_theme_mode, prefs.modern_theme_mode);
         assert_eq!(decoded.config.far_clip, prefs.config.far_clip);
         Ok(())
     }

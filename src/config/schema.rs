@@ -4,61 +4,6 @@ use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
 #[serde(rename_all = "snake_case")]
-pub enum LauncherTheme {
-    #[default]
-    Warcraft,
-    Modern,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
-#[serde(rename_all = "lowercase")]
-pub enum ThemeMode {
-    System,
-    #[default]
-    Dark,
-    Light,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
-#[serde(rename_all = "lowercase")]
-pub enum TrayIconStyle {
-    Accent,
-    #[default]
-    Monochrome,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
-#[serde(rename_all = "snake_case")]
-pub enum LogoStyle {
-    #[default]
-    #[serde(alias = "skull", alias = "cthulhu", alias = "cthulhu_skull")]
-    Silhouette,
-    Octopus,
-    Cute,
-    Sticker,
-}
-
-impl LogoStyle {
-    pub const ALL: &'static [Self] = &[Self::Silhouette, Self::Octopus, Self::Cute, Self::Sticker];
-
-    pub const fn label(self) -> &'static str {
-        match self {
-            Self::Octopus => "Octopus",
-            Self::Silhouette => "Silhouette",
-            Self::Cute => "Cute",
-            Self::Sticker => "Sticker",
-        }
-    }
-}
-
-impl std::fmt::Display for LogoStyle {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.write_str(self.label())
-    }
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
-#[serde(rename_all = "snake_case")]
 pub enum ClientBranch {
     #[default]
     Classic112,
@@ -238,16 +183,6 @@ pub struct Preferences {
     #[serde(default = "default_true")]
     pub minimize_to_tray_on_play: bool,
     #[serde(default)]
-    pub launcher_theme: LauncherTheme,
-    #[serde(default)]
-    pub modern_theme_mode: ThemeMode,
-    #[serde(default)]
-    pub tray_icon_style: TrayIconStyle,
-    #[serde(default)]
-    pub shortcut_icon_style: TrayIconStyle,
-    #[serde(default)]
-    pub logo_style: LogoStyle,
-    #[serde(default)]
     pub background_artwork: Option<String>,
     #[serde(default)]
     pub software_rendering: bool,
@@ -291,11 +226,6 @@ impl Default for Preferences {
             proton_wow64: false,
             exit_on_launch: false,
             minimize_to_tray_on_play: true,
-            launcher_theme: LauncherTheme::Warcraft,
-            modern_theme_mode: ThemeMode::Dark,
-            tray_icon_style: TrayIconStyle::Monochrome,
-            shortcut_icon_style: TrayIconStyle::Monochrome,
-            logo_style: LogoStyle::Silhouette,
             background_artwork: None,
             software_rendering: false,
             launch_args: String::new(),
