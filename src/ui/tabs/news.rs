@@ -43,151 +43,168 @@ fn news_column(
     size: Vec2,
     p: Palette,
 ) {
-    ui.allocate_ui(size, |ui| {
+    ui.allocate_ui_with_layout(size, Layout::top_down(Align::LEFT), |ui| {
         p.panel_frame().show(ui, |ui| {
             ui.set_min_size(size - Vec2::splat(2.0));
             ui.set_max_size(size - Vec2::splat(2.0));
+            ui.vertical(|ui| {
+                // Header with centered title and right-aligned refresh icon
+                let header_h = 44.0;
+                let (hrect, _) = ui.allocate_exact_size(
+                    Vec2::new(ui.available_width(), header_h),
+                    egui::Sense::hover(),
+                );
+                let title_font = p.display_font_id(if p.has_background {
+                    tokens::FONT_PANEL_TITLE
+                } else {
+                    tokens::FONT_HEADING
+                });
+                let galley =
+                    ui.painter()
+                        .layout_no_wrap(heading.to_owned(), title_font, p.heading_color());
+                ui.painter().galley(
+                    hrect.center() - galley.size() * 0.5,
+                    galley,
+                    p.heading_color(),
+                );
 
-            // Header with centered title and right-aligned refresh icon
-            let header_h = 44.0;
-            let (hrect, _) = ui.allocate_exact_size(
-                Vec2::new(ui.available_width(), header_h),
-                egui::Sense::hover(),
-            );
-            let title_font = p.display_font_id(if p.has_background {
-                tokens::FONT_PANEL_TITLE
-            } else {
-                tokens::FONT_HEADING
-            });
-            let galley =
-                ui.painter()
-                    .layout_no_wrap(heading.to_owned(), title_font, p.heading_color());
-            ui.painter().galley(
-                hrect.center() - galley.size() * 0.5,
-                galley,
-                p.heading_color(),
-            );
+                let btn_rect = egui::Rect::from_center_size(
+                    egui::pos2(hrect.right() - 24.0, hrect.center().y),
+                    Vec2::splat(28.0),
+                );
+                let mut btn_ui = ui.new_child(
+                    egui::UiBuilder::new()
+                        .max_rect(btn_rect)
+                        .layout(Layout::centered_and_justified(egui::Direction::LeftToRight)),
+                );
+                if ghost_icon_button(
+                    &mut btn_ui,
+                    icons::REFRESH,
+                    tokens::ICON_MD,
+                    p.text_secondary,
+                    p,
+                )
+                .clicked()
+                {
+                    app.emit(Message::LoadNews);
+                }
 
-            let btn_rect = egui::Rect::from_center_size(
-                egui::pos2(hrect.right() - 24.0, hrect.center().y),
-                Vec2::splat(28.0),
-            );
-            let mut btn_ui = ui.new_child(
-                egui::UiBuilder::new()
-                    .max_rect(btn_rect)
-                    .layout(Layout::centered_and_justified(egui::Direction::LeftToRight)),
-            );
-            if ghost_icon_button(
-                &mut btn_ui,
-                icons::REFRESH,
-                tokens::ICON_MD,
-                p.text_secondary,
-                p,
-            )
-            .clicked()
-            {
-                app.emit(Message::LoadNews);
-            }
+                subtle_rule(ui, p);
 
-            subtle_rule(ui, p);
-
-            ScrollArea::vertical()
-                .id_salt(("news_scroll", heading))
-                .auto_shrink([false, false])
-                .show(ui, |ui| {
-                    if loading && items.is_empty() {
-                        egui::Frame::new()
-                            .inner_margin(egui::Margin::symmetric(18, 14))
-                            .show(ui, |ui| {
-                                ui.label(
-                                    RichText::new("Loading...")
-                                        .size(tokens::FONT_BODY)
-                                        .color(p.text_muted),
-                                );
-                            });
-                    } else if items.is_empty() {
-                        egui::Frame::new()
-                            .inner_margin(egui::Margin::symmetric(18, 14))
-                            .show(ui, |ui| {
-                                ui.label(
-                                    RichText::new("No posts available.")
-                                        .size(tokens::FONT_BODY)
-                                        .color(p.text_muted),
-                                );
-                            });
-                    } else {
-                        for (idx, item) in items.iter().enumerate() {
-                            if idx > 0 {
-                                subtle_rule(ui, p);
-                            }
+                ScrollArea::vertical()
+                    .id_salt(("news_scroll", heading))
+                    .auto_shrink([false, false])
+                    .show(ui, |ui| {
+                        if loading && items.is_empty() {
                             egui::Frame::new()
                                 .inner_margin(egui::Margin::symmetric(18, 14))
                                 .show(ui, |ui| {
-                                    ui.vertical(|ui| {
-                                        ui.spacing_mut().item_spacing.y = tokens::SPACE_XS;
-                                        ui.horizontal(|ui| {
+                                    ui.label(
+                                        RichText::new("Loading...")
+                                            .size(tokens::FONT_BODY)
+                                            .color(p.text_muted),
+                                    );
+                                });
+                        } else if items.is_empty() {
+                            egui::Frame::new()
+                                .inner_margin(egui::Margin::symmetric(18, 14))
+                                .show(ui, |ui| {
+                                    ui.label(
+                                        RichText::new("No posts available.")
+                                            .size(tokens::FONT_BODY)
+                                            .color(p.text_muted),
+                                    );
+                                });
+                        } else {
+                            for (idx, item) in items.iter().enumerate() {
+                                if idx > 0 {
+                                    subtle_rule(ui, p);
+                                }
+                                egui::Frame::new()
+                                    .inner_margin(egui::Margin::symmetric(18, 14))
+                                    .show(ui, |ui| {
+                                        ui.vertical(|ui| {
+                                            ui.spacing_mut().item_spacing.y = tokens::SPACE_XS;
+                                            ui.horizontal(|ui| {
+                                                let title_w =
+                                                    (ui.available_width() - 96.0).max(80.0);
+                                                ui.allocate_ui_with_layout(
+                                                    Vec2::new(title_w, 20.0),
+                                                    Layout::left_to_right(Align::Center),
+                                                    |ui| {
+                                                        ui.set_max_width(title_w);
+                                                        ui.add(
+                                                            egui::Label::new(
+                                                                RichText::new(&item.title)
+                                                                    .size(tokens::FONT_HEADING)
+                                                                    .color(p.text_primary),
+                                                            )
+                                                            .truncate(),
+                                                        );
+                                                    },
+                                                );
+                                                ui.with_layout(
+                                                    Layout::right_to_left(Align::Center),
+                                                    |ui| {
+                                                        ui.label(
+                                                            RichText::new(format_simple_date(
+                                                                &item.date,
+                                                            ))
+                                                            .font(
+                                                                p.mono_font_id(
+                                                                    tokens::FONT_CAPTION,
+                                                                ),
+                                                            )
+                                                            .color(p.text_muted),
+                                                        );
+                                                    },
+                                                );
+                                            });
+                                            if let Some(author) = &item.author {
+                                                ui.label(
+                                                    RichText::new(format!("by {author}"))
+                                                        .size(tokens::FONT_CAPTION)
+                                                        .color(p.text_muted),
+                                                );
+                                            }
                                             ui.label(
-                                                RichText::new(&item.title)
-                                                    .size(tokens::FONT_HEADING)
+                                                RichText::new(clean_snippet(&item.body))
+                                                    .size(tokens::FONT_BODY)
                                                     .color(p.text_primary),
                                             );
-                                            ui.with_layout(
-                                                Layout::right_to_left(Align::Center),
-                                                |ui| {
-                                                    ui.label(
-                                                        RichText::new(format_simple_date(
-                                                            &item.date,
-                                                        ))
-                                                        .font(p.mono_font_id(tokens::FONT_CAPTION))
-                                                        .color(p.text_muted),
-                                                    );
-                                                },
-                                            );
-                                        });
-                                        if let Some(author) = &item.author {
-                                            ui.label(
-                                                RichText::new(format!("by {author}"))
-                                                    .size(tokens::FONT_CAPTION)
-                                                    .color(p.text_muted),
-                                            );
-                                        }
-                                        ui.label(
-                                            RichText::new(clean_snippet(&item.body))
-                                                .size(tokens::FONT_BODY)
-                                                .color(p.text_primary),
-                                        );
-                                        if let Some(url) = &item.url {
-                                            let resp = ui.horizontal(|ui| {
-                                                ui.spacing_mut().item_spacing.x = 5.0;
-                                                ui.label(icon_text(
-                                                    icons::LINK_EXTERNAL,
-                                                    tokens::ICON_SM,
-                                                    p.accent_fg,
-                                                ));
-                                                accent_label(
-                                                    ui,
-                                                    "Read more",
-                                                    tokens::FONT_CAPTION,
-                                                    p,
-                                                )
-                                            });
-                                            if resp
-                                                .response
-                                                .interact(egui::Sense::click())
-                                                .clicked()
-                                                || resp
-                                                    .inner
+                                            if let Some(url) = &item.url {
+                                                let resp = ui.horizontal(|ui| {
+                                                    ui.spacing_mut().item_spacing.x = 5.0;
+                                                    ui.label(icon_text(
+                                                        icons::LINK_EXTERNAL,
+                                                        tokens::ICON_SM,
+                                                        p.accent_fg,
+                                                    ));
+                                                    accent_label(
+                                                        ui,
+                                                        "Read more",
+                                                        tokens::FONT_CAPTION,
+                                                        p,
+                                                    )
+                                                });
+                                                if resp
+                                                    .response
                                                     .interact(egui::Sense::click())
                                                     .clicked()
-                                            {
-                                                app.emit(Message::OpenUrl(url.clone()));
+                                                    || resp
+                                                        .inner
+                                                        .interact(egui::Sense::click())
+                                                        .clicked()
+                                                {
+                                                    app.emit(Message::OpenUrl(url.clone()));
+                                                }
                                             }
-                                        }
+                                        });
                                     });
-                                });
+                            }
                         }
-                    }
-                });
+                    });
+            });
         });
     });
 }

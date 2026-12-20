@@ -223,18 +223,29 @@ fn addon_row(app: &OctoApp, ui: &mut Ui, addon: &AddonInfo, recommended: bool, p
                     app.emit(Message::SelectAddonDetail(Some(Box::new(addon.clone()))));
                 }
 
-                ui.allocate_ui(Vec2::new(240.0, 24.0), |ui| {
-                    ui.horizontal(|ui| {
+                ui.allocate_ui_with_layout(
+                    Vec2::new(280.0, 24.0),
+                    Layout::left_to_right(Align::Center),
+                    |ui| {
+                        ui.set_min_width(280.0);
+                        ui.set_max_width(280.0);
                         ui.spacing_mut().item_spacing.x = 5.0;
-                        if addon.installed {
-                            accent_label(ui, &addon.display_title, tokens::FONT_HEADING, p);
+                        let title_color = if addon.installed {
+                            p.accent_fg
                         } else {
-                            ui.label(
-                                RichText::new(&addon.display_title)
-                                    .size(tokens::FONT_HEADING)
-                                    .color(p.text_primary),
+                            p.text_primary
+                        };
+                        ui.scope(|ui| {
+                            ui.set_max_width(232.0);
+                            ui.add(
+                                egui::Label::new(
+                                    RichText::new(&addon.display_title)
+                                        .size(tokens::FONT_HEADING)
+                                        .color(title_color),
+                                )
+                                .truncate(),
                             );
-                        }
+                        });
                         if recommended {
                             ui.label(icon_text(icons::STAR, tokens::ICON_XS, p.accent_fg));
                         }
@@ -243,18 +254,24 @@ fn addon_row(app: &OctoApp, ui: &mut Ui, addon: &AddonInfo, recommended: bool, p
                         {
                             app.emit(Message::OpenUrl(addon.git_url.clone()));
                         }
-                    });
-                });
+                    },
+                );
 
                 let desc_w = (ui.available_width() - 60.0).max(80.0);
-                ui.add_sized(
+                ui.allocate_ui_with_layout(
                     Vec2::new(desc_w, 20.0),
-                    egui::Label::new(
-                        RichText::new(addon.description.as_deref().unwrap_or(""))
-                            .size(tokens::FONT_CAPTION)
-                            .color(p.text_secondary),
-                    )
-                    .truncate(),
+                    Layout::left_to_right(Align::Center),
+                    |ui| {
+                        ui.set_max_width(desc_w);
+                        ui.add(
+                            egui::Label::new(
+                                RichText::new(addon.description.as_deref().unwrap_or(""))
+                                    .size(tokens::FONT_CAPTION)
+                                    .color(p.text_secondary),
+                            )
+                            .truncate(),
+                        );
+                    },
                 );
 
                 ui.with_layout(Layout::right_to_left(Align::Center), |ui| {

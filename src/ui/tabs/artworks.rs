@@ -25,9 +25,10 @@ pub fn filtered_artworks(app: &OctoApp) -> Vec<&ArtworkItem> {
 
 pub fn ui(app: &mut OctoApp, ui: &mut Ui, p: Palette) {
     let size = ui.available_size();
-    ui.allocate_ui(size, |ui| {
+    ui.allocate_ui_with_layout(size, Layout::top_down(Align::LEFT), |ui| {
         p.panel_frame().show(ui, |ui| {
             ui.set_min_size(size - Vec2::splat(2.0));
+            ui.set_max_size(size - Vec2::splat(2.0));
             egui::Frame::new()
                 .inner_margin(egui::Margin::symmetric(20, 12))
                 .show(ui, |ui| {
@@ -180,69 +181,94 @@ fn artwork_card(app: &OctoApp, ui: &mut Ui, item: &ArtworkItem, width: f32, p: P
         .as_ref()
         .and_then(|(id, pct, _)| (id == &item.id).then_some(*pct));
 
-    ui.allocate_ui(Vec2::new(width, 200.0), |ui| {
-        p.grouped_card_frame().show(ui, |ui| {
-            let preview_h = 128.0;
-            let (rect, resp) =
-                ui.allocate_exact_size(Vec2::new(width - 2.0, preview_h), Sense::click());
-            if let Some(tex) = app.artwork_thumbs.get(&item.id) {
-                draw_cover_image(ui.painter(), rect, tex.id(), tex.resolution_vec2());
-            } else {
-                ui.painter()
-                    .rect_filled(rect, CornerRadius::same(p.radii.card), p.elevated);
-                let label = if let Some(pct) = downloading_pct {
-                    format!("Downloading {pct}%")
-                } else {
-                    "Click to preview".to_string()
-                };
-                let g = ui.painter().layout_no_wrap(
-                    label,
-                    egui::FontId::proportional(tokens::FONT_CAPTION),
-                    p.text_muted,
-                );
-                ui.painter()
-                    .galley(rect.center() - g.size() * 0.5, g, p.text_muted);
-            }
-            if resp.clicked() && downloading_pct.is_none() {
-                app.emit(Message::DownloadArtwork(item.id.clone()));
-            }
-
-            egui::Frame::new()
-                .inner_margin(egui::Margin::symmetric(10, 8))
-                .show(ui, |ui| {
-                    ui.vertical(|ui| {
-                        ui.spacing_mut().item_spacing.y = 4.0;
-                        ui.add(
-                            egui::Label::new(
-                                RichText::new(&item.title)
-                                    .size(tokens::FONT_HEADING)
-                                    .color(p.text_primary),
-                            )
-                            .truncate(),
+    ui.allocate_ui_with_layout(
+        Vec2::new(width, 204.0),
+        Layout::top_down(Align::LEFT),
+        |ui| {
+            p.grouped_card_frame().show(ui, |ui| {
+                ui.set_min_width(width - 2.0);
+                ui.set_max_width(width - 2.0);
+                ui.vertical(|ui| {
+                    ui.spacing_mut().item_spacing.y = 0.0;
+                    let preview_h = 128.0;
+                    let (rect, resp) =
+                        ui.allocate_exact_size(Vec2::new(width - 2.0, preview_h), Sense::click());
+                    if let Some(tex) = app.artwork_thumbs.get(&item.id) {
+                        draw_cover_image(ui.painter(), rect, tex.id(), tex.resolution_vec2());
+                    } else {
+                        ui.painter().rect_filled(
+                            rect,
+                            CornerRadius::same(p.radii.card),
+                            p.elevated,
                         );
-                        ui.horizontal(|ui| {
-                            ui.add(
-                                egui::Label::new(
-                                    RichText::new(&item.artist_name)
-                                        .size(tokens::FONT_CAPTION)
-                                        .color(p.text_secondary),
-                                )
-                                .truncate(),
-                            );
-                            ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                                if let Some(pct) = downloading_pct {
-                                    let _ = outlined_button(ui, &format!("{pct}%"), p, false);
-                                } else if is_active {
-                                    if primary_cta_button(ui, "Active", p, true).clicked() {
-                                        app.emit(Message::SetBackgroundArtwork(None));
-                                    }
-                                } else if outlined_button(ui, "Set Background", p, true).clicked() {
-                                    app.emit(Message::SetBackgroundArtwork(Some(item.id.clone())));
-                                }
+                        let label = if let Some(pct) = downloading_pct {
+                            format!("Downloading {pct}%")
+                        } else {
+                            "Click to preview".to_string()
+                        };
+                        let g = ui.painter().layout_no_wrap(
+                            label,
+                            egui::FontId::proportional(tokens::FONT_CAPTION),
+                            p.text_muted,
+                        );
+                        ui.painter()
+                            .galley(rect.center() - g.size() * 0.5, g, p.text_muted);
+                    }
+                    if resp.clicked() && downloading_pct.is_none() {
+                        app.emit(Message::DownloadArtwork(item.id.clone()));
+                    }
+
+                    egui::Frame::new()
+                        .inner_margin(egui::Margin::symmetric(10, 8))
+                        .show(ui, |ui| {
+                            ui.vertical(|ui| {
+                                ui.spacing_mut().item_spacing.y = 4.0;
+                                ui.add(
+                                    egui::Label::new(
+                                        RichText::new(&item.title)
+                                            .size(tokens::FONT_HEADING)
+                                            .color(p.text_primary),
+                                    )
+                                    .truncate(),
+                                );
+                                ui.horizontal(|ui| {
+                                    let artist_w = (ui.available_width() - 122.0).max(60.0);
+                                    ui.allocate_ui_with_layout(
+                                        Vec2::new(artist_w, 22.0),
+                                        Layout::left_to_right(Align::Center),
+                                        |ui| {
+                                            ui.set_max_width(artist_w);
+                                            ui.add(
+                                                egui::Label::new(
+                                                    RichText::new(&item.artist_name)
+                                                        .size(tokens::FONT_CAPTION)
+                                                        .color(p.text_secondary),
+                                                )
+                                                .truncate(),
+                                            );
+                                        },
+                                    );
+                                    ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                                        if let Some(pct) = downloading_pct {
+                                            let _ =
+                                                outlined_button(ui, &format!("{pct}%"), p, false);
+                                        } else if is_active {
+                                            if primary_cta_button(ui, "Active", p, true).clicked() {
+                                                app.emit(Message::SetBackgroundArtwork(None));
+                                            }
+                                        } else if outlined_button(ui, "Set Background", p, true)
+                                            .clicked()
+                                        {
+                                            app.emit(Message::SetBackgroundArtwork(Some(
+                                                item.id.clone(),
+                                            )));
+                                        }
+                                    });
+                                });
                             });
                         });
-                    });
                 });
-        });
-    });
+            });
+        },
+    );
 }
