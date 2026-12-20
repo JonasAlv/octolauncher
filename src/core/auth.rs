@@ -164,8 +164,7 @@ async fn write_http_response(
 }
 
 fn build_client(timeout: Duration) -> Result<reqwest::Client> {
-    reqwest::Client::builder()
-        .user_agent("node-fetch/1.0 (+https://github.com/bitinn/node-fetch)")
+    crate::core::transfer::octowow_http_client_builder()
         .timeout(timeout)
         .build()
         .context("Failed to build HTTP client")

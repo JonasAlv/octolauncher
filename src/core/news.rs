@@ -59,8 +59,7 @@ pub async fn fetch_news(forum: u8) -> Result<Vec<NewsItem>> {
         .base_url
         .trim_end_matches('/');
     let url = format!("{base}/forum/octonews.php?mode=list&forum={forum}&limit=5");
-    let resp = reqwest::Client::builder()
-        .user_agent("node-fetch/1.0 (+https://github.com/bitinn/node-fetch)")
+    let resp = crate::core::transfer::octowow_http_client_builder()
         .timeout(std::time::Duration::from_secs(8))
         .build()?
         .get(&url)

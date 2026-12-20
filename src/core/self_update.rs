@@ -136,8 +136,7 @@ where
     })
     .await??;
 
-    let client = reqwest::Client::builder()
-        .user_agent("octolauncher/0.1")
+    let client = crate::core::transfer::http_client_builder()
         .timeout(Duration::from_secs(30))
         .build()?;
 

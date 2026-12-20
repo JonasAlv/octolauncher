@@ -165,8 +165,7 @@ pub async fn sync_remote_catalogs(force: bool) -> bool {
         return false;
     }
 
-    let Ok(client) = reqwest::Client::builder()
-        .user_agent("octolauncher/0.1")
+    let Ok(client) = crate::core::transfer::http_client_builder()
         .timeout(Duration::from_secs(10))
         .build()
     else {

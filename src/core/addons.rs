@@ -121,8 +121,7 @@ pub async fn fetch_addon_catalog(client_dir: Option<&Path>) -> Result<Vec<AddonI
     let mut list: Vec<RemoteAddon> = if addons_url.is_empty() {
         Vec::new()
     } else {
-        match reqwest::Client::builder()
-            .user_agent("octolauncher/0.1")
+        match crate::core::transfer::http_client_builder()
             .build()?
             .get(addons_url)
             .send()

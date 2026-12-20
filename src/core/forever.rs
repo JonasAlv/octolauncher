@@ -66,8 +66,7 @@ pub async fn fetch_forever_manifest() -> Result<ForeverManifest> {
     if feed_url.is_empty() {
         bail!("Forever feed URL is not configured in server.toml");
     }
-    let client = reqwest::Client::builder()
-        .user_agent("octolauncher/0.1")
+    let client = crate::core::transfer::http_client_builder()
         .timeout(Duration::from_secs(12))
         .build()?;
     let resp = client
@@ -106,8 +105,7 @@ where
         .map(|(b, _)| b)
         .unwrap_or("http://forever-dl.octowow.st:18081/forever");
 
-    let client = reqwest::Client::builder()
-        .user_agent("octolauncher/0.1")
+    let client = crate::core::transfer::http_client_builder()
         .connect_timeout(Duration::from_secs(15))
         .build()?;
 

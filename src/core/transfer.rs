@@ -10,6 +10,16 @@ use tokio::io::AsyncWriteExt;
 
 const IO_BUF_SIZE: usize = 256 * 1024;
 const PROGRESS_INTERVAL: Duration = Duration::from_millis(120);
+const DEFAULT_UA: &str = "octolauncher/0.1";
+const OCTOWOW_UA: &str = "node-fetch/1.0 (+https://github.com/bitinn/node-fetch)";
+
+pub fn http_client_builder() -> reqwest::ClientBuilder {
+    reqwest::Client::builder().user_agent(DEFAULT_UA)
+}
+
+pub fn octowow_http_client_builder() -> reqwest::ClientBuilder {
+    reqwest::Client::builder().user_agent(OCTOWOW_UA)
+}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum HashAlgo {

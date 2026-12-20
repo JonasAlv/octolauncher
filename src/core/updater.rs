@@ -163,9 +163,7 @@ async fn verify_and_update_https<F>(
 where
     F: FnMut(UpdateProgress) + Send,
 {
-    let client = reqwest::Client::builder()
-        .user_agent("node-fetch/1.0 (+https://github.com/bitinn/node-fetch)")
-        .build()?;
+    let client = transfer::octowow_http_client_builder().build()?;
 
     let manifest_url = format!(
         "{}/api/file/{version}/manifest.json",
@@ -326,9 +324,7 @@ pub async fn sync_raid_visuals(client_dir: &Path, enabled: bool) -> Result<()> {
     }
     let raid_url = SERVER.endpoints.raid_visuals_url.as_str();
     tracing::info!("Downloading Updated Raid Visuals from {raid_url}");
-    let client = reqwest::Client::builder()
-        .user_agent("node-fetch/1.0 (+https://github.com/bitinn/node-fetch)")
-        .build()?;
+    let client = transfer::octowow_http_client_builder().build()?;
     transfer::download_to_file(
         &client,
         raid_url,

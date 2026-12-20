@@ -123,8 +123,7 @@ pub fn cached_thumb_path(id: &str) -> Option<PathBuf> {
 }
 
 fn http_client() -> Result<reqwest::Client, String> {
-    reqwest::Client::builder()
-        .user_agent("node-fetch/1.0 (+https://github.com/bitinn/node-fetch)")
+    crate::core::transfer::octowow_http_client_builder()
         .connect_timeout(std::time::Duration::from_secs(15))
         .build()
         .map_err(|e| format!("HTTP client error: {e}"))

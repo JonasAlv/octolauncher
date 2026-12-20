@@ -121,8 +121,7 @@ pub async fn install_mod_with_url(
     }
 
     let url = override_url.unwrap_or(def.download_url.as_str());
-    let bytes = reqwest::Client::builder()
-        .user_agent("octolauncher/0.1")
+    let bytes = crate::core::transfer::http_client_builder()
         .build()?
         .get(url)
         .send()
@@ -200,8 +199,7 @@ pub async fn install_mod_with_url(
 }
 
 async fn install_zip_addon(client_dir: &Path, addon_name: &str, zip_url: &str) -> Result<()> {
-    let bytes = reqwest::Client::builder()
-        .user_agent("octolauncher/0.1")
+    let bytes = crate::core::transfer::http_client_builder()
         .build()?
         .get(zip_url)
         .send()
@@ -402,8 +400,7 @@ pub async fn fetch_latest_mod_releases() -> HashMap<String, (String, String)> {
             .collect();
     }
 
-    let Ok(client) = reqwest::Client::builder()
-        .user_agent("octolauncher/0.1")
+    let Ok(client) = crate::core::transfer::http_client_builder()
         .timeout(std::time::Duration::from_secs(10))
         .build()
     else {
