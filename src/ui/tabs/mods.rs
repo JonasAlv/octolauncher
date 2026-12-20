@@ -1,5 +1,3 @@
-mod hd_packs;
-
 use egui::{Align, Layout, RichText, ScrollArea, Ui, Vec2};
 
 use crate::config::SERVER;
@@ -7,8 +5,8 @@ use crate::ui::app::{Message, ModsTab, OctoApp};
 use crate::ui::theme::{Palette, icons};
 use crate::ui::tokens;
 use crate::ui::widgets::{
-    accent_label, accent_link, ghost_button, ghost_icon_button, icon_text, outlined_button,
-    sub_tabs_bar, subtle_rule, toggle_switch,
+    accent_label, accent_link, ghost_button, ghost_icon_button, icon_text, input_row,
+    outlined_button, sub_tabs_bar, subtle_rule, toggle_row, toggle_switch,
 };
 
 pub fn ui(app: &mut OctoApp, ui: &mut Ui, p: Palette) {
@@ -111,8 +109,8 @@ pub fn ui(app: &mut OctoApp, ui: &mut Ui, p: Palette) {
                             ui.add_space(tokens::SPACE_MD);
 
                             match app.mods_tab {
-                                ModsTab::HdPacks => hd_packs::ui(app, ui, p),
-                                ModsTab::Tweaks => super::tweaks::ui(app, ui, p),
+                                ModsTab::HdPacks => hd_packs_ui(app, ui, p),
+                                ModsTab::Tweaks => tweaks_ui(app, ui, p),
                                 ModsTab::Mods => mods_list(app, ui, p),
                             }
                         });
@@ -260,5 +258,223 @@ fn mods_list(app: &mut OctoApp, ui: &mut Ui, p: Palette) {
                 .size(tokens::FONT_CAPTION)
                 .color(p.text_muted),
         );
+    });
+}
+
+fn hd_packs_ui(app: &OctoApp, ui: &mut Ui, p: Palette) {
+    ui.horizontal(|ui| {
+        ui.spacing_mut().item_spacing.x = 6.0;
+        ui.label(icon_text(icons::WARNING, tokens::ICON_SM, p.text_secondary));
+        ui.label(
+            RichText::new(
+                "Toggling off keeps .mpq.disabled on disk; use Trash icon to delete files. Each file is SHA-256 verified.",
+            )
+            .size(tokens::FONT_CAPTION)
+            .color(p.text_secondary),
+        );
+    });
+    ui.add_space(tokens::SPACE_SM);
+
+    subtle_rule(ui, p);
+    for (idx, pack) in app.hd_packs_catalog.iter().enumerate() {
+        if idx > 0 {
+            subtle_rule(ui, p);
+        }
+        let installed = app.hd_disk_state.is_pack_installed(pack);
+        let on_disk = app.hd_disk_state.is_pack_on_disk(pack);
+        let pack_version = app.hd_release.as_deref().unwrap_or(pack.version.as_str());
+        let mut val = installed;
+
+        egui::Frame::new()
+            .inner_margin(egui::Margin::symmetric(16, 11))
+            .show(ui, |ui| {
+                ui.horizontal(|ui| {
+                    ui.vertical(|ui| {
+                        ui.set_max_width((ui.available_width() - 90.0).max(160.0));
+                        ui.horizontal(|ui| {
+                            ui.spacing_mut().item_spacing.x = 6.0;
+                            if installed {
+                                accent_label(ui, &pack.name, tokens::FONT_HEADING, p);
+                            } else {
+                                ui.label(
+                                    RichText::new(&pack.name)
+                                        .size(tokens::FONT_HEADING)
+                                        .color(p.text_primary),
+                                );
+                            }
+                            ui.label(
+                                RichText::new(format!("{} · {}", pack_version, pack.size_label))
+                                    .font(p.mono_font_id(tokens::FONT_CAPTION))
+                                    .color(p.text_muted),
+                            );
+                            if pack.recommended {
+                                ui.label(icon_text(icons::STAR, tokens::ICON_XS, p.accent_fg));
+                            }
+                            if pack.is_custom {
+                                ui.label(
+                                    RichText::new("Custom")
+                                        .size(tokens::FONT_CAPTION)
+                                        .color(p.accent_fg),
+                                );
+                            }
+                        });
+                        ui.label(
+                            RichText::new(&pack.description)
+                                .size(tokens::FONT_CAPTION)
+                                .color(p.text_secondary),
+                        );
+                    });
+                    ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                        ui.spacing_mut().item_spacing.x = 8.0;
+                        if toggle_switch(ui, &mut val, p).changed() {
+                            app.emit(Message::ToggleHdPack(pack.id.clone(), val));
+                        }
+                        if on_disk
+                            && ghost_icon_button(ui, icons::TRASH, tokens::ICON_SM, p.danger, p)
+                                .clicked()
+                        {
+                            app.emit(Message::DeleteHdPack(pack.id.clone()));
+                        }
+                    });
+                });
+            });
+    }
+    subtle_rule(ui, p);
+
+    ui.add_space(tokens::SPACE_SM);
+    ui.horizontal(|ui| {
+        ui.spacing_mut().item_spacing.x = 4.0;
+        accent_label(ui, "OctoWoW HD Core", tokens::FONT_CAPTION, p);
+        ui.label(
+            RichText::new(
+                " installs character & creature models + HDSwitch; optional packs stack on top.",
+            )
+            .size(tokens::FONT_CAPTION)
+            .color(p.text_muted),
+        );
+    });
+}
+
+fn tweaks_ui(app: &mut OctoApp, ui: &mut Ui, p: Palette) {
+    subtle_rule(ui, p);
+    if let Some(v) = toggle_row(
+        ui,
+        "Always auto-loot",
+        "Reverses auto-loot behavior to always auto-loot.",
+        app.prefs.config.always_auto_loot,
+        false,
+        p,
+    ) {
+        app.emit(Message::ToggleAutoLoot(v));
+    }
+    subtle_rule(ui, p);
+    if let Some(v) = toggle_row(
+        ui,
+        "Updated Raid Visuals",
+        "Optional ~9 MB download for clearer raid boss ground markers.",
+        app.prefs.config.raid_visuals,
+        false,
+        p,
+    ) {
+        app.emit(Message::ToggleRaidVisuals(v));
+    }
+    subtle_rule(ui, p);
+    if let Some(v) = toggle_row(
+        ui,
+        "Large Address Aware",
+        "Allows the game to use more than 2GB of memory.",
+        app.prefs.config.large_address,
+        true,
+        p,
+    ) {
+        app.emit(Message::ToggleLargeAddress(v));
+    }
+    subtle_rule(ui, p);
+    let mut nameplate = app.nameplate_input.clone();
+    if input_row(
+        ui,
+        "Nameplate range",
+        "Visible nameplate distance. [Vanilla: 20] [Classic: 41]",
+        &mut nameplate,
+        false,
+        p,
+    ) {
+        app.emit(Message::SetNameplateRange(nameplate));
+    }
+    subtle_rule(ui, p);
+    let mut fov = app.fov_input.clone();
+    if input_row(
+        ui,
+        "Field of View",
+        "Recommended for widescreen. [Vanilla: 90] [Tweaks: 110]",
+        &mut fov,
+        false,
+        p,
+    ) {
+        app.emit(Message::SetFov(fov));
+    }
+    subtle_rule(ui, p);
+    let mut far_clip = app.far_clip_input.clone();
+    if input_row(
+        ui,
+        "Render distance",
+        "Maximum render distance. [Vanilla: 777] [Tweaks: 1500]",
+        &mut far_clip,
+        true,
+        p,
+    ) {
+        app.emit(Message::SetFarClip(far_clip));
+    }
+    subtle_rule(ui, p);
+    let mut frill = app.frill_input.clone();
+    if input_row(
+        ui,
+        "Ground clutter distance",
+        "Ground clutter render distance. [Vanilla: 70] [Tweaks: 300]",
+        &mut frill,
+        false,
+        p,
+    ) {
+        app.emit(Message::SetFrillDistance(frill));
+    }
+    subtle_rule(ui, p);
+    let mut camera = app.camera_input.clone();
+    if input_row(
+        ui,
+        "Camera distance",
+        "Maximum camera zoom-out distance. [Vanilla: 50] [Max: 100]",
+        &mut camera,
+        false,
+        p,
+    ) {
+        app.emit(Message::SetCameraDistance(camera));
+    }
+    subtle_rule(ui, p);
+    if let Some(v) = toggle_row(
+        ui,
+        "Background sounds",
+        "Allows game sounds to play while the game is minimized.",
+        app.prefs.config.sound_in_background,
+        true,
+        p,
+    ) {
+        app.emit(Message::ToggleSoundInBg(v));
+    }
+    subtle_rule(ui, p);
+
+    ui.add_space(tokens::SPACE_SM);
+    ui.horizontal(|ui| {
+        ui.spacing_mut().item_spacing.x = 6.0;
+        ui.label(icon_text(icons::STAR, tokens::ICON_XS, p.accent_fg));
+        ui.label(
+            RichText::new("Recommended default.")
+                .size(tokens::FONT_CAPTION)
+                .color(p.text_muted),
+        );
+        ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+            if outlined_button(ui, "Reset Defaults", p, true).clicked() {
+                app.emit(Message::ResetTweaks);
+            }
+        });
     });
 }
