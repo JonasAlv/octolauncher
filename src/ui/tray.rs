@@ -1,8 +1,7 @@
 use tray_icon::menu::{Menu, MenuEvent, MenuId, MenuItem};
 use tray_icon::{Icon, TrayIcon, TrayIconBuilder, TrayIconEvent};
 
-use crate::ui::logo::render_tray_rgba;
-use crate::ui::theme::Palette;
+use crate::ui::logo::app_icon_rgba;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum TrayAction {
@@ -11,14 +10,14 @@ pub enum TrayAction {
 }
 
 pub struct AppTray {
-    tray: TrayIcon,
+    _tray: TrayIcon,
     toggle_item: MenuItem,
     toggle_id: MenuId,
     quit_id: MenuId,
 }
 
 impl AppTray {
-    pub fn new(palette: Palette) -> Option<Self> {
+    pub fn new() -> Option<Self> {
         let menu = Menu::new();
         let toggle_item = MenuItem::new("Hide", true, None);
         let quit_item = MenuItem::new("Quit", true, None);
@@ -29,8 +28,8 @@ impl AppTray {
             return None;
         }
 
-        let rgba = render_tray_rgba(palette, 32);
-        let icon = Icon::from_rgba(rgba, 32, 32).ok()?;
+        let (rgba, width, height) = app_icon_rgba();
+        let icon = Icon::from_rgba(rgba, width, height).ok()?;
 
         let tray = TrayIconBuilder::new()
             .with_menu(Box::new(menu))
@@ -40,7 +39,7 @@ impl AppTray {
             .ok()?;
 
         Some(Self {
-            tray,
+            _tray: tray,
             toggle_item,
             toggle_id,
             quit_id,
@@ -50,13 +49,6 @@ impl AppTray {
     pub fn set_visible(&self, visible: bool) {
         self.toggle_item
             .set_text(if visible { "Hide" } else { "Show" });
-    }
-
-    pub fn update_icon(&self, palette: Palette) {
-        let rgba = render_tray_rgba(palette, 32);
-        if let Ok(icon) = Icon::from_rgba(rgba, 32, 32) {
-            let _ = self.tray.set_icon(Some(icon));
-        }
     }
 
     pub fn poll_action(&self) -> Option<TrayAction> {

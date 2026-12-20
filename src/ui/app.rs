@@ -60,7 +60,6 @@ pub enum ModQueueItem {
 #[derive(Debug, Clone)]
 pub enum Message {
     CloseWindow,
-    SyncWindowIcon,
     WindowShowReady,
     WindowHideToTray,
     PollTray,
@@ -284,7 +283,7 @@ impl OctoApp {
         let palette = Palette::resolve(artwork_accent.or(default_bg_accent));
         palette.apply_visuals(ctx);
 
-        let tray = AppTray::new(palette);
+        let tray = AppTray::new();
         let proton_versions = platform::list_proton_versions();
         let status_line = match prefs.client_dir.as_deref() {
             Some(dir) => format!("Client: {dir}"),
@@ -394,14 +393,11 @@ impl OctoApp {
             tasks.push(Task::done(Message::LoadArtworks));
         }
         if app.desktop_entry_installed {
-            let palette = app.palette;
             tasks.push(Task::perform(
                 async move {
                     let _ = tokio::task::spawn_blocking(move || {
-                        let _ = platform::refresh_desktop_entry_if_moved(
-                            || crate::ui::logo::render_shortcut_rgba(palette, 256),
-                            256,
-                        );
+                        let (rgba, size, _) = crate::ui::logo::app_icon_rgba();
+                        let _ = platform::refresh_desktop_entry_if_moved(|| rgba, size);
                     })
                     .await;
                 },

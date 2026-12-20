@@ -130,8 +130,7 @@ fn main() -> eframe::Result {
         }
     };
 
-    let init_palette = ui::theme::Palette::resolve(None);
-    let icon = ui::logo::crest_window_icon(init_palette, 64);
+    let icon = ui::logo::window_icon();
 
     let native_options = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()

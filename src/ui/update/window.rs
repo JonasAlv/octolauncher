@@ -1,7 +1,6 @@
 use egui::ViewportCommand;
 
 use crate::ui::app::{Message, OctoApp};
-use crate::ui::logo::crest_window_icon;
 use crate::ui::task::UiTask as Task;
 use crate::ui::tray::TrayAction;
 
@@ -12,13 +11,6 @@ impl OctoApp {
                 self.quit_requested = true;
                 if let Some(ctx) = &self.egui_ctx {
                     ctx.send_viewport_cmd(ViewportCommand::Close);
-                }
-                Some(Task::none())
-            }
-            Message::SyncWindowIcon => {
-                if let Some(ctx) = &self.egui_ctx {
-                    let icon = crest_window_icon(self.palette, 64);
-                    ctx.send_viewport_cmd(ViewportCommand::Icon(Some(std::sync::Arc::new(icon))));
                 }
                 Some(Task::none())
             }

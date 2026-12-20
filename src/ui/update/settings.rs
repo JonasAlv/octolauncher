@@ -76,17 +76,6 @@ impl OctoApp {
         )
     }
 
-    fn sync_tray_and_window_icon(&self, update_window_icon: bool) -> Task<Message> {
-        if let Some(ref tray) = self.tray {
-            tray.update_icon(self.palette);
-        }
-        let mut tasks = Vec::new();
-        if update_window_icon {
-            tasks.push(Task::done(Message::SyncWindowIcon));
-        }
-        Task::batch(tasks)
-    }
-
     pub(in crate::ui) fn handle_settings_message(
         &mut self,
         message: Message,
@@ -191,15 +180,14 @@ impl OctoApp {
             }
             Message::ToggleDesktopEntry => {
                 let removing = self.desktop_entry_installed;
-                let palette = self.palette;
                 Some(Task::perform(
                     async move {
                         tokio::task::spawn_blocking(move || {
                             if removing {
                                 platform::remove_desktop_entry().map(|()| false)
                             } else {
-                                let rgba = crate::ui::logo::render_shortcut_rgba(palette, 256);
-                                platform::install_desktop_entry(&rgba, 256).map(|()| true)
+                                let (rgba, size, _) = crate::ui::logo::app_icon_rgba();
+                                platform::install_desktop_entry(&rgba, size).map(|()| true)
                             }
                         })
                         .await
@@ -462,7 +450,7 @@ impl OctoApp {
                         self.background_tex = None;
                         self.artwork_accent = None;
                         self.refresh_palette();
-                        Some(self.sync_tray_and_window_icon(true))
+                        Some(Task::none())
                     }
                     Some(id) => {
                         if let Some(path) = crate::core::artwork::cached_artwork_path(&id) {
@@ -472,7 +460,7 @@ impl OctoApp {
                                 crate::core::artwork::get_or_extract_artwork_accent(&id, &path);
                             self.background_tex = self.load_background_tex(&path);
                             self.refresh_palette();
-                            Some(self.sync_tray_and_window_icon(true))
+                            Some(Task::none())
                         } else if let Some(item) =
                             self.artworks.iter().find(|a| a.id == id).cloned()
                         {
@@ -522,10 +510,7 @@ impl OctoApp {
                     self.status_line = "Background artwork updated.".to_string();
                     self.refresh_palette();
                     let thumb_task = self.sync_artwork_page_thumbs();
-                    return Some(Task::batch([
-                        self.sync_tray_and_window_icon(true),
-                        thumb_task,
-                    ]));
+                    return Some(thumb_task);
                 }
                 self.status_line = "Artwork cached locally.".to_string();
                 Some(self.sync_artwork_page_thumbs())

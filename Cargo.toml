@@ -51,7 +51,6 @@ chrono = { version = "0.4", default-features = false, features = ["clock"] }
 thiserror = "2"
 anyhow = "1"
 futures = "0.3"
-resvg = { version = "0.45", default-features = false }
 image = { version = "0.25", default-features = false, features = ["jpeg", "png", "webp"] }
 gix = { version = "0.91.0", default-features = false, features = [
     "sha1",
@@ -78,10 +77,6 @@ opt-level = 3
 
 [profile.dev.package.sha2]
 opt-level = 3
-
-[profile.dev.package.tiny-skia]
-opt-level = 3
-
 
 [profile.release]
 opt-level = 3
