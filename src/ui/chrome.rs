@@ -22,12 +22,19 @@ pub fn header(app: &mut OctoApp, shell_ui: &mut Ui, ctx: &egui::Context, p: Pale
     }
 
     // Top-left navigation tabs
-    let mut tabs_list = vec![("News", Tab::News), ("Addons", Tab::Addons)];
+    let mut tabs_list = vec![("News", Tab::News)];
     if !is_forever {
+        tabs_list.push(("Addons", Tab::Addons));
         tabs_list.push(("Mods", Tab::Mods));
     }
-    tabs_list.push(("Artworks", Tab::Artworks));
+    if p.has_background {
+        tabs_list.push(("Artworks", Tab::Artworks));
+    }
     tabs_list.push(("Theme", Tab::Theme));
+
+    if !tabs_list.iter().any(|(_, t)| *t == app.active_tab) {
+        app.active_tab = Tab::News;
+    }
 
     let nav_rect = Rect::from_min_max(
         header_rect.min,
