@@ -18,7 +18,6 @@ pub fn ui(app: &mut OctoApp, ui: &mut Ui, p: Palette) {
             egui::Frame::new()
                 .inner_margin(egui::Margin::symmetric(20, 12))
                 .show(ui, |ui| {
-                    // Top toolbar
                     ui.horizontal(|ui| {
                         if let Some(idx) = sub_tabs_bar(
                             ui,

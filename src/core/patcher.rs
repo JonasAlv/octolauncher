@@ -118,14 +118,12 @@ pub fn patch_executable(client_dir: &Path, prefs: &Preferences) -> Result<()> {
     write_f32_le(&mut buf, 0x40c448, cfg.nameplate_range)?;
     write_f32_le(&mut buf, 0x4089a4, cfg.camera_distance)?;
 
-    // OctoWoW URL allowlist
     const ALLOWLIST_BYTES: [u8; 16] = [
         0x6f, 0x63, 0x74, 0x6f, 0x77, 0x6f, 0x77, 0x2e, 0x73, 0x74, 0x00, 0x00, 0x00, 0x00, 0x00,
         0x00,
     ];
     write_bytes(&mut buf, 0x45ccd8, &ALLOWLIST_BYTES)?;
 
-    // Locale patch
     let loc_idx = prefs.locale.index();
     let carrier = carrier_name(loc_idx);
     let mut loc_tag = [0u8; 5];

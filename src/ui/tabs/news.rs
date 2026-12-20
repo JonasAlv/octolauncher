@@ -48,7 +48,6 @@ fn news_column(
             ui.set_min_size(size - Vec2::splat(2.0));
             ui.set_max_size(size - Vec2::splat(2.0));
             ui.vertical(|ui| {
-                // Header with centered title and right-aligned refresh icon
                 let header_h = 44.0;
                 let (hrect, _) = ui.allocate_exact_size(
                     Vec2::new(ui.available_width(), header_h),

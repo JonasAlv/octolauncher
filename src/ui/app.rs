@@ -556,7 +556,6 @@ impl eframe::App for OctoApp {
         let ctx = ui.ctx().clone();
         let full_rect = ui.max_rect();
 
-        // Background artwork (cover-fit)
         let bg = self
             .background_tex
             .as_ref()
@@ -569,7 +568,6 @@ impl eframe::App for OctoApp {
             egui::StrokeKind::Inside,
         );
 
-        // Main padded shell
         let inner = full_rect.shrink2(Vec2::new(22.0, 10.0));
         let mut shell_ui = ui.new_child(
             egui::UiBuilder::new()
@@ -577,12 +575,10 @@ impl eframe::App for OctoApp {
                 .layout(Layout::top_down(Align::LEFT)),
         );
 
-        // Header (top-left tabs, top-right controls)
         crate::ui::chrome::header(self, &mut shell_ui, &ctx, p);
 
         shell_ui.add_space(tokens::SPACE_SM);
 
-        // Center tab content
         let center_h =
             (shell_ui.available_height() - tokens::FOOTER_HEIGHT - tokens::SPACE_MD).max(200.0);
         let (center_rect, _) = shell_ui.allocate_exact_size(
@@ -603,13 +599,10 @@ impl eframe::App for OctoApp {
 
         shell_ui.add_space(tokens::SPACE_MD);
 
-        // Footer action bar
         crate::ui::chrome::footer(self, &mut shell_ui, p);
 
-        // Resize handles along outer edges
         crate::ui::chrome::draw_resize_handles(&ctx);
 
-        // Modals
         if self.show_settings {
             modals::settings::ui(self, &ctx, p);
         } else if self.show_hd_pack_config {

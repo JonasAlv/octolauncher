@@ -23,7 +23,6 @@ pub fn ui(app: &mut OctoApp, ui: &mut Ui, p: Palette) {
                         .id_salt("mods_scroll")
                         .auto_shrink([false, false])
                         .show(ui, |ui| {
-                            // Top bar
                             ui.horizontal(|ui| {
                                 if let Some(idx) = sub_tabs_bar(
                                     ui,

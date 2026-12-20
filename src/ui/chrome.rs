@@ -21,7 +21,6 @@ pub fn header(app: &mut OctoApp, shell_ui: &mut Ui, ctx: &egui::Context, p: Pale
         ctx.send_viewport_cmd(ViewportCommand::StartDrag);
     }
 
-    // Top-left navigation tabs
     let mut tabs_list = vec![("News", Tab::News)];
     if !is_forever {
         tabs_list.push(("Addons", Tab::Addons));
@@ -61,7 +60,6 @@ pub fn header(app: &mut OctoApp, shell_ui: &mut Ui, ctx: &egui::Context, p: Pale
         app.select_tab(tab);
     }
 
-    // Top-right locale picker, settings, and window controls
     let ctrl_rect = Rect::from_min_max(
         pos2(header_rect.right() - 240.0, header_rect.top()),
         header_rect.max,
@@ -147,7 +145,6 @@ pub fn footer(app: &mut OctoApp, shell_ui: &mut Ui, p: Palette) {
             .layout(Layout::left_to_right(Align::Center)),
     );
 
-    // Left: auth + status / progress bar
     footer_ui.vertical(|ui| {
         ui.set_max_width((footer_rect.width() - 380.0).max(200.0));
         ui.spacing_mut().item_spacing.y = 3.0;
@@ -195,7 +192,6 @@ pub fn footer(app: &mut OctoApp, shell_ui: &mut Ui, p: Palette) {
         }
     });
 
-    // Right: branch switcher + Verify/Cancel + Play/Install
     let right_rect = Rect::from_min_max(
         pos2(footer_rect.right() - 370.0, footer_rect.top()),
         footer_rect.max,

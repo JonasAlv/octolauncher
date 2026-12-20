@@ -32,7 +32,6 @@ pub fn ui(app: &mut OctoApp, ui: &mut Ui, p: Palette) {
             egui::Frame::new()
                 .inner_margin(egui::Margin::symmetric(20, 12))
                 .show(ui, |ui| {
-                    // Header bar
                     ui.horizontal(|ui| {
                         ui.label(
                             RichText::new("Official Artworks")

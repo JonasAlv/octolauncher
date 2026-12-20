@@ -4,7 +4,6 @@ use egui::{
     Color32, CornerRadius, FontData, FontDefinitions, FontFamily, FontId, Shadow, Stroke, Visuals,
 };
 
-// Warcraft theme palette constants (previously assets/themes/warcraft.toml)
 const SURFACE_TINT_STRENGTH: f32 = 0.10;
 const ACCENT: Color32 = Color32::from_rgb(0xE2, 0x9F, 0x17);
 const CTA_BORDER: Color32 = Color32::from_rgb(0xF6, 0xD8, 0x11);
