@@ -20,13 +20,37 @@ pub fn subtle_rule(ui: &mut Ui, p: Palette) {
         .rect_filled(rect, CornerRadius::ZERO, p.divider);
 }
 
+/// Paints a pre-laid-out galley with a lightweight 1px 4-way dark outline
+/// when rendered over a painted background (`p.has_background`).
+/// Reuses the same `Arc<Galley>` so there is zero extra text shaping.
+fn paint_galley(
+    painter: &egui::Painter,
+    pos: egui::Pos2,
+    galley: std::sync::Arc<egui::Galley>,
+    color: Color32,
+    p: Palette,
+) {
+    if p.has_background {
+        let outline = Color32::from_rgba_unmultiplied(0, 0, 0, 210);
+        for offset in [
+            Vec2::new(-1.0, 0.0),
+            Vec2::new(1.0, 0.0),
+            Vec2::new(0.0, -1.0),
+            Vec2::new(0.0, 1.0),
+        ] {
+            painter.galley_with_override_text_color(pos + offset, galley.clone(), outline);
+        }
+    }
+    painter.galley_with_override_text_color(pos, galley, color);
+}
+
 pub fn accent_label(ui: &mut Ui, label: &str, size: f32, p: Palette) -> Response {
     let font = FontId::proportional(size);
     let galley = ui
         .painter()
         .layout_no_wrap(label.to_owned(), font, p.accent_fg);
     let (rect, resp) = ui.allocate_exact_size(galley.size(), Sense::hover());
-    ui.painter().galley(rect.min, galley, p.accent_fg);
+    paint_galley(ui.painter(), rect.min, galley, p.accent_fg, p);
     resp
 }
 
@@ -37,7 +61,7 @@ pub fn nav_tab_button(ui: &mut Ui, label: &str, active: bool, p: Palette) -> boo
     let font = p.display_font_id(tokens::FONT_NAV_TAB);
     let text_galley = ui
         .painter()
-        .layout_no_wrap(label.to_owned(), font.clone(), p.text_primary);
+        .layout_no_wrap(label.to_owned(), font, p.text_primary);
     let pad = Vec2::new(10.0, 6.0);
     let size = Vec2::new(
         text_galley.size().x + pad.x * 2.0,
@@ -54,8 +78,7 @@ pub fn nav_tab_button(ui: &mut Ui, label: &str, active: bool, p: Palette) -> boo
         rect.center().x - text_galley.size().x * 0.5,
         rect.top() + pad.y,
     );
-    let fg_galley = ui.painter().layout_no_wrap(label.to_owned(), font, fg);
-    ui.painter().galley(text_pos, fg_galley, fg);
+    paint_galley(ui.painter(), text_pos, text_galley, fg, p);
     if active {
         let uw = tokens::NAV_UNDERLINE_WIDTH;
         let uh = tokens::NAV_UNDERLINE_HEIGHT;
@@ -84,7 +107,7 @@ pub fn branch_tab_button(
     let font = p.display_font_id(tokens::FONT_SECTION);
     let text_galley = ui
         .painter()
-        .layout_no_wrap(label.to_owned(), font.clone(), p.text_primary);
+        .layout_no_wrap(label.to_owned(), font, p.text_primary);
     let pad = Vec2::new(8.0, 4.0);
     let size = Vec2::new(
         text_galley.size().x + pad.x * 2.0,
@@ -107,15 +130,14 @@ pub fn branch_tab_button(
         rect.center().x - text_galley.size().x * 0.5,
         rect.top() + pad.y,
     );
-    let fg_galley = ui.painter().layout_no_wrap(label.to_owned(), font, fg);
-    ui.painter().galley(text_pos, fg_galley, fg);
+    paint_galley(ui.painter(), text_pos, text_galley, fg, p);
     if active {
         let uw = tokens::NAV_UNDERLINE_WIDTH;
         let uh = tokens::NAV_UNDERLINE_HEIGHT;
         let uy = rect.bottom() - pad.y * 0.5 - uh;
         let urect = Rect::from_min_size(pos2(rect.center().x - uw * 0.5, uy), Vec2::new(uw, uh));
         ui.painter()
-            .rect_filled(urect, CornerRadius::same(1), p.accent_fg);
+            .rect_filled(urect, CornerRadius::ZERO, p.accent_fg);
     }
     enabled && resp.clicked()
 }
