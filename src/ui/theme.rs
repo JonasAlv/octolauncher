@@ -379,7 +379,7 @@ impl Palette {
 
     pub fn modal_frame(self) -> egui::Frame {
         egui::Frame::new()
-            .fill(self.panel)
+            .fill(self.panel.to_opaque())
             .stroke(Stroke::new(1.0, self.window_border))
             .corner_radius(CornerRadius::ZERO)
     }
