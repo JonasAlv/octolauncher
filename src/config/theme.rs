@@ -49,8 +49,6 @@ pub struct ThemeColors {
 
 #[derive(Debug, Clone, Deserialize)]
 pub struct ThemeSpec {
-    pub id: String,
-    pub name: String,
     pub surface_tint_strength: f32,
     pub has_background: bool,
     pub accent_source: AccentSource,
@@ -108,12 +106,10 @@ pub fn load_theme_spec(theme: LauncherTheme) -> ThemeSpec {
         LauncherTheme::Warcraft => "warcraft",
         LauncherTheme::Modern => "modern",
     };
-    let spec = load_embedded_theme(theme).unwrap_or_else(|e| {
+    load_embedded_theme(theme).unwrap_or_else(|e| {
         tracing::error!("Failed to parse embedded theme '{id}': {e}");
         // Should never happen — validated by unit tests.
         ThemeSpec {
-            id: id.to_string(),
-            name: id.to_string(),
             surface_tint_strength: 0.0,
             has_background: false,
             accent_source: AccentSource::System,
@@ -147,9 +143,7 @@ pub fn load_theme_spec(theme: LauncherTheme) -> ThemeSpec {
             },
             light: None,
         }
-    });
-    tracing::debug!("Loaded theme '{}' ({})", spec.name, spec.id);
-    spec
+    })
 }
 
 #[cfg(test)]

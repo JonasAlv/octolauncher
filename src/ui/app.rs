@@ -784,14 +784,19 @@ impl eframe::App for OctoApp {
             pos2(slot_rect.right() + 12.0, header_rect.top()),
             pos2(header_rect.right() - 210.0, header_rect.bottom()),
         );
+        let nav_bar_h = 40.0;
+        let nav_rect = Rect::from_center_size(
+            nav_area.center(),
+            Vec2::new(nav_area.width().max(120.0), nav_bar_h),
+        );
         let mut nav_ui = shell_ui.new_child(
             egui::UiBuilder::new()
-                .max_rect(nav_area)
-                .layout(Layout::centered_and_justified(egui::Direction::LeftToRight)),
+                .max_rect(nav_rect)
+                .layout(Layout::left_to_right(Align::Center).with_main_align(Align::Center)),
         );
         let mut clicked_tab = None;
-        nav_ui.horizontal(|ui| {
-            let draw_tabs = |ui: &mut egui::Ui, clicked_tab: &mut Option<Tab>| {
+        let draw_tabs = |ui: &mut egui::Ui, clicked_tab: &mut Option<Tab>| {
+            ui.horizontal(|ui| {
                 ui.spacing_mut().item_spacing.x = if p.has_background {
                     tokens::SPACE_MD
                 } else {
@@ -802,14 +807,14 @@ impl eframe::App for OctoApp {
                         *clicked_tab = Some(*tab);
                     }
                 }
-            };
-            if p.nav_style == crate::config::theme::NavStyle::PillBar {
-                p.segmented_bar_frame()
-                    .show(ui, |ui| draw_tabs(ui, &mut clicked_tab));
-            } else {
-                draw_tabs(ui, &mut clicked_tab);
-            }
-        });
+            });
+        };
+        if p.nav_style == crate::config::theme::NavStyle::PillBar {
+            p.segmented_bar_frame()
+                .show(&mut nav_ui, |ui| draw_tabs(ui, &mut clicked_tab));
+        } else {
+            draw_tabs(&mut nav_ui, &mut clicked_tab);
+        }
         if let Some(tab) = clicked_tab {
             self.emit(Message::SelectTab(tab));
         }
