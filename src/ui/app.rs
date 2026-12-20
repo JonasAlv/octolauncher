@@ -139,9 +139,6 @@ pub enum Message {
     ReloadCatalogs,
     RemoteCatalogsSynced(bool),
     ToggleCustomModForm,
-    SetCustomModName(String),
-    SetCustomModDll(String),
-    SetCustomModUrl(String),
     SubmitCustomMod,
     ToggleHdPack(String, bool),
     DeleteHdPack(String),
@@ -560,17 +557,12 @@ impl eframe::App for OctoApp {
         let ctx = ui.ctx().clone();
         let full_rect = ui.max_rect();
 
-        // Background (image cover-fit when theme has background, solid canvas otherwise)
-        if p.has_background {
-            let bg = self
-                .background_tex
-                .as_ref()
-                .unwrap_or(&self.default_background_tex);
-            draw_cover_image(ui.painter(), full_rect, bg.id(), bg.resolution_vec2());
-        } else {
-            ui.painter()
-                .rect_filled(full_rect, CornerRadius::ZERO, p.canvas);
-        }
+        // Background artwork (cover-fit)
+        let bg = self
+            .background_tex
+            .as_ref()
+            .unwrap_or(&self.default_background_tex);
+        draw_cover_image(ui.painter(), full_rect, bg.id(), bg.resolution_vec2());
         ui.painter().rect_stroke(
             full_rect,
             CornerRadius::ZERO,

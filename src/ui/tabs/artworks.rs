@@ -36,11 +36,7 @@ pub fn ui(app: &mut OctoApp, ui: &mut Ui, p: Palette) {
                     ui.horizontal(|ui| {
                         ui.label(
                             RichText::new("Official Artworks")
-                                .font(p.display_font_id(if p.has_background {
-                                    tokens::FONT_SECTION
-                                } else {
-                                    tokens::FONT_HEADING
-                                }))
+                                .font(p.display_font_id(tokens::FONT_SECTION))
                                 .color(p.heading_color()),
                         );
                         if ghost_icon_button(

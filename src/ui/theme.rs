@@ -9,7 +9,6 @@ const SURFACE_TINT_STRENGTH: f32 = 0.10;
 const ACCENT: Color32 = Color32::from_rgb(0xE2, 0x9F, 0x17);
 const CTA_BORDER: Color32 = Color32::from_rgb(0xF6, 0xD8, 0x11);
 const CTA_HOVER: Color32 = Color32::from_rgb(0xF1, 0xB8, 0x2A);
-const CANVAS: Color32 = Color32::from_rgb(0x0E, 0x0C, 0x0B);
 const PANEL: Color32 = Color32::from_rgb(0x14, 0x11, 0x0F);
 const CARD: Color32 = Color32::from_rgb(0x1C, 0x18, 0x15);
 const ELEVATED: Color32 = Color32::from_rgb(0x27, 0x22, 0x1D);
@@ -106,15 +105,8 @@ pub fn install_fonts(ctx: &egui::Context) {
 
 #[derive(Debug, Clone, Copy)]
 pub struct Palette {
-    pub is_dark: bool,
-    pub has_background: bool,
-    pub heading_uses_accent: bool,
-    pub borderless_icon_buttons: bool,
-    pub use_wow_font: bool,
-    pub use_mono_font: bool,
     pub cta_border: Color32,
     pub cta_hover: Color32,
-    pub canvas: Color32,
     pub panel: Color32,
     pub card: Color32,
     pub elevated: Color32,
@@ -193,15 +185,11 @@ fn on_accent_color(accent: Color32) -> Color32 {
     }
 }
 
-fn contrast_accent_fg(accent: Color32, bg: Color32, is_dark: bool) -> Color32 {
+fn contrast_accent_fg(accent: Color32, bg: Color32) -> Color32 {
     if contrast_ratio(accent, bg) >= 4.5 {
         return accent;
     }
-    let target = if is_dark {
-        Color32::WHITE
-    } else {
-        Color32::BLACK
-    };
+    let target = Color32::WHITE;
     let mut lo = 0.0_f32;
     let mut hi = 1.0_f32;
     for _ in 0..24 {
@@ -218,19 +206,11 @@ fn contrast_accent_fg(accent: Color32, bg: Color32, is_dark: bool) -> Color32 {
 
 impl Palette {
     pub fn display_font_id(self, size: f32) -> FontId {
-        if self.use_wow_font {
-            FontId::new(size, FontFamily::Name(WOW_FONT_NAME.into()))
-        } else {
-            FontId::proportional(size)
-        }
+        FontId::new(size, FontFamily::Name(WOW_FONT_NAME.into()))
     }
 
     pub fn mono_font_id(self, size: f32) -> FontId {
-        if self.use_mono_font {
-            FontId::new(size, FontFamily::Name(MONO_FONT_NAME.into()))
-        } else {
-            FontId::proportional(size)
-        }
+        FontId::new(size, FontFamily::Name(MONO_FONT_NAME.into()))
     }
 
     pub fn tabler_font_id(size: f32) -> FontId {
@@ -238,21 +218,15 @@ impl Palette {
     }
 
     pub const fn heading_color(self) -> Color32 {
-        if self.heading_uses_accent {
-            self.accent_fg
-        } else {
-            self.text_primary
-        }
+        self.accent_fg
     }
 
     pub fn resolve(bg_accent: Option<(f32, f32, f32)>) -> Self {
-        let is_dark = true;
         let accent = ACCENT;
         let accent_text = on_accent_color(accent);
         let strength = SURFACE_TINT_STRENGTH;
         let tint = bg_accent.map(|(r, g, b)| rgba_f32_to_color32(r, g, b, 1.0));
 
-        let canvas = apply_tint(CANVAS, tint, strength);
         let panel = with_alpha(apply_tint(PANEL, tint, strength), PANEL_ALPHA);
         let card = with_alpha(apply_tint(CARD, tint, strength), CARD_ALPHA);
         let elevated = with_alpha(apply_tint(ELEVATED, tint, strength), ELEVATED_ALPHA);
@@ -264,15 +238,8 @@ impl Palette {
         let window_border = Color32::from_rgba_unmultiplied(0xFF, 0xFF, 0xFF, WINDOW_BORDER_ALPHA);
 
         Self {
-            is_dark,
-            has_background: true,
-            heading_uses_accent: true,
-            borderless_icon_buttons: true,
-            use_wow_font: true,
-            use_mono_font: true,
             cta_border: CTA_BORDER,
             cta_hover: CTA_HOVER,
-            canvas,
             panel,
             card,
             elevated,
@@ -284,7 +251,7 @@ impl Palette {
             text_secondary: TEXT_SECONDARY,
             text_muted: TEXT_MUTED,
             accent,
-            accent_fg: contrast_accent_fg(accent, card, is_dark),
+            accent_fg: contrast_accent_fg(accent, card),
             accent_text,
             warning: WARNING,
             danger: DANGER,
@@ -292,11 +259,7 @@ impl Palette {
     }
 
     pub fn apply_visuals(self, ctx: &egui::Context) {
-        let mut visuals = if self.is_dark {
-            Visuals::dark()
-        } else {
-            Visuals::light()
-        };
+        let mut visuals = Visuals::dark();
         visuals.panel_fill = Color32::TRANSPARENT;
         visuals.window_fill = self.panel;
         visuals.window_stroke = Stroke::new(1.0, self.window_border);
@@ -319,22 +282,8 @@ impl Palette {
 
         visuals.widgets.hovered.bg_fill = self.elevated;
         visuals.widgets.hovered.weak_bg_fill = self.elevated;
-        visuals.widgets.hovered.bg_stroke = Stroke::new(
-            1.0,
-            if self.has_background {
-                self.accent_fg
-            } else {
-                self.divider
-            },
-        );
-        visuals.widgets.hovered.fg_stroke = Stroke::new(
-            1.0,
-            if self.has_background {
-                self.accent_fg
-            } else {
-                self.text_primary
-            },
-        );
+        visuals.widgets.hovered.bg_stroke = Stroke::new(1.0, self.accent_fg);
+        visuals.widgets.hovered.fg_stroke = Stroke::new(1.0, self.accent_fg);
         visuals.widgets.hovered.corner_radius = CornerRadius::ZERO;
 
         visuals.widgets.active.bg_fill = self.accent;
@@ -348,14 +297,10 @@ impl Palette {
     }
 
     pub fn panel_frame(self) -> egui::Frame {
-        if self.has_background {
-            egui::Frame::new()
-                .fill(self.panel)
-                .stroke(Stroke::new(1.0, self.frame_border))
-                .corner_radius(CornerRadius::ZERO)
-        } else {
-            egui::Frame::new()
-        }
+        egui::Frame::new()
+            .fill(self.panel)
+            .stroke(Stroke::new(1.0, self.frame_border))
+            .corner_radius(CornerRadius::ZERO)
     }
 
     pub fn modal_frame(self) -> egui::Frame {
@@ -366,14 +311,10 @@ impl Palette {
     }
 
     pub fn grouped_card_frame(self) -> egui::Frame {
-        if self.has_background {
-            egui::Frame::new()
-                .fill(self.card)
-                .stroke(Stroke::new(1.0, self.card_border))
-                .corner_radius(CornerRadius::ZERO)
-        } else {
-            egui::Frame::new()
-        }
+        egui::Frame::new()
+            .fill(self.card)
+            .stroke(Stroke::new(1.0, self.card_border))
+            .corner_radius(CornerRadius::ZERO)
     }
 
     pub fn segmented_bar_frame(self) -> egui::Frame {

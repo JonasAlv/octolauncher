@@ -129,39 +129,22 @@ fn mods_list(app: &mut OctoApp, ui: &mut Ui, p: Palette) {
             .inner_margin(egui::Margin::symmetric(0, 10))
             .show(ui, |ui| {
                 ui.horizontal(|ui| {
-                    let mut name = app.custom_mod_name.clone();
-                    if ui
-                        .add(
-                            egui::TextEdit::singleline(&mut name)
-                                .hint_text("Mod name")
-                                .desired_width(140.0),
-                        )
-                        .changed()
-                    {
-                        app.emit(Message::SetCustomModName(name));
-                    }
-                    let mut dll = app.custom_mod_dll.clone();
-                    if ui
-                        .add(
-                            egui::TextEdit::singleline(&mut dll)
-                                .hint_text("mod.dll")
-                                .desired_width(140.0),
-                        )
-                        .changed()
-                    {
-                        app.emit(Message::SetCustomModDll(dll));
-                    }
-                    let mut url = app.custom_mod_url.clone();
-                    if ui
-                        .add(
-                            egui::TextEdit::singleline(&mut url)
-                                .hint_text("Direct DLL URL (https://...)")
-                                .desired_width((ui.available_width() - 120.0).max(120.0)),
-                        )
-                        .changed()
-                    {
-                        app.emit(Message::SetCustomModUrl(url));
-                    }
+                    ui.add(
+                        egui::TextEdit::singleline(&mut app.custom_mod_name)
+                            .hint_text("Mod name")
+                            .desired_width(140.0),
+                    );
+                    ui.add(
+                        egui::TextEdit::singleline(&mut app.custom_mod_dll)
+                            .hint_text("mod.dll")
+                            .desired_width(140.0),
+                    );
+                    let url_w = (ui.available_width() - 120.0).max(120.0);
+                    ui.add(
+                        egui::TextEdit::singleline(&mut app.custom_mod_url)
+                            .hint_text("Direct DLL URL (https://...)")
+                            .desired_width(url_w),
+                    );
                     if outlined_button(ui, "Save", p, true).clicked() {
                         app.emit(Message::SubmitCustomMod);
                     }

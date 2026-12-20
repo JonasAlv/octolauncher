@@ -19,26 +19,23 @@ pub fn subtle_rule(ui: &mut Ui, p: Palette) {
         .rect_filled(rect, CornerRadius::ZERO, p.divider);
 }
 
-/// Paints a pre-laid-out galley with a lightweight 1px 4-way dark outline
-/// when rendered over a painted background (`p.has_background`).
+/// Paints a pre-laid-out galley with a lightweight 1px 4-way dark outline.
 /// Reuses the same `Arc<Galley>` so there is zero extra text shaping.
 fn paint_galley(
     painter: &egui::Painter,
     pos: egui::Pos2,
     galley: std::sync::Arc<egui::Galley>,
     color: Color32,
-    p: Palette,
+    _p: Palette,
 ) {
-    if p.has_background {
-        let outline = Color32::from_rgba_unmultiplied(0, 0, 0, 210);
-        for offset in [
-            Vec2::new(-1.0, 0.0),
-            Vec2::new(1.0, 0.0),
-            Vec2::new(0.0, -1.0),
-            Vec2::new(0.0, 1.0),
-        ] {
-            painter.galley_with_override_text_color(pos + offset, galley.clone(), outline);
-        }
+    let outline = Color32::from_rgba_unmultiplied(0, 0, 0, 210);
+    for offset in [
+        Vec2::new(-1.0, 0.0),
+        Vec2::new(1.0, 0.0),
+        Vec2::new(0.0, -1.0),
+        Vec2::new(0.0, 1.0),
+    ] {
+        painter.galley_with_override_text_color(pos + offset, galley.clone(), outline);
     }
     painter.galley_with_override_text_color(pos, galley, color);
 }
@@ -75,7 +72,7 @@ pub fn accent_link(
     });
     let total_size = Vec2::new(icon_w + gap + label_galley.size().x, total_h);
     let (rect, resp) = ui.allocate_exact_size(total_size, Sense::click());
-    let color = if resp.hovered() && p.has_background {
+    let color = if resp.hovered() {
         p.cta_hover
     } else {
         p.accent_fg
@@ -240,32 +237,17 @@ pub fn sub_tabs_bar(ui: &mut Ui, tabs: &[(&str, bool)], p: Palette) -> Option<us
 
 pub fn icon_button(ui: &mut Ui, glyph: &str, size: f32, color: Color32, p: Palette) -> Response {
     let (rect, resp) = ui.allocate_exact_size(Vec2::splat(size + 14.0), Sense::click());
-    if p.borderless_icon_buttons {
-        if resp.hovered() {
-            ui.painter()
-                .rect_filled(rect, CornerRadius::ZERO, p.elevated);
-            ui.painter().rect_stroke(
-                rect,
-                CornerRadius::ZERO,
-                Stroke::new(1.0, p.card_border),
-                egui::StrokeKind::Inside,
-            );
-        }
-    } else {
-        let fill = if resp.hovered() { p.elevated } else { p.panel };
-        ui.painter().rect_filled(rect, CornerRadius::ZERO, fill);
+    if resp.hovered() {
+        ui.painter()
+            .rect_filled(rect, CornerRadius::ZERO, p.elevated);
         ui.painter().rect_stroke(
             rect,
             CornerRadius::ZERO,
-            Stroke::new(1.0, p.divider),
+            Stroke::new(1.0, p.card_border),
             egui::StrokeKind::Inside,
         );
     }
-    let fg = if p.borderless_icon_buttons && resp.hovered() {
-        p.accent_fg
-    } else {
-        color
-    };
+    let fg = if resp.hovered() { p.accent_fg } else { color };
     let galley = ui
         .painter()
         .layout_no_wrap(glyph.to_owned(), Palette::tabler_font_id(size), fg);
@@ -339,11 +321,7 @@ pub fn outlined_button(ui: &mut Ui, label: &str, p: Palette, enabled: bool) -> R
 }
 
 pub fn primary_cta_button(ui: &mut Ui, label: &str, p: Palette, enabled: bool) -> Response {
-    let font = p.display_font_id(if p.has_background {
-        tokens::FONT_CTA
-    } else {
-        tokens::FONT_HEADING
-    });
+    let font = p.display_font_id(tokens::FONT_CTA);
     let galley = ui
         .painter()
         .layout_no_wrap(label.to_owned(), font.clone(), p.accent_text);
@@ -356,24 +334,13 @@ pub fn primary_cta_button(ui: &mut Ui, label: &str, p: Palette, enabled: bool) -
     let (rect, resp) = ui.allocate_exact_size(size, sense);
     let (bg, fg, border_col, border_w) = if !enabled {
         (p.elevated, p.text_muted, p.divider, 1.0)
-    } else if p.has_background {
+    } else {
         let fill = if resp.hovered() {
             p.cta_hover
         } else {
             p.accent
         };
         (fill, p.accent_text, p.cta_border, 1.5)
-    } else {
-        let fill = if resp.hovered() {
-            Color32::from_rgb(
-                p.accent.r().saturating_add(15),
-                p.accent.g().saturating_add(15),
-                p.accent.b().saturating_add(15),
-            )
-        } else {
-            p.accent
-        };
-        (fill, p.accent_text, Color32::TRANSPARENT, 0.0)
     };
     ui.painter().rect_filled(rect, CornerRadius::ZERO, bg);
     if border_w > 0.0 {

@@ -241,18 +241,6 @@ impl OctoApp {
                 self.show_custom_mod = !self.show_custom_mod;
                 Some(Task::none())
             }
-            Message::SetCustomModName(v) => {
-                self.custom_mod_name = v;
-                Some(Task::none())
-            }
-            Message::SetCustomModDll(v) => {
-                self.custom_mod_dll = v;
-                Some(Task::none())
-            }
-            Message::SetCustomModUrl(v) => {
-                self.custom_mod_url = v;
-                Some(Task::none())
-            }
             Message::SubmitCustomMod => {
                 let name = self.custom_mod_name.trim().to_string();
                 let dll = self.custom_mod_dll.trim().to_string();

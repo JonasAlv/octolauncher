@@ -54,11 +54,7 @@ fn news_column(
                     Vec2::new(ui.available_width(), header_h),
                     egui::Sense::hover(),
                 );
-                let title_font = p.display_font_id(if p.has_background {
-                    tokens::FONT_PANEL_TITLE
-                } else {
-                    tokens::FONT_HEADING
-                });
+                let title_font = p.display_font_id(tokens::FONT_PANEL_TITLE);
                 let galley =
                     ui.painter()
                         .layout_no_wrap(heading.to_owned(), title_font, p.heading_color());

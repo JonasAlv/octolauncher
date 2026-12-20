@@ -27,9 +27,7 @@ pub fn header(app: &mut OctoApp, shell_ui: &mut Ui, ctx: &egui::Context, p: Pale
         tabs_list.push(("Addons", Tab::Addons));
         tabs_list.push(("Mods", Tab::Mods));
     }
-    if p.has_background {
-        tabs_list.push(("Artworks", Tab::Artworks));
-    }
+    tabs_list.push(("Artworks", Tab::Artworks));
 
     if !tabs_list.iter().any(|(_, t)| *t == app.active_tab) {
         app.active_tab = Tab::News;
@@ -50,11 +48,7 @@ pub fn header(app: &mut OctoApp, shell_ui: &mut Ui, ctx: &egui::Context, p: Pale
     let mut clicked_tab = None;
     let draw_tabs = |ui: &mut Ui, clicked_tab: &mut Option<Tab>| {
         ui.horizontal(|ui| {
-            ui.spacing_mut().item_spacing.x = if p.has_background {
-                tokens::SPACE_MD
-            } else {
-                4.0
-            };
+            ui.spacing_mut().item_spacing.x = tokens::SPACE_MD;
             for (label, tab) in &tabs_list {
                 if nav_tab_button(ui, label, app.active_tab == *tab, p) {
                     *clicked_tab = Some(*tab);
@@ -245,11 +239,7 @@ pub fn footer(app: &mut OctoApp, shell_ui: &mut Ui, p: Palette) {
     if SERVER.features.forever {
         let enabled = !app.busy && !app.game_running;
         let draw_branch = |ui: &mut Ui| {
-            ui.spacing_mut().item_spacing.x = if p.has_background {
-                tokens::SPACE_SM
-            } else {
-                3.0
-            };
+            ui.spacing_mut().item_spacing.x = tokens::SPACE_SM;
             if branch_tab_button(
                 ui,
                 "Forever",
