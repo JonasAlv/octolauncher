@@ -8,8 +8,9 @@ use crate::ui::widgets::{
     accent_label, ghost_icon_button, icon_text, outlined_button, primary_cta_button, subtle_rule,
 };
 
-pub fn ui(app: &OctoApp, ctx: &egui::Context, addon: &AddonInfo, p: Palette) {
+pub fn ui(app: &mut OctoApp, ctx: &egui::Context, addon: &AddonInfo, p: Palette) {
     let rect = ctx.content_rect();
+    let mut close = ctx.input(|i| i.key_pressed(egui::Key::Escape));
     egui::Area::new(egui::Id::unique("addon_detail_backdrop"))
         .fixed_pos(rect.min)
         .order(egui::Order::Middle)
@@ -21,11 +22,11 @@ pub fn ui(app: &OctoApp, ctx: &egui::Context, addon: &AddonInfo, p: Palette) {
                 Color32::from_rgba_unmultiplied(0, 0, 0, 165),
             );
             if resp.clicked() {
-                app.emit(Message::SelectAddonDetail(None));
+                close = true;
             }
         });
 
-    egui::Window::new(&addon.display_title)
+    let modal_resp = egui::Window::new(&addon.display_title)
         .id(egui::Id::unique("addon_detail_modal"))
         .title_bar(false)
         .collapsible(false)
@@ -139,4 +140,10 @@ pub fn ui(app: &OctoApp, ctx: &egui::Context, addon: &AddonInfo, p: Palette) {
                 }
             });
         });
+    if let Some(ir) = modal_resp {
+        ctx.move_to_top(ir.response.layer_id);
+    }
+    if close {
+        app.selected_addon = None;
+    }
 }

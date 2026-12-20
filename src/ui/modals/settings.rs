@@ -10,6 +10,7 @@ use crate::ui::widgets::{
 
 pub fn ui(app: &mut OctoApp, ctx: &egui::Context, p: Palette) {
     let rect = ctx.content_rect();
+    let mut close = ctx.input(|i| i.key_pressed(egui::Key::Escape));
     egui::Area::new(egui::Id::unique("settings_backdrop"))
         .fixed_pos(rect.min)
         .order(egui::Order::Middle)
@@ -21,11 +22,11 @@ pub fn ui(app: &mut OctoApp, ctx: &egui::Context, p: Palette) {
                 Color32::from_rgba_unmultiplied(0, 0, 0, 165),
             );
             if resp.clicked() {
-                app.emit(Message::ToggleSettings(false));
+                close = true;
             }
         });
 
-    egui::Window::new("Settings")
+    let modal_resp = egui::Window::new("Settings")
         .id(egui::Id::unique("settings_modal"))
         .title_bar(false)
         .collapsible(false)
@@ -261,6 +262,14 @@ pub fn ui(app: &mut OctoApp, ctx: &egui::Context, p: Palette) {
                     );
                 });
         });
+    if let Some(ir) = modal_resp
+        && !egui::Popup::is_any_open(ctx)
+    {
+        ctx.move_to_top(ir.response.layer_id);
+    }
+    if close {
+        app.show_settings = false;
+    }
 }
 
 fn row_label(

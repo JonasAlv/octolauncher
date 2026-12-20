@@ -5,8 +5,9 @@ use crate::ui::theme::{Palette, icons};
 use crate::ui::tokens;
 use crate::ui::widgets::{ghost_icon_button, subtle_rule, toggle_switch};
 
-pub fn ui(app: &OctoApp, ctx: &egui::Context, p: Palette) {
+pub fn ui(app: &mut OctoApp, ctx: &egui::Context, p: Palette) {
     let rect = ctx.content_rect();
+    let mut close = ctx.input(|i| i.key_pressed(egui::Key::Escape));
     egui::Area::new(egui::Id::unique("hd_packs_backdrop"))
         .fixed_pos(rect.min)
         .order(egui::Order::Middle)
@@ -18,11 +19,11 @@ pub fn ui(app: &OctoApp, ctx: &egui::Context, p: Palette) {
                 Color32::from_rgba_unmultiplied(0, 0, 0, 165),
             );
             if resp.clicked() {
-                app.emit(Message::ToggleHdPackConfig(false));
+                close = true;
             }
         });
 
-    egui::Window::new("Configure Individual HD Packs")
+    let modal_resp = egui::Window::new("Configure Individual HD Packs")
         .id(egui::Id::unique("hd_packs_modal"))
         .title_bar(false)
         .collapsible(false)
@@ -114,4 +115,10 @@ pub fn ui(app: &OctoApp, ctx: &egui::Context, p: Palette) {
                         }
                 });
         });
+    if let Some(ir) = modal_resp {
+        ctx.move_to_top(ir.response.layer_id);
+    }
+    if close {
+        app.show_hd_pack_config = false;
+    }
 }
