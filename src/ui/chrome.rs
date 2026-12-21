@@ -147,7 +147,7 @@ pub fn footer(app: &mut OctoApp, shell_ui: &mut Ui, p: Palette) {
     );
 
     footer_ui.vertical(|ui| {
-        ui.set_max_width((footer_rect.width() - 380.0).max(200.0));
+        ui.set_max_width((footer_rect.width() - 440.0).max(200.0));
         ui.spacing_mut().item_spacing.y = 3.0;
         if let Some(frac) = app.progress {
             ui.add(
@@ -194,7 +194,7 @@ pub fn footer(app: &mut OctoApp, shell_ui: &mut Ui, p: Palette) {
     });
 
     let right_rect = Rect::from_min_max(
-        pos2(footer_rect.right() - 370.0, footer_rect.top()),
+        pos2(footer_rect.right() - 430.0, footer_rect.top()),
         footer_rect.max,
     );
     let mut right_ui = shell_ui.new_child(
@@ -239,7 +239,7 @@ pub fn footer(app: &mut OctoApp, shell_ui: &mut Ui, p: Palette) {
             ui.spacing_mut().item_spacing.x = tokens::SPACE_SM;
             if branch_tab_button(
                 ui,
-                "Forever",
+                "Forever (BETA)",
                 app.prefs.client_branch == ClientBranch::Forever116,
                 p,
                 enabled,
