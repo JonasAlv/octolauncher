@@ -133,6 +133,7 @@ pub struct OctoApp {
     pub(super) msg_rx: Receiver<Message>,
     pub(super) egui_ctx: Option<egui::Context>,
     pub(super) quit_requested: bool,
+    pub(super) hide_to_tray: Arc<AtomicBool>,
     last_game_poll: Instant,
 
     pub(super) prefs: Preferences,
@@ -215,6 +216,7 @@ impl OctoApp {
         cc: &eframe::CreationContext<'_>,
         rt: Arc<tokio::runtime::Runtime>,
         prefs: Preferences,
+        hide_to_tray: Arc<AtomicBool>,
     ) -> Self {
         let ctx = &cc.egui_ctx;
         theme::install_fonts(ctx);
@@ -281,6 +283,7 @@ impl OctoApp {
             msg_rx,
             egui_ctx: Some(ctx.clone()),
             quit_requested: false,
+            hide_to_tray,
             last_game_poll: now,
             fov_input: prefs.config.field_of_view.to_string(),
             far_clip_input: prefs.config.far_clip.to_string(),

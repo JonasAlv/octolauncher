@@ -20,8 +20,15 @@ pub struct AppTray {
 
 impl AppTray {
     pub fn new(ctx: egui::Context) -> Option<Self> {
+        Self::create("Hide", move || ctx.request_repaint())
+    }
+
+    fn create(
+        toggle_label: &str,
+        on_wake: impl Fn() + Send + Sync + Clone + 'static,
+    ) -> Option<Self> {
         let menu = Menu::new();
-        let toggle_item = MenuItem::new("Hide", true, None);
+        let toggle_item = MenuItem::new(toggle_label, true, None);
         let quit_item = MenuItem::new("Quit", true, None);
         let toggle_id: MenuId = toggle_item.id().clone();
         let quit_id: MenuId = quit_item.id().clone();
@@ -44,7 +51,7 @@ impl AppTray {
         let tx = Arc::new(Mutex::new(tx));
 
         let menu_tx = Arc::clone(&tx);
-        let menu_ctx = ctx.clone();
+        let menu_wake = on_wake.clone();
         MenuEvent::set_event_handler(Some(Arc::new(move |ev: MenuEvent| {
             let action = if ev.id == quit_id {
                 Some(TrayAction::Quit)
@@ -57,7 +64,7 @@ impl AppTray {
                 && let Ok(sender) = menu_tx.lock()
             {
                 let _ = sender.send(action);
-                menu_ctx.request_repaint();
+                menu_wake();
             }
         })));
 
@@ -75,7 +82,7 @@ impl AppTray {
             );
             if is_primary_click && let Ok(sender) = tx.lock() {
                 let _ = sender.send(TrayAction::ToggleVisibility);
-                ctx.request_repaint();
+                on_wake();
             }
         }));
 
@@ -101,4 +108,14 @@ impl AppTray {
         }
         last
     }
+}
+
+/// Runs a headless tray-only process on Linux (`ksni` runs on D-Bus without a window/GPU).
+/// Returns `true` if the user asked to reopen the launcher window.
+#[cfg(target_os = "linux")]
+pub fn run_tray_only() -> bool {
+    let Some(tray) = AppTray::create("Show", || {}) else {
+        return true;
+    };
+    matches!(tray.rx.recv(), Ok(TrayAction::ToggleVisibility))
 }

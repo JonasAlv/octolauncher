@@ -19,12 +19,21 @@ impl OctoApp {
 
     fn hide_window(&mut self) {
         if self.tray.is_some() {
+            #[cfg(target_os = "linux")]
+            if !self.busy {
+                self.hide_to_tray
+                    .store(true, std::sync::atomic::Ordering::Relaxed);
+                if let Some(ctx) = &self.egui_ctx {
+                    ctx.send_viewport_cmd(ViewportCommand::Close);
+                    ctx.request_repaint();
+                }
+                return;
+            }
             self.window_hidden = true;
             if let Some(tray) = &self.tray {
                 tray.set_visible(false);
             }
             if let Some(ctx) = &self.egui_ctx {
-                // On Wayland winit's set_visible(false) is a no-op; also minimize so the window hides.
                 ctx.send_viewport_cmd(ViewportCommand::Minimized(true));
                 ctx.send_viewport_cmd(ViewportCommand::Visible(false));
                 ctx.request_repaint();

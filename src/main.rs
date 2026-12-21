@@ -92,6 +92,16 @@ fn log_system_info(prefs: &Preferences) {
 }
 
 fn main() -> eframe::Result {
+    #[cfg(target_os = "linux")]
+    if std::env::args().any(|a| a == "--tray") {
+        if ui::tray::run_tray_only()
+            && let Ok(exe) = std::env::current_exe()
+        {
+            let _ = std::process::Command::new(exe).spawn();
+        }
+        return Ok(());
+    }
+
     let file_layer = init_log_file_path().ok().and_then(|path| {
         let parent = path.parent()?;
         let filename = path.file_name()?.to_str()?;
@@ -144,9 +154,21 @@ fn main() -> eframe::Result {
         ..Default::default()
     };
 
-    eframe::run_native(
+    let hide_to_tray = Arc::new(std::sync::atomic::AtomicBool::new(false));
+    let hide_flag = Arc::clone(&hide_to_tray);
+
+    let res = eframe::run_native(
         "OctoWoW Launcher",
         native_options,
-        Box::new(move |cc| Ok(Box::new(OctoApp::new(cc, rt, prefs)))),
-    )
+        Box::new(move |cc| Ok(Box::new(OctoApp::new(cc, rt, prefs, hide_flag)))),
+    );
+
+    #[cfg(target_os = "linux")]
+    if hide_to_tray.load(std::sync::atomic::Ordering::Relaxed)
+        && let Ok(exe) = std::env::current_exe()
+    {
+        let _ = std::process::Command::new(exe).arg("--tray").spawn();
+    }
+
+    res
 }
