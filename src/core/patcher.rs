@@ -66,7 +66,6 @@ pub fn patch_executable(client_dir: &Path, prefs: &Preferences) -> Result<()> {
         );
     }
 
-    // Revert any previous locale patch before applying the selected locale
     const TAG_OFFSET: usize = 0x1b2115;
     const INDEX_OFFSET: usize = 0x253c;
     const PRISTINE_TAG: [u8; 5] = [0xa1, 0xa4, 0xa2, 0xc2, 0x00];

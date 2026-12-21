@@ -460,8 +460,6 @@ pub fn extract_dominant_accent_from_bytes(bytes: &[u8]) -> Option<(f32, f32, f32
 fn extract_dominant_accent_from_image(img: image::DynamicImage) -> Option<(f32, f32, f32)> {
     let thumb = img.thumbnail(64, 64).to_rgb8();
 
-    // 24 fine hue buckets (15° each) weighted by chroma & saturation so vivid focal colors
-    // win over dark shadowy backgrounds, then normalized into a crisp UI accent range.
     let mut buckets = [(0.0_f32, 0.0_f32, 0.0_f32, 0.0_f32); 24];
     let mut sum_all = (0.0_f32, 0.0_f32, 0.0_f32, 0.0_f32);
 
@@ -501,7 +499,6 @@ fn extract_dominant_accent_from_image(img: image::DynamicImage) -> Option<(f32, 
 
     if let Some((r, g, b, w)) = best {
         let (h, s, l) = rgb_to_hsl(r / w, g / w, b / w);
-        // Keep the artwork's hue while ensuring vibrant, non-muddy UI accent saturation/lightness.
         Some(hsl_to_rgb(h, s.max(0.50), l.clamp(0.48, 0.64)))
     } else if sum_all.3 > 0.0 {
         let (h, s, l) = rgb_to_hsl(
@@ -571,7 +568,6 @@ fn parse_artworks_html(html: &str) -> Vec<ArtworkItem> {
         let full_raw = &html[modal_start..modal_start + rel_end];
         let full_url = abs_url(full_raw);
 
-        // Look backwards in a small window for the matching <img src="...">
         let lookback_start = (cursor + rel_modal).saturating_sub(320);
         let lookback = &html[lookback_start..cursor + rel_modal];
         let thumb_url = lookback
@@ -581,7 +577,6 @@ fn parse_artworks_html(html: &str) -> Vec<ArtworkItem> {
             .map(abs_url)
             .unwrap_or_else(|| full_url.clone());
 
-        // Look forward for the caption div (orange-text)
         let after_modal = modal_start + rel_end;
         let Some(rel_cap_cls) = html[after_modal..].find("orange-text") else {
             cursor = after_modal;

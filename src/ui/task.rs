@@ -52,7 +52,6 @@ impl<M: Send + 'static> UiTask<M> {
             None
         })
         .filter_map(|x| async move { x });
-        // Run producer concurrently alongside draining rx.
         Self::Stream(Box::pin(futures::stream::select(rx, stream)))
     }
 

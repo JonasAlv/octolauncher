@@ -302,7 +302,6 @@ where
     let parked = resolve_path_ci(client_dir, &["Data", &disabled_name]);
     let existing = resolve_path_ci(client_dir, &["Data", &file_def.install_as]);
 
-    // Unpark `.mpq.disabled` immediately if it exists and active doesn't
     if parked.is_file() && !existing.is_file() {
         tokio::fs::rename(&parked, &dest).await?;
     }

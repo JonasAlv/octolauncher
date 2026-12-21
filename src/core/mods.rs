@@ -362,7 +362,6 @@ fn pick_matching_asset(def: &ModDefinition, assets: &[ReleaseAsset]) -> Option<S
         ArchiveKind::TarGz => ".tar.gz",
         ArchiveKind::Zip => ".zip",
     };
-    // Prefer exact filename match first (e.g. `nampower.dll`, `octoloader.exe`), then extension match.
     let exact_name = def
         .extract_files
         .first()

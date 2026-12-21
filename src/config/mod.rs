@@ -66,7 +66,6 @@ pub fn prune_old_logs(logs_dir: &Path, keep: usize) {
         })
         .collect();
 
-    // Sort newest first (tie-break by filename descending for equal mtime resolution)
     logs.sort_by(|a, b| b.0.cmp(&a.0).then_with(|| b.1.cmp(&a.1)));
     for (_, old_path) in logs.into_iter().skip(keep) {
         let _ = std::fs::remove_file(old_path);

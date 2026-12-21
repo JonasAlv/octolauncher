@@ -109,15 +109,15 @@ extract_files = [["", "VanillaHelpers.dll"]]
 [[mods]]
 id = "weaponDraw"
 name = "WeaponDraw"
-version = "v1.0"
+version = "v1.1"
 description = "Restores sheathe animations and sounds for remote players and attack starts (includes WeaponDraw addon)."
 recommended = false
 repo_url = "https://github.com/celguar/weapon-draw-mod"
 dll_name = "weapondraw.dll"
-download_url = "https://github.com/celguar/weapon-draw-mod/releases/download/v1.0/weapondraw.dll"
+download_url = "https://github.com/celguar/weapon-draw-mod/releases/download/v1.1/weapondraw.dll"
 archive_kind = "direct_dll"
 extract_files = [["", "weapondraw.dll"]]
 
 [mods.companion_addon]
 name = "WeaponDraw"
-zip_url = "https://github.com/celguar/weapon-draw-mod/releases/download/v1.0/WeaponDraw.zip"
+zip_url = "https://github.com/celguar/weapon-draw-mod/releases/download/v1.1/WeaponDraw.zip"

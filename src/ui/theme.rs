@@ -79,13 +79,6 @@ pub fn install_fonts(ctx: &egui::Context) {
         .or_default()
         .extend([WOW_FONT_NAME.to_owned(), first_prop]);
 
-    // Add tabler-icons as fallback so glyphs never render as boxes if used inline.
-    fonts
-        .families
-        .entry(FontFamily::Proportional)
-        .or_default()
-        .push(TABLER_FONT_NAME.to_owned());
-
     ctx.set_fonts(fonts);
 }
 

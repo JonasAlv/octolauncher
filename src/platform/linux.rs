@@ -406,30 +406,16 @@ fn icon_cache_dir() -> anyhow::Result<PathBuf> {
 }
 
 fn refresh_desktop_caches(apps_dir: Option<&Path>) {
-    let apps = apps_dir.map(Path::to_path_buf);
+    let Some(dir) = apps_dir.map(Path::to_path_buf) else {
+        return;
+    };
     std::thread::spawn(move || {
-        if let Some(dir) = apps {
-            let _ = std::process::Command::new("update-desktop-database")
-                .arg(&dir)
-                .stdin(Stdio::null())
-                .stdout(Stdio::null())
-                .stderr(Stdio::null())
-                .status();
-        }
-        // Rebuild KDE's sycoca cache so Kickoff/Kicker picks up updated Icon= paths immediately.
-        if which("kbuildsycoca6") {
-            let _ = std::process::Command::new("kbuildsycoca6")
-                .stdin(Stdio::null())
-                .stdout(Stdio::null())
-                .stderr(Stdio::null())
-                .status();
-        } else if which("kbuildsycoca5") {
-            let _ = std::process::Command::new("kbuildsycoca5")
-                .stdin(Stdio::null())
-                .stdout(Stdio::null())
-                .stderr(Stdio::null())
-                .status();
-        }
+        let _ = std::process::Command::new("update-desktop-database")
+            .arg(&dir)
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .status();
     });
 }
 

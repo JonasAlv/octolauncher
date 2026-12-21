@@ -103,19 +103,27 @@ pub fn sync_desktop_icon(rgba: &[u8], size: u32) -> anyhow::Result<std::path::Pa
     let png = super::encode_png_rgba(rgba, size)?;
     let dim_byte: u8 = if size >= 256 { 0 } else { size as u8 };
     let png_len = u32::try_from(png.len()).context("PNG icon too large for ICO")?;
-    // Standard 22-byte PNG-in-ICO header (ICONDIR + 1 ICONDIRENTRY)
-    let mut ico = Vec::with_capacity(22 + png.len());
-    ico.extend_from_slice(&0u16.to_le_bytes()); // reserved
-    ico.extend_from_slice(&1u16.to_le_bytes()); // type = ICO
-    ico.extend_from_slice(&1u16.to_le_bytes()); // count = 1
-    ico.push(dim_byte); // width
-    ico.push(dim_byte); // height
-    ico.push(0); // color count
-    ico.push(0); // reserved
-    ico.extend_from_slice(&1u16.to_le_bytes()); // planes
-    ico.extend_from_slice(&32u16.to_le_bytes()); // bit count
-    ico.extend_from_slice(&png_len.to_le_bytes()); // bytes in res
-    ico.extend_from_slice(&22u32.to_le_bytes()); // image offset
+    let reserved = 0u16;
+    let resource_type_ico = 1u16;
+    let image_count = 1u16;
+    let color_count = 0u8;
+    let entry_reserved = 0u8;
+    let color_planes = 1u16;
+    let bits_per_pixel = 32u16;
+    let header_size = 22u32;
+
+    let mut ico = Vec::with_capacity(header_size as usize + png.len());
+    ico.extend_from_slice(&reserved.to_le_bytes());
+    ico.extend_from_slice(&resource_type_ico.to_le_bytes());
+    ico.extend_from_slice(&image_count.to_le_bytes());
+    ico.push(dim_byte);
+    ico.push(dim_byte);
+    ico.push(color_count);
+    ico.push(entry_reserved);
+    ico.extend_from_slice(&color_planes.to_le_bytes());
+    ico.extend_from_slice(&bits_per_pixel.to_le_bytes());
+    ico.extend_from_slice(&png_len.to_le_bytes());
+    ico.extend_from_slice(&header_size.to_le_bytes());
     ico.extend_from_slice(&png);
 
     let tmp = icon_path.with_extension("ico.tmp");
@@ -220,6 +228,7 @@ pub async fn run_windows_cli(
         .args(args)
         .current_dir(work_dir)
         .stdin(std::process::Stdio::null())
+        .creation_flags(CREATE_NO_WINDOW)
         .output()
         .await
         .with_context(|| format!("Failed running {}", exe_path.display()))?;
