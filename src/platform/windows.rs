@@ -9,8 +9,6 @@ use crate::platform::ProtonInstall;
 
 const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 
-pub const WINE_CACHYOS_BIN: &str = "";
-
 pub fn list_proton_versions() -> Vec<ProtonInstall> {
     Vec::new()
 }
