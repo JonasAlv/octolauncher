@@ -23,6 +23,9 @@ New-Item -ItemType Directory -Force -Path $OutDir | Out-Null
 
 Write-Host "Building octolauncher v$Version ($Arch)..."
 cargo build --release --locked
+if ($LASTEXITCODE -ne 0) {
+    throw "cargo build failed with exit code $LASTEXITCODE"
+}
 
 $SrcExe = Join-Path $RootDir "target\release\octolauncher.exe"
 $OutName = "octolauncher-$Version-$Arch.exe"

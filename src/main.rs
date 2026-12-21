@@ -154,13 +154,23 @@ fn main() -> eframe::Result {
         ..Default::default()
     };
 
+    #[cfg(target_os = "linux")]
     let hide_to_tray = Arc::new(std::sync::atomic::AtomicBool::new(false));
+    #[cfg(target_os = "linux")]
     let hide_flag = Arc::clone(&hide_to_tray);
 
     let res = eframe::run_native(
         "OctoWoW Launcher",
         native_options,
-        Box::new(move |cc| Ok(Box::new(OctoApp::new(cc, rt, prefs, hide_flag)))),
+        Box::new(move |cc| {
+            Ok(Box::new(OctoApp::new(
+                cc,
+                rt,
+                prefs,
+                #[cfg(target_os = "linux")]
+                hide_flag,
+            )))
+        }),
     );
 
     #[cfg(target_os = "linux")]

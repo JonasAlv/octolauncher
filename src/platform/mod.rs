@@ -18,9 +18,9 @@ pub use linux::{
 
 #[cfg(target_os = "windows")]
 pub use windows::{
-    WINE_CACHYOS_BIN, has_wine_cachyos, install_desktop_entry, is_desktop_entry_installed,
-    is_game_running, launch_game, list_proton_versions, refresh_desktop_entry_if_moved,
-    remove_desktop_entry, run_windows_cli,
+    WINE_CACHYOS_BIN, install_desktop_entry, is_desktop_entry_installed, is_game_running,
+    launch_game, list_proton_versions, refresh_desktop_entry_if_moved, remove_desktop_entry,
+    run_windows_cli,
 };
 
 pub(crate) fn encode_png_rgba(rgba: &[u8], size: u32) -> anyhow::Result<Vec<u8>> {

@@ -1,6 +1,7 @@
 use std::collections::{HashMap, HashSet, VecDeque};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
+#[cfg(target_os = "linux")]
 use std::sync::atomic::AtomicBool;
 use std::sync::mpsc::{Receiver, Sender, channel};
 use std::time::{Duration, Instant};
@@ -74,6 +75,7 @@ pub enum Message {
     LauncherUpdateProgress(f32),
     LauncherUpdateDone(Result<crate::core::self_update::UpdateOutcome, String>),
     SelectClientBranch(ClientBranch),
+    #[cfg(target_os = "linux")]
     SelectProton(String),
     ToggleShareDownloads(bool),
     ToggleRaidVisuals(bool),
@@ -135,6 +137,7 @@ pub struct OctoApp {
     pub(super) msg_rx: Receiver<Message>,
     pub(super) egui_ctx: Option<egui::Context>,
     pub(super) quit_requested: bool,
+    #[cfg(target_os = "linux")]
     pub(super) hide_to_tray: Arc<AtomicBool>,
     last_game_poll: Instant,
 
@@ -218,7 +221,7 @@ impl OctoApp {
         cc: &eframe::CreationContext<'_>,
         rt: Arc<tokio::runtime::Runtime>,
         prefs: Preferences,
-        hide_to_tray: Arc<AtomicBool>,
+        #[cfg(target_os = "linux")] hide_to_tray: Arc<AtomicBool>,
     ) -> Self {
         let ctx = &cc.egui_ctx;
         theme::install_fonts(ctx);
@@ -285,6 +288,7 @@ impl OctoApp {
             msg_rx,
             egui_ctx: Some(ctx.clone()),
             quit_requested: false,
+            #[cfg(target_os = "linux")]
             hide_to_tray,
             last_game_poll: now,
             fov_input: prefs.config.field_of_view.to_string(),

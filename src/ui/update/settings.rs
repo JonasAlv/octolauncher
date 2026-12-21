@@ -316,6 +316,7 @@ impl OctoApp {
                     }
                 }
             }
+            #[cfg(target_os = "linux")]
             Message::SelectProton(name) => {
                 if name == "System Wine" {
                     self.prefs.use_proton = false;

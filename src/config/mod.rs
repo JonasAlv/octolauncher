@@ -79,6 +79,7 @@ pub fn log_file_path() -> Result<PathBuf> {
     init_log_file_path()
 }
 
+#[cfg(target_os = "linux")]
 pub fn prefix_dir(kind: &str) -> Result<PathBuf> {
     Ok(app_config_dir()?.join("prefix").join(kind))
 }
