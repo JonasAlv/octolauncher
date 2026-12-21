@@ -1,14 +1,18 @@
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
 use std::time::{Duration, Instant};
 
 use anyhow::{Context, Result, bail};
+use futures::{StreamExt, TryStreamExt};
 use serde::Deserialize;
+use tokio::sync::Mutex;
 
 use crate::config::SERVER;
 use crate::core::torrent;
 use crate::core::transfer::{self, DownloadOptions, HashAlgo, HashSpec};
+
+const MAX_CONCURRENT_DOWNLOADS: usize = 6;
 
 #[derive(Debug, Clone, Deserialize)]
 #[serde(tag = "type", rename_all = "lowercase")]
@@ -246,60 +250,110 @@ where
     }
 
     let files_total = to_download.len();
-    let mut bytes_done = 0u64;
-    let mut last_tick = Instant::now();
-    let mut window_bytes = 0u64;
-    let mut current_speed: Option<String> = None;
+    let bytes_done = Arc::new(AtomicU64::new(0));
+    let files_done = Arc::new(AtomicUsize::new(0));
+    let speed_state = Arc::new(Mutex::new((Instant::now(), 0u64, None::<String>)));
+    let on_progress = Arc::new(Mutex::new(on_progress));
+    let base_url = SERVER.endpoints.base_url.clone();
 
-    for (idx, entry) in to_download.iter().enumerate() {
-        if cancel.load(Ordering::Relaxed) {
-            bail!("Update cancelled");
-        }
-        let rel_unix = entry.rel_path.to_string_lossy().replace('\\', "/");
-        let url = format!(
-            "{}/api/file/{version}/{rel_unix}",
-            SERVER.endpoints.base_url
-        );
-        let dest = client_dir.join(&entry.rel_path);
-        transfer::download_to_file(
-            &client,
-            &url,
-            &dest,
-            DownloadOptions {
-                hash: Some(HashSpec {
-                    algo: HashAlgo::Sha1,
-                    expected_hex: &entry.hash,
-                }),
-                expected_size: Some(entry.size),
-                skip_existing: false,
-                cancel: Some(&cancel),
-            },
-            |p| {
-                bytes_done += p.delta_bytes;
-                window_bytes += p.delta_bytes;
+    futures::stream::iter(to_download)
+        .map(|entry| {
+            let client = client.clone();
+            let client_dir = client_dir.to_path_buf();
+            let version = version.to_string();
+            let base_url = base_url.clone();
+            let cancel = Arc::clone(&cancel);
+            let bytes_done = Arc::clone(&bytes_done);
+            let files_done = Arc::clone(&files_done);
+            let speed_state = Arc::clone(&speed_state);
+            let on_progress = Arc::clone(&on_progress);
 
-                let elapsed = last_tick.elapsed();
-                if elapsed >= Duration::from_millis(250) {
-                    let bps = window_bytes as f64 / elapsed.as_secs_f64();
-                    current_speed = Some(format_speed(bps));
-                    last_tick = Instant::now();
-                    window_bytes = 0;
+            async move {
+                if cancel.load(Ordering::Relaxed) {
+                    bail!("Update cancelled");
                 }
+                let rel_unix = entry.rel_path.to_string_lossy().replace('\\', "/");
+                let url = format!("{base_url}/api/file/{version}/{rel_unix}");
+                let dest = client_dir.join(&entry.rel_path);
 
-                on_progress(UpdateProgress {
-                    current_file: rel_unix.clone(),
-                    files_done: idx,
+                let pending = Arc::new(AtomicU64::new(0));
+                let pending_cb = Arc::clone(&pending);
+                let bytes_done_cb = Arc::clone(&bytes_done);
+                let files_done_cb = Arc::clone(&files_done);
+                let speed_state_cb = Arc::clone(&speed_state);
+                let on_progress_cb = Arc::clone(&on_progress);
+                let rel_label = rel_unix.clone();
+
+                let progress_cb = move |p: transfer::TransferProgress| {
+                    if p.delta_bytes > 0 {
+                        bytes_done_cb.fetch_add(p.delta_bytes, Ordering::Relaxed);
+                        pending_cb.fetch_add(p.delta_bytes, Ordering::Relaxed);
+                    }
+                    if let Ok(mut st) = speed_state_cb.try_lock() {
+                        let flushed = pending_cb.swap(0, Ordering::Relaxed);
+                        st.1 += flushed;
+                        let elapsed = st.0.elapsed();
+                        if elapsed >= Duration::from_millis(250) {
+                            let bps = st.1 as f64 / elapsed.as_secs_f64();
+                            st.2 = Some(format_speed(bps));
+                            st.0 = Instant::now();
+                            st.1 = 0;
+                        }
+                        if let Ok(mut cb) = on_progress_cb.try_lock() {
+                            cb(UpdateProgress {
+                                current_file: rel_label.clone(),
+                                files_done: files_done_cb.load(Ordering::Relaxed),
+                                files_total,
+                                bytes_done: bytes_done_cb.load(Ordering::Relaxed),
+                                bytes_total,
+                                speed: st.2.clone(),
+                            });
+                        }
+                    }
+                };
+
+                transfer::download_to_file(
+                    &client,
+                    &url,
+                    &dest,
+                    DownloadOptions {
+                        hash: Some(HashSpec {
+                            algo: HashAlgo::Sha1,
+                            expected_hex: &entry.hash,
+                        }),
+                        expected_size: Some(entry.size),
+                        skip_existing: false,
+                        cancel: Some(&cancel),
+                    },
+                    progress_cb,
+                )
+                .await?;
+
+                let done_count = files_done.fetch_add(1, Ordering::Relaxed) + 1;
+                let leftover = pending.swap(0, Ordering::Relaxed);
+                let speed = {
+                    let mut st = speed_state.lock().await;
+                    st.1 += leftover;
+                    st.2.clone()
+                };
+                let mut cb = on_progress.lock().await;
+                cb(UpdateProgress {
+                    current_file: rel_unix,
+                    files_done: done_count,
                     files_total,
-                    bytes_done,
+                    bytes_done: bytes_done.load(Ordering::Relaxed),
                     bytes_total,
-                    speed: current_speed.clone(),
+                    speed,
                 });
-            },
-        )
-        .await?;
-    }
 
-    Ok((bytes_done, bytes_total))
+                Ok::<(), anyhow::Error>(())
+            }
+        })
+        .buffer_unordered(MAX_CONCURRENT_DOWNLOADS)
+        .try_collect::<()>()
+        .await?;
+
+    Ok((bytes_done.load(Ordering::Relaxed), bytes_total))
 }
 
 pub async fn sync_raid_visuals(client_dir: &Path, enabled: bool) -> Result<()> {

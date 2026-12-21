@@ -4,7 +4,10 @@ use std::sync::{Arc, OnceLock};
 use std::time::Duration;
 
 use anyhow::{Context, Result, bail};
-use librqbit::{AddTorrent, AddTorrentOptions, AddTorrentResponse, Session};
+use librqbit::{
+    AddTorrent, AddTorrentOptions, AddTorrentResponse, ListenerMode, ListenerOptions, Session,
+    SessionOptions,
+};
 use tokio::sync::Mutex;
 
 use crate::config::SERVER;
@@ -21,6 +24,20 @@ fn client_torrent_opts(client_dir: &Path) -> AddTorrentOptions {
         output_folder: Some(client_dir.to_string_lossy().into_owned()),
         ..Default::default()
     }
+}
+
+async fn create_session(client_dir: &Path) -> Result<Arc<Session>> {
+    let opts = SessionOptions {
+        listen: Some(ListenerOptions {
+            mode: ListenerMode::TcpAndUtp,
+            enable_upnp_port_forwarding: true,
+            ..Default::default()
+        }),
+        ..Default::default()
+    };
+    Session::new_with_opts(client_dir.to_path_buf(), opts)
+        .await
+        .context("Failed to initialize librqbit session")
 }
 
 /// Downloads or verifies the OctoWoW client into `client_dir` via BitTorrent (`librqbit`).
@@ -63,9 +80,7 @@ where
         "Starting BitTorrent client sync in {}",
         client_dir.display()
     );
-    let session = Session::new(client_dir.to_path_buf())
-        .await
-        .context("Failed to initialize librqbit session")?;
+    let session = create_session(client_dir).await?;
 
     let handle = match session
         .add_torrent(
@@ -94,13 +109,21 @@ where
         }
 
         let state_label = match stats.state {
-            librqbit::TorrentStatsState::Initializing { .. } => "Checking existing files...",
-            librqbit::TorrentStatsState::Live => "Downloading via BitTorrent...",
-            librqbit::TorrentStatsState::Paused => "Paused",
-            librqbit::TorrentStatsState::Error => "Torrent error",
+            librqbit::TorrentStatsState::Initializing { .. } => {
+                "Checking existing files...".to_string()
+            }
+            librqbit::TorrentStatsState::Live => match stats.live.as_ref() {
+                Some(live) => {
+                    let peers = live.snapshot.peer_stats.live;
+                    format!("Downloading via BitTorrent ({peers} peers)...")
+                }
+                None => "Downloading via BitTorrent...".to_string(),
+            },
+            librqbit::TorrentStatsState::Paused => "Paused".to_string(),
+            librqbit::TorrentStatsState::Error => "Torrent error".to_string(),
         };
         let speed = stats.live.as_ref().map(|l| l.download_speed.to_string());
-        on_progress(stats.progress_bytes, stats.total_bytes, state_label, speed);
+        on_progress(stats.progress_bytes, stats.total_bytes, &state_label, speed);
 
         if stats.finished {
             break (stats.progress_bytes, stats.total_bytes);
@@ -131,9 +154,7 @@ pub async fn start_seeding(client_dir: &Path) -> Result<()> {
         "Starting librqbit seeding session in {}",
         client_dir.display()
     );
-    let session = Session::new(client_dir.to_path_buf())
-        .await
-        .context("Failed to initialize librqbit session")?;
+    let session = create_session(client_dir).await?;
 
     match session
         .add_torrent(

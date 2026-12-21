@@ -66,6 +66,9 @@ zbus = { version = "5", default-features = false, features = ["blocking-api", "a
 [target.'cfg(target_os = "windows")'.dependencies]
 tray-icon = { version = "0.28.0", default-features = false }
 
+[target.'cfg(target_os = "windows")'.build-dependencies]
+winresource = "0.1"
+
 [profile.dev.package.image]
 opt-level = 3
 
