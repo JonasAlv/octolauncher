@@ -105,8 +105,80 @@ pub async fn fetch_forever_manifest() -> Result<ForeverManifest> {
     Ok(manifest)
 }
 
+const FOREVER_MARKER: &str = ".octo-forever";
+const SVPTR_INSTALLER: &str = "svptr-install.exe";
+const FOREVER_PORTAL_LINE: &str = "SET portal \"127.0.0.1\"";
+
 fn piece_dir(forever_dir: &Path, piece_id: &str) -> PathBuf {
     forever_dir.join(".octo_piece").join(piece_id)
+}
+
+fn format_svptr_error(out: &str, fallback: &str) -> String {
+    for line in out.lines() {
+        let trimmed = line.trim();
+        if let Some(detail) = trimmed
+            .strip_prefix("svptr: REFUSED:")
+            .or_else(|| trimmed.strip_prefix("svptr: VERIFY FAILED:"))
+        {
+            return format!("{fallback} ({})", detail.trim());
+        }
+    }
+    fallback.to_string()
+}
+
+fn format_initial_forever_config(lines: &[String]) -> String {
+    let mut out: Vec<String> = lines
+        .iter()
+        .filter(|l| {
+            let mut parts = l.split_whitespace();
+            !(parts
+                .next()
+                .is_some_and(|cmd| cmd.eq_ignore_ascii_case("set"))
+                && parts
+                    .next()
+                    .is_some_and(|key| key.eq_ignore_ascii_case("portal")))
+        })
+        .cloned()
+        .collect();
+    out.push(FOREVER_PORTAL_LINE.to_string());
+    out.push(String::new());
+    out.join("\r\n")
+}
+
+async fn ensure_forever_piece(p_dir: &Path, game_dir: &Path) -> Result<()> {
+    let installer = p_dir.join(SVPTR_INSTALLER);
+    if !installer.is_file() {
+        bail!("The Forever client piece has no installer ({SVPTR_INSTALLER}).");
+    }
+
+    let game_arg = game_dir.to_string_lossy().into_owned();
+    let verify_args = vec!["verify".to_string(), game_arg.clone()];
+    let (v_code, v_out) = platform::run_windows_cli(p_dir, &installer, &verify_args).await?;
+    if v_code == 0 && v_out.contains("VERIFY OK") {
+        return Ok(());
+    }
+
+    tracing::info!(
+        "Installing Forever client piece into {}",
+        game_dir.display()
+    );
+    let install_args = vec!["install".to_string(), game_arg];
+    let (i_code, i_out) = platform::run_windows_cli(p_dir, &installer, &install_args).await?;
+    if i_code != 0 {
+        bail!(
+            "{}",
+            format_svptr_error(&i_out, "The Forever client piece could not be installed.")
+        );
+    }
+
+    let (re_code, re_out) = platform::run_windows_cli(p_dir, &installer, &verify_args).await?;
+    if re_code != 0 || !re_out.contains("VERIFY OK") {
+        bail!(
+            "{}",
+            format_svptr_error(&re_out, "The Forever client piece does not verify.")
+        );
+    }
+    Ok(())
 }
 
 pub async fn sync_forever_client<F>(
@@ -118,6 +190,10 @@ where
     F: FnMut(UpdateProgress) + Send,
 {
     tokio::fs::create_dir_all(forever_dir).await?;
+    let marker_path = forever_dir.join(FOREVER_MARKER);
+    if !marker_path.is_file() {
+        let _ = tokio::fs::write(&marker_path, "OctoWoW Forever beta\r\n").await;
+    }
     let manifest = fetch_forever_manifest().await?;
 
     let feed_base = SERVER
@@ -214,31 +290,37 @@ where
     )
     .await?;
 
+    let game_folder = manifest
+        .game
+        .as_ref()
+        .map(|g| g.folder.as_str())
+        .filter(|s| !s.is_empty())
+        .unwrap_or("_forever_");
+    let game_root = find_forever_exe(forever_dir)
+        .and_then(|p| p.parent().map(PathBuf::from))
+        .unwrap_or_else(|| resolve_path_ci(forever_dir, &[game_folder]));
+
+    if let Some(ref piece) = manifest.piece {
+        let p_dir = piece_dir(forever_dir, &piece.id);
+        on_progress(UpdateProgress {
+            current_file: "Installing Forever client piece...".to_string(),
+            files_done: 1,
+            files_total: 1,
+            bytes_done: done_bytes,
+            bytes_total: total_bytes,
+            speed: None,
+        });
+        ensure_forever_piece(&p_dir, &game_root).await?;
+    }
+
     if !manifest.config.is_empty() {
-        let game_folder = manifest
-            .game
-            .as_ref()
-            .map(|g| g.folder.as_str())
-            .filter(|s| !s.is_empty())
-            .unwrap_or("_forever_");
-        let game_root = find_forever_exe(forever_dir)
-            .and_then(|p| p.parent().map(PathBuf::from))
-            .unwrap_or_else(|| resolve_path_ci(forever_dir, &[game_folder]));
         let wtf_dir = resolve_path_ci(&game_root, &["WTF"]);
         tokio::fs::create_dir_all(&wtf_dir).await?;
         let cfg_path = resolve_path_ci(&game_root, &["WTF", "Config.wtf"]);
-        let existing = tokio::fs::read_to_string(&cfg_path)
-            .await
-            .unwrap_or_default();
-        let mut lines: Vec<String> = existing.lines().map(ToString::to_string).collect();
-        for entry in &manifest.config {
-            if let Some(key) = entry.split_whitespace().nth(1) {
-                lines.retain(|l| l.split_whitespace().nth(1) != Some(key));
-            }
-            lines.push(entry.clone());
+        if !cfg_path.is_file() {
+            let body = format_initial_forever_config(&manifest.config);
+            tokio::fs::write(&cfg_path, body).await?;
         }
-        let body = format!("{}\n", lines.join("\n"));
-        tokio::fs::write(&cfg_path, body).await?;
     }
 
     Ok((manifest.torrent.bytes, total_bytes))
@@ -314,5 +396,21 @@ mod tests {
         );
         assert_eq!(m.piece.as_ref().map(|p| p.files.len()), Some(1));
         Ok(())
+    }
+
+    #[test]
+    fn initial_forever_config_replaces_portal_with_crlf() {
+        let body = format_initial_forever_config(&[
+            "SET GxApi \"D3D11\"".to_string(),
+            "SET portal \"us.actual.battle.net\"".to_string(),
+        ]);
+        assert_eq!(body, "SET GxApi \"D3D11\"\r\nSET portal \"127.0.0.1\"\r\n");
+    }
+
+    #[test]
+    fn format_svptr_error_extracts_reason() {
+        let out = "loading...\nsvptr: REFUSED: wrong build\n";
+        assert_eq!(format_svptr_error(out, "Failed"), "Failed (wrong build)");
+        assert_eq!(format_svptr_error("no match", "Failed"), "Failed");
     }
 }

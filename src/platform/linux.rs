@@ -526,3 +526,46 @@ where
     install_desktop_entry(&rgba, size)?;
     Ok(true)
 }
+
+pub async fn run_windows_cli(
+    work_dir: &Path,
+    exe_path: &Path,
+    args: &[String],
+) -> Result<(i32, String)> {
+    let (program, full_args): (PathBuf, Vec<String>) = if has_wine_cachyos() {
+        let mut a = vec![exe_path.to_string_lossy().into_owned()];
+        a.extend(args.iter().cloned());
+        (PathBuf::from(WINE_CACHYOS_BIN), a)
+    } else if has_system_wine() {
+        let mut a = vec![exe_path.to_string_lossy().into_owned()];
+        a.extend(args.iter().cloned());
+        (PathBuf::from("wine"), a)
+    } else if has_umu_run() {
+        let mut a = vec![exe_path.to_string_lossy().into_owned()];
+        a.extend(args.iter().cloned());
+        (PathBuf::from("umu-run"), a)
+    } else {
+        bail!(
+            "No Wine / umu-run runner found to execute {}",
+            exe_path.display()
+        );
+    };
+
+    let output = Command::new(&program)
+        .args(&full_args)
+        .current_dir(work_dir)
+        .stdin(Stdio::null())
+        .output()
+        .await
+        .with_context(|| {
+            format!(
+                "Failed running {} via {}",
+                exe_path.display(),
+                program.display()
+            )
+        })?;
+
+    let code = output.status.code().unwrap_or(-1);
+    let stdout = String::from_utf8_lossy(&output.stdout).into_owned();
+    Ok((code, stdout))
+}

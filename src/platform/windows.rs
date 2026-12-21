@@ -210,3 +210,21 @@ where
     install_desktop_entry(&rgba, size)?;
     Ok(true)
 }
+
+pub async fn run_windows_cli(
+    work_dir: &Path,
+    exe_path: &Path,
+    args: &[String],
+) -> Result<(i32, String)> {
+    let output = tokio::process::Command::new(exe_path)
+        .args(args)
+        .current_dir(work_dir)
+        .stdin(std::process::Stdio::null())
+        .output()
+        .await
+        .with_context(|| format!("Failed running {}", exe_path.display()))?;
+
+    let code = output.status.code().unwrap_or(-1);
+    let stdout = String::from_utf8_lossy(&output.stdout).into_owned();
+    Ok((code, stdout))
+}
