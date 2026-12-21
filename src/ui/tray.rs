@@ -1,5 +1,8 @@
+use std::sync::mpsc::{Receiver, channel};
+use std::sync::{Arc, Mutex};
+
 use tray_icon::menu::{Menu, MenuEvent, MenuId, MenuItem};
-use tray_icon::{Icon, TrayIcon, TrayIconBuilder, TrayIconEvent};
+use tray_icon::{Icon, MouseButton, MouseButtonState, TrayIcon, TrayIconBuilder, TrayIconEvent};
 
 use crate::ui::logo::app_icon_rgba;
 
@@ -12,17 +15,16 @@ pub enum TrayAction {
 pub struct AppTray {
     _tray: TrayIcon,
     toggle_item: MenuItem,
-    toggle_id: MenuId,
-    quit_id: MenuId,
+    rx: Receiver<TrayAction>,
 }
 
 impl AppTray {
-    pub fn new() -> Option<Self> {
+    pub fn new(ctx: egui::Context) -> Option<Self> {
         let menu = Menu::new();
         let toggle_item = MenuItem::new("Hide", true, None);
         let quit_item = MenuItem::new("Quit", true, None);
-        let toggle_id = toggle_item.id().clone();
-        let quit_id = quit_item.id().clone();
+        let toggle_id: MenuId = toggle_item.id().clone();
+        let quit_id: MenuId = quit_item.id().clone();
 
         if menu.append(&toggle_item).is_err() || menu.append(&quit_item).is_err() {
             return None;
@@ -38,11 +40,49 @@ impl AppTray {
             .build()
             .ok()?;
 
+        let (tx, rx) = channel();
+        let tx = Arc::new(Mutex::new(tx));
+
+        let menu_tx = Arc::clone(&tx);
+        let menu_ctx = ctx.clone();
+        MenuEvent::set_event_handler(Some(Arc::new(move |ev: MenuEvent| {
+            let action = if ev.id == quit_id {
+                Some(TrayAction::Quit)
+            } else if ev.id == toggle_id {
+                Some(TrayAction::ToggleVisibility)
+            } else {
+                None
+            };
+            if let Some(action) = action
+                && let Ok(sender) = menu_tx.lock()
+            {
+                let _ = sender.send(action);
+                menu_ctx.request_repaint();
+            }
+        })));
+
+        TrayIconEvent::set_event_handler(Some(move |ev: TrayIconEvent| {
+            let is_primary_click = matches!(
+                ev,
+                TrayIconEvent::Click {
+                    button: MouseButton::Left,
+                    button_state: MouseButtonState::Up,
+                    ..
+                } | TrayIconEvent::DoubleClick {
+                    button: MouseButton::Left,
+                    ..
+                }
+            );
+            if is_primary_click && let Ok(sender) = tx.lock() {
+                let _ = sender.send(TrayAction::ToggleVisibility);
+                ctx.request_repaint();
+            }
+        }));
+
         Some(Self {
             _tray: tray,
             toggle_item,
-            toggle_id,
-            quit_id,
+            rx,
         })
     }
 
@@ -52,24 +92,13 @@ impl AppTray {
     }
 
     pub fn poll_action(&self) -> Option<TrayAction> {
-        let mut action = None;
-        while let Ok(ev) = MenuEvent::receiver().try_recv() {
-            if ev.id == self.quit_id {
+        let mut last = None;
+        while let Ok(action) = self.rx.try_recv() {
+            if action == TrayAction::Quit {
                 return Some(TrayAction::Quit);
             }
-            if ev.id == self.toggle_id {
-                action = Some(TrayAction::ToggleVisibility);
-            }
+            last = Some(action);
         }
-        while let Ok(ev) = TrayIconEvent::receiver().try_recv() {
-            if matches!(
-                ev,
-                TrayIconEvent::Click { .. } | TrayIconEvent::DoubleClick { .. }
-            ) && action.is_none()
-            {
-                action = Some(TrayAction::ToggleVisibility);
-            }
-        }
-        action
+        last
     }
 }

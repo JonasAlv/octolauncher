@@ -133,7 +133,6 @@ pub struct OctoApp {
     pub(super) msg_rx: Receiver<Message>,
     pub(super) egui_ctx: Option<egui::Context>,
     pub(super) quit_requested: bool,
-    last_tray_poll: Instant,
     last_game_poll: Instant,
 
     pub(super) prefs: Preferences,
@@ -259,7 +258,7 @@ impl OctoApp {
         let palette = Palette::resolve(artwork_accent.or(default_bg_accent));
         palette.apply_visuals(ctx);
 
-        let tray = AppTray::new();
+        let tray = AppTray::new(ctx.clone());
         let proton_versions = platform::list_proton_versions();
         let status_line = match prefs.client_dir.as_deref() {
             Some(dir) => format!("Client: {dir}"),
@@ -282,7 +281,6 @@ impl OctoApp {
             msg_rx,
             egui_ctx: Some(ctx.clone()),
             quit_requested: false,
-            last_tray_poll: now,
             last_game_poll: now,
             fov_input: prefs.config.field_of_view.to_string(),
             far_clip_input: prefs.config.far_clip.to_string(),
@@ -500,19 +498,14 @@ impl eframe::App for OctoApp {
         }
 
         let now = Instant::now();
-        let mut next_wake = Duration::from_secs(2);
         if self.tray.is_some() {
-            if now.duration_since(self.last_tray_poll) >= Duration::from_millis(250) {
-                self.last_tray_poll = now;
-                self.dispatch(Message::PollTray);
-            }
-            next_wake = next_wake.min(Duration::from_millis(250));
+            self.dispatch(Message::PollTray);
         }
         if now.duration_since(self.last_game_poll) >= Duration::from_secs(2) {
             self.last_game_poll = now;
             self.dispatch(Message::PollGameStatus);
         }
-        ctx.request_repaint_after(next_wake);
+        ctx.request_repaint_after(Duration::from_secs(2));
     }
 
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
