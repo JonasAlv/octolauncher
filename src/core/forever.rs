@@ -181,6 +181,12 @@ async fn ensure_forever_piece(p_dir: &Path, game_dir: &Path) -> Result<()> {
     Ok(())
 }
 
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ImportOutcome {
+    Ready,
+    NeedsDiffSync(String),
+}
+
 fn link_or_copy(src: &Path, dst: &Path) -> Result<u64> {
     if let Some(parent) = dst.parent() {
         std::fs::create_dir_all(parent)?;
@@ -193,6 +199,18 @@ fn link_or_copy(src: &Path, dst: &Path) -> Result<u64> {
     }
     if dst.exists() {
         let _ = std::fs::remove_file(dst);
+    }
+    #[cfg(target_os = "linux")]
+    if std::process::Command::new("cp")
+        .arg("--reflink=always")
+        .arg(src)
+        .arg(dst)
+        .stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::null())
+        .status()
+        .is_ok_and(|s| s.success())
+    {
+        return Ok(src_len);
     }
     if std::fs::hard_link(src, dst).is_ok() {
         return Ok(src_len);
@@ -270,9 +288,9 @@ async fn download_piece_files(
 }
 
 /// Imports an existing Battle.net `World of Warcraft` (`_forever_`) install into `dest_dir`.
-/// Hardlinks `Data/` (0 extra bytes, instant on same drive; falls back to copy across drives),
-/// copies `_forever_/` (skipping Cache/Logs), then installs/verifies the Forever piece.
-pub async fn import_bnet_forever(bnet_path: &Path, dest_dir: &Path) -> Result<()> {
+/// Prefers CoW reflinks on Linux (`cp --reflink=always`, isolating Blizzard's copy) then
+/// hardlinks / regular copy. Returns `NeedsDiffSync` if `svptr-install.exe` reports a build mismatch.
+pub async fn import_bnet_forever(bnet_path: &Path, dest_dir: &Path) -> Result<ImportOutcome> {
     let (bnet_root, bnet_game) = {
         let direct_exe = resolve_path_ci(bnet_path, &["Wow.exe"]);
         if direct_exe.is_file() {
@@ -329,10 +347,18 @@ pub async fn import_bnet_forever(bnet_path: &Path, dest_dir: &Path) -> Result<()
         .connect_timeout(Duration::from_secs(15))
         .build()?;
 
+    let mut outcome = ImportOutcome::Ready;
     if let Some(ref piece) = manifest.piece {
         download_piece_files(&client, feed_base, dest_dir, piece, None).await?;
         let p_dir = piece_dir(dest_dir, &piece.id);
-        ensure_forever_piece(&p_dir, &dst_game).await?;
+        if let Err(err) = ensure_forever_piece(&p_dir, &dst_game).await {
+            let msg = err.to_string();
+            if msg.contains("not the supported client build") {
+                outcome = ImportOutcome::NeedsDiffSync(msg);
+            } else {
+                return Err(err);
+            }
+        }
     }
 
     if !manifest.config.is_empty() {
@@ -345,7 +371,7 @@ pub async fn import_bnet_forever(bnet_path: &Path, dest_dir: &Path) -> Result<()
         }
     }
 
-    Ok(())
+    Ok(outcome)
 }
 
 pub async fn sync_forever_client<F>(

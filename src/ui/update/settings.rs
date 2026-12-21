@@ -151,19 +151,28 @@ impl OctoApp {
                         };
                         crate::core::forever::import_bnet_forever(&bnet, &dest)
                             .await
-                            .map(|()| dest)
+                            .map(|outcome| (dest, outcome))
                             .map_err(|e| e.to_string())
                     },
                     Message::BnetForeverImported,
                 ))
             }
-            Message::BnetForeverImported(Ok(dest)) => {
+            Message::BnetForeverImported(Ok((dest, outcome))) => {
                 self.busy = false;
                 let s = dest.to_string_lossy().to_string();
                 self.prefs.forever_dir = Some(s.clone());
                 self.persist();
-                self.status_line = format!("Imported Forever client into {s}.");
-                Some(Task::none())
+                match outcome {
+                    crate::core::forever::ImportOutcome::Ready => {
+                        self.status_line = format!("Imported Forever client into {s}.");
+                        Some(Task::none())
+                    }
+                    crate::core::forever::ImportOutcome::NeedsDiffSync(reason) => {
+                        self.status_line =
+                            format!("Build mismatch ({reason}) — downloading diff...");
+                        Some(Task::done(Message::StartVerify))
+                    }
+                }
             }
             Message::BnetForeverImported(Err(err)) => {
                 self.busy = false;

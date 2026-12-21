@@ -64,7 +64,7 @@ pub enum Message {
     PickClientDir,
     PickClientDirForInstall,
     PickBnetForever,
-    BnetForeverImported(Result<PathBuf, String>),
+    BnetForeverImported(Result<(PathBuf, crate::core::forever::ImportOutcome), String>),
     ClientDirSelected(Option<PathBuf>),
     OpenClientFolder,
     OpenLogFile,
