@@ -12,7 +12,6 @@ impl OctoApp {
         }
         if let Some(ctx) = &self.egui_ctx {
             ctx.send_viewport_cmd(ViewportCommand::Visible(true));
-            ctx.send_viewport_cmd(ViewportCommand::Minimized(false));
             ctx.send_viewport_cmd(ViewportCommand::Focus);
             ctx.request_repaint();
         }
