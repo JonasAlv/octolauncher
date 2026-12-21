@@ -302,6 +302,10 @@ pub async fn import_bnet_forever(bnet_path: &Path, dest_dir: &Path) -> Result<Im
         }
     };
 
+    if bnet_root == dest_dir || bnet_game == dest_dir {
+        bail!("Source Battle.net folder and destination Forever folder must be different.");
+    }
+
     let src_data = resolve_path_ci(&bnet_root, &["Data"]);
     if !src_data.is_dir() {
         bail!(
@@ -450,9 +454,9 @@ where
         &torrent_url,
         false,
         cancel,
-        |done, total, _state, speed| {
+        |done, total, state, speed| {
             on_progress(UpdateProgress {
-                current_file: format!("Forever {}", manifest.version),
+                current_file: format!("Forever {} — {state}", manifest.version),
                 files_done: usize::from(done >= total && total > 0),
                 files_total: 1,
                 bytes_done: done,
