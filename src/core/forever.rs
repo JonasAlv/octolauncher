@@ -34,8 +34,16 @@ pub struct ForeverPiece {
 }
 
 #[derive(Debug, Clone, Deserialize)]
+pub struct ForeverGameInfo {
+    #[serde(default)]
+    pub folder: String,
+}
+
+#[derive(Debug, Clone, Deserialize)]
 pub struct ForeverManifest {
     pub version: String,
+    #[serde(default)]
+    pub game: Option<ForeverGameInfo>,
     pub torrent: ForeverTorrentInfo,
     #[serde(default)]
     pub config: Vec<String>,
@@ -43,11 +51,25 @@ pub struct ForeverManifest {
     pub piece: Option<ForeverPiece>,
 }
 
+fn resolve_piece_file_url(feed_base: &str, piece_base: &str, rel_path: &str) -> String {
+    let base = if piece_base.starts_with("http://") || piece_base.starts_with("https://") {
+        piece_base.trim_end_matches('/').to_string()
+    } else {
+        format!(
+            "{}/{}",
+            feed_base.trim_end_matches('/'),
+            piece_base.trim_matches('/')
+        )
+    };
+    format!("{base}/{}", rel_path.trim_start_matches('/'))
+}
+
 pub fn find_forever_exe(forever_dir: &Path) -> Option<PathBuf> {
     for rel in [
+        &["_forever_", "Wow.exe"][..],
+        &["Wow.exe"][..],
         &["WowClassic.exe"][..],
         &["_classic_era_", "WowClassic.exe"][..],
-        &["WoW.exe"][..],
     ] {
         let candidate = resolve_path_ci(forever_dir, rel);
         if candidate.is_file() {
@@ -117,7 +139,7 @@ where
         let piece_total = piece.files.len();
         for (idx, pf) in piece.files.iter().enumerate() {
             total_bytes = total_bytes.saturating_add(pf.size);
-            let url = format!("{}/{}", piece.base.trim_end_matches('/'), pf.path);
+            let url = resolve_piece_file_url(feed_base, &piece.base, &pf.path);
             let dest = p_dir.join(&pf.path);
             on_progress(UpdateProgress {
                 current_file: pf.path.clone(),
@@ -193,9 +215,18 @@ where
     .await?;
 
     if !manifest.config.is_empty() {
-        let wtf_dir = resolve_path_ci(forever_dir, &["WTF"]);
+        let game_folder = manifest
+            .game
+            .as_ref()
+            .map(|g| g.folder.as_str())
+            .filter(|s| !s.is_empty())
+            .unwrap_or("_forever_");
+        let game_root = find_forever_exe(forever_dir)
+            .and_then(|p| p.parent().map(PathBuf::from))
+            .unwrap_or_else(|| resolve_path_ci(forever_dir, &[game_folder]));
+        let wtf_dir = resolve_path_ci(&game_root, &["WTF"]);
         tokio::fs::create_dir_all(&wtf_dir).await?;
-        let cfg_path = resolve_path_ci(forever_dir, &["WTF", "Config.wtf"]);
+        let cfg_path = resolve_path_ci(&game_root, &["WTF", "Config.wtf"]);
         let existing = tokio::fs::read_to_string(&cfg_path)
             .await
             .unwrap_or_default();
@@ -221,15 +252,15 @@ pub async fn launch_forever_client(prefs: &Preferences) -> Result<()> {
     let Some(exe_path) = find_forever_exe(forever_dir) else {
         bail!("Forever executable not found in {}", forever_dir.display());
     };
-    let rel_exe = exe_path
-        .strip_prefix(forever_dir)
-        .unwrap_or(&exe_path)
-        .to_string_lossy()
-        .into_owned();
+    let game_dir = exe_path.parent().unwrap_or(forever_dir);
+    let exe_name = exe_path
+        .file_name()
+        .map(|n| n.to_string_lossy().into_owned())
+        .unwrap_or_else(|| "Wow.exe".to_string());
 
     platform::launch_game(
-        forever_dir,
-        &rel_exe,
+        game_dir,
+        &exe_name,
         prefs.use_proton,
         prefs.proton_path.as_deref().map(Path::new),
         prefs.proton_wayland,
@@ -237,4 +268,51 @@ pub async fn launch_forever_client(prefs: &Preferences) -> Result<()> {
         &prefs.launch_args,
     )
     .await
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn resolve_piece_url_handles_relative_and_absolute_bases() {
+        assert_eq!(
+            resolve_piece_file_url(
+                "http://forever-dl.octowow.st:18081/forever",
+                "piece/PROD70938-abc/",
+                "bundle/GWNativeBridge.dll"
+            ),
+            "http://forever-dl.octowow.st:18081/forever/piece/PROD70938-abc/bundle/GWNativeBridge.dll"
+        );
+        assert_eq!(
+            resolve_piece_file_url(
+                "http://forever-dl.octowow.st:18081/forever",
+                "https://cdn.example.com/piece/",
+                "svptr-install.exe"
+            ),
+            "https://cdn.example.com/piece/svptr-install.exe"
+        );
+    }
+
+    #[test]
+    fn manifest_parses_live_forever_shape() -> Result<()> {
+        let raw = r#"{
+            "version": "2026.12.20-b70938-prod8",
+            "game": { "folder": "_forever_", "exe": "Wow.exe" },
+            "torrent": { "file": "forever.torrent", "sha1": "abc", "bytes": 100 },
+            "config": ["SET GxApi \"D3D11\""],
+            "piece": {
+                "id": "PROD70938",
+                "base": "piece/PROD70938/",
+                "files": [{ "path": "svptr-install.exe", "size": 10, "sha256": "def" }]
+            }
+        }"#;
+        let m: ForeverManifest = serde_json::from_str(raw)?;
+        assert_eq!(
+            m.game.as_ref().map(|g| g.folder.as_str()),
+            Some("_forever_")
+        );
+        assert_eq!(m.piece.as_ref().map(|p| p.files.len()), Some(1));
+        Ok(())
+    }
 }
