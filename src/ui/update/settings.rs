@@ -121,6 +121,59 @@ impl OctoApp {
                     Message::ClientDirSelected,
                 ))
             }
+            Message::PickBnetForever => {
+                let existing_dest = self.prefs.forever_dir.clone().map(std::path::PathBuf::from);
+                self.busy = true;
+                self.status_line = "Select your Battle.net World of Warcraft folder...".to_string();
+                Some(Task::perform(
+                    async move {
+                        let Some(bnet) = rfd::AsyncFileDialog::new()
+                            .set_title("Select Battle.net World of Warcraft (or _forever_) folder")
+                            .pick_folder()
+                            .await
+                            .map(|h| h.path().to_path_buf())
+                        else {
+                            return Err("cancelled".to_string());
+                        };
+                        let dest = match existing_dest {
+                            Some(d) => d,
+                            None => {
+                                let Some(d) = rfd::AsyncFileDialog::new()
+                                    .set_title("Choose destination folder for OctoWoW Forever")
+                                    .pick_folder()
+                                    .await
+                                    .map(|h| h.path().to_path_buf())
+                                else {
+                                    return Err("cancelled".to_string());
+                                };
+                                d
+                            }
+                        };
+                        crate::core::forever::import_bnet_forever(&bnet, &dest)
+                            .await
+                            .map(|()| dest)
+                            .map_err(|e| e.to_string())
+                    },
+                    Message::BnetForeverImported,
+                ))
+            }
+            Message::BnetForeverImported(Ok(dest)) => {
+                self.busy = false;
+                let s = dest.to_string_lossy().to_string();
+                self.prefs.forever_dir = Some(s.clone());
+                self.persist();
+                self.status_line = format!("Imported Forever client into {s}.");
+                Some(Task::none())
+            }
+            Message::BnetForeverImported(Err(err)) => {
+                self.busy = false;
+                if err != "cancelled" {
+                    self.status_line = format!("Battle.net import failed: {err}");
+                } else {
+                    self.status_line = "Import cancelled.".to_string();
+                }
+                Some(Task::none())
+            }
             Message::ClientDirSelected(Some(path)) => {
                 let s = path.to_string_lossy().to_string();
                 let is_forever =

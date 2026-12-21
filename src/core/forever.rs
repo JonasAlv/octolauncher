@@ -181,6 +181,173 @@ async fn ensure_forever_piece(p_dir: &Path, game_dir: &Path) -> Result<()> {
     Ok(())
 }
 
+fn link_or_copy(src: &Path, dst: &Path) -> Result<u64> {
+    if let Some(parent) = dst.parent() {
+        std::fs::create_dir_all(parent)?;
+    }
+    let src_len = std::fs::metadata(src)?.len();
+    if let Ok(dst_meta) = std::fs::metadata(dst)
+        && dst_meta.len() == src_len
+    {
+        return Ok(0);
+    }
+    if dst.exists() {
+        let _ = std::fs::remove_file(dst);
+    }
+    if std::fs::hard_link(src, dst).is_ok() {
+        return Ok(src_len);
+    }
+    std::fs::copy(src, dst)
+        .with_context(|| format!("Failed copying {} -> {}", src.display(), dst.display()))
+}
+
+fn clone_dir_recursive(
+    src: &Path,
+    dst: &Path,
+    use_hardlink: bool,
+    skip_names: &[&str],
+) -> Result<u64> {
+    std::fs::create_dir_all(dst)?;
+    let mut bytes = 0u64;
+    for entry in std::fs::read_dir(src)? {
+        let entry = entry?;
+        let name = entry.file_name();
+        let name_str = name.to_string_lossy();
+        if skip_names.iter().any(|s| name_str.eq_ignore_ascii_case(s)) {
+            continue;
+        }
+        let from = entry.path();
+        let to = dst.join(&name);
+        let ft = entry.file_type()?;
+        if ft.is_dir() {
+            bytes += clone_dir_recursive(&from, &to, use_hardlink, skip_names)?;
+        } else if ft.is_file() {
+            if use_hardlink {
+                bytes += link_or_copy(&from, &to)?;
+            } else {
+                if let Some(parent) = to.parent() {
+                    std::fs::create_dir_all(parent)?;
+                }
+                bytes += std::fs::copy(&from, &to).with_context(|| {
+                    format!("Failed copying {} -> {}", from.display(), to.display())
+                })?;
+            }
+        }
+    }
+    Ok(bytes)
+}
+
+async fn download_piece_files(
+    client: &reqwest::Client,
+    feed_base: &str,
+    forever_dir: &Path,
+    piece: &ForeverPiece,
+    cancel: Option<&AtomicBool>,
+) -> Result<u64> {
+    let p_dir = piece_dir(forever_dir, &piece.id);
+    let mut downloaded = 0u64;
+    for pf in &piece.files {
+        let url = resolve_piece_file_url(feed_base, &piece.base, &pf.path);
+        let dest = p_dir.join(&pf.path);
+        downloaded += transfer::download_to_file(
+            client,
+            &url,
+            &dest,
+            DownloadOptions {
+                hash: Some(HashSpec {
+                    algo: HashAlgo::Sha256,
+                    expected_hex: &pf.sha256,
+                }),
+                expected_size: Some(pf.size),
+                skip_existing: true,
+                cancel,
+            },
+            |_| {},
+        )
+        .await?;
+    }
+    Ok(downloaded)
+}
+
+/// Imports an existing Battle.net `World of Warcraft` (`_forever_`) install into `dest_dir`.
+/// Hardlinks `Data/` (0 extra bytes, instant on same drive; falls back to copy across drives),
+/// copies `_forever_/` (skipping Cache/Logs), then installs/verifies the Forever piece.
+pub async fn import_bnet_forever(bnet_path: &Path, dest_dir: &Path) -> Result<()> {
+    let (bnet_root, bnet_game) = {
+        let direct_exe = resolve_path_ci(bnet_path, &["Wow.exe"]);
+        if direct_exe.is_file() {
+            let root = bnet_path.parent().unwrap_or(bnet_path).to_path_buf();
+            (root, bnet_path.to_path_buf())
+        } else {
+            let game = resolve_path_ci(bnet_path, &["_forever_"]);
+            (bnet_path.to_path_buf(), game)
+        }
+    };
+
+    let src_data = resolve_path_ci(&bnet_root, &["Data"]);
+    if !src_data.is_dir() {
+        bail!(
+            "Battle.net Data/ folder not found in {}",
+            bnet_root.display()
+        );
+    }
+    if !resolve_path_ci(&bnet_game, &["Wow.exe"]).is_file() {
+        bail!(
+            "Forever Wow.exe not found in {} (select World of Warcraft or _forever_)",
+            bnet_game.display()
+        );
+    }
+
+    let dst_data = dest_dir.join("Data");
+    let dst_game = dest_dir.join("_forever_");
+    let src_data_c = src_data.clone();
+    let dst_data_c = dst_data.clone();
+    let src_game_c = bnet_game.clone();
+    let dst_game_c = dst_game.clone();
+
+    tokio::task::spawn_blocking(move || -> Result<()> {
+        clone_dir_recursive(&src_data_c, &dst_data_c, true, &[])?;
+        clone_dir_recursive(&src_game_c, &dst_game_c, false, &["Cache", "Logs"])?;
+        Ok(())
+    })
+    .await
+    .context("Battle.net import task failed")??;
+
+    let marker_path = dest_dir.join(FOREVER_MARKER);
+    if !marker_path.is_file() {
+        let _ = tokio::fs::write(&marker_path, "OctoWoW Forever beta\r\n").await;
+    }
+
+    let manifest = fetch_forever_manifest().await?;
+    let feed_base = SERVER
+        .endpoints
+        .forever_feed_url
+        .rsplit_once('/')
+        .map(|(b, _)| b)
+        .unwrap_or("http://forever-dl.octowow.st:18081/forever");
+    let client = crate::core::transfer::http_client_builder()
+        .connect_timeout(Duration::from_secs(15))
+        .build()?;
+
+    if let Some(ref piece) = manifest.piece {
+        download_piece_files(&client, feed_base, dest_dir, piece, None).await?;
+        let p_dir = piece_dir(dest_dir, &piece.id);
+        ensure_forever_piece(&p_dir, &dst_game).await?;
+    }
+
+    if !manifest.config.is_empty() {
+        let wtf_dir = resolve_path_ci(&dst_game, &["WTF"]);
+        tokio::fs::create_dir_all(&wtf_dir).await?;
+        let cfg_path = resolve_path_ci(&dst_game, &["WTF", "Config.wtf"]);
+        if !cfg_path.is_file() {
+            let body = format_initial_forever_config(&manifest.config);
+            tokio::fs::write(&cfg_path, body).await?;
+        }
+    }
+
+    Ok(())
+}
+
 pub async fn sync_forever_client<F>(
     forever_dir: &Path,
     cancel: Arc<AtomicBool>,
@@ -211,37 +378,17 @@ where
     let mut done_bytes = 0u64;
 
     if let Some(ref piece) = manifest.piece {
-        let p_dir = piece_dir(forever_dir, &piece.id);
-        let piece_total = piece.files.len();
-        for (idx, pf) in piece.files.iter().enumerate() {
-            total_bytes = total_bytes.saturating_add(pf.size);
-            let url = resolve_piece_file_url(feed_base, &piece.base, &pf.path);
-            let dest = p_dir.join(&pf.path);
-            on_progress(UpdateProgress {
-                current_file: pf.path.clone(),
-                files_done: idx,
-                files_total: piece_total.max(1),
-                bytes_done: done_bytes,
-                bytes_total: total_bytes,
-                speed: None,
-            });
-            done_bytes += transfer::download_to_file(
-                &client,
-                &url,
-                &dest,
-                DownloadOptions {
-                    hash: Some(HashSpec {
-                        algo: HashAlgo::Sha256,
-                        expected_hex: &pf.sha256,
-                    }),
-                    expected_size: Some(pf.size),
-                    skip_existing: true,
-                    cancel: Some(&cancel),
-                },
-                |_| {},
-            )
-            .await?;
-        }
+        on_progress(UpdateProgress {
+            current_file: "Downloading Forever client piece...".to_string(),
+            files_done: 0,
+            files_total: piece.files.len().max(1),
+            bytes_done: done_bytes,
+            bytes_total: total_bytes,
+            speed: None,
+        });
+        total_bytes = total_bytes.saturating_add(piece.files.iter().map(|f| f.size).sum::<u64>());
+        done_bytes +=
+            download_piece_files(&client, feed_base, forever_dir, piece, Some(&cancel)).await?;
     }
 
     let torrent_url = format!("{feed_base}/{}", manifest.torrent.file);

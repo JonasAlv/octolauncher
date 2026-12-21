@@ -57,17 +57,48 @@ pub fn ui(app: &mut OctoApp, ctx: &egui::Context, p: Palette) {
                 .id_salt("settings_scroll")
                 .auto_shrink([false, false])
                 .show(ui, |ui| {
-                    let client_dir = app.prefs.client_dir.as_deref().unwrap_or("Not selected");
-                    row_label(ui, "Client Directory", client_dir, p, |ui| {
-                        if outlined_button(ui, "Open", p, app.prefs.client_dir.is_some()).clicked()
-                        {
-                            app.emit(Message::OpenClientFolder);
-                        }
-                        if outlined_button(ui, "Browse...", p, true).clicked() {
-                            app.emit(Message::PickClientDir);
-                        }
-                    });
+                    let is_forever =
+                        app.prefs.client_branch == crate::config::ClientBranch::Forever116;
+                    let active_dir = if is_forever {
+                        app.prefs.forever_dir.as_deref()
+                    } else {
+                        app.prefs.client_dir.as_deref()
+                    };
+                    let dir_label = if is_forever {
+                        "Forever Directory"
+                    } else {
+                        "Client Directory"
+                    };
+                    row_label(
+                        ui,
+                        dir_label,
+                        active_dir.unwrap_or("Not selected"),
+                        p,
+                        |ui| {
+                            if outlined_button(ui, "Open", p, active_dir.is_some()).clicked() {
+                                app.emit(Message::OpenClientFolder);
+                            }
+                            if outlined_button(ui, "Browse...", p, true).clicked() {
+                                app.emit(Message::PickClientDir);
+                            }
+                        },
+                    );
                     subtle_rule(ui, p);
+
+                    if is_forever {
+                        row_label(
+                            ui,
+                            "Import Battle.net Install",
+                            "Hardlinks Data/ (0 extra bytes) and installs the Forever piece.",
+                            p,
+                            |ui| {
+                                if outlined_button(ui, "Import...", p, !app.busy).clicked() {
+                                    app.emit(Message::PickBnetForever);
+                                }
+                            },
+                        );
+                        subtle_rule(ui, p);
+                    }
 
                     row_label(
                         ui,

@@ -63,6 +63,8 @@ pub enum Message {
     PollTray,
     PickClientDir,
     PickClientDirForInstall,
+    PickBnetForever,
+    BnetForeverImported(Result<PathBuf, String>),
     ClientDirSelected(Option<PathBuf>),
     OpenClientFolder,
     OpenLogFile,
