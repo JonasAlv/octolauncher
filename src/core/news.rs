@@ -45,12 +45,7 @@ pub async fn save_cached_news(announcements: &[NewsItem], patch_notes: &[NewsIte
         announcements: announcements.to_vec(),
         patch_notes: patch_notes.to_vec(),
     };
-    if let Ok(raw) = toml::to_string_pretty(&cache) {
-        let tmp = path.with_extension("tmp");
-        if tokio::fs::write(&tmp, raw).await.is_ok() {
-            let _ = tokio::fs::rename(&tmp, &path).await;
-        }
-    }
+    let _ = crate::config::save_toml_atomic(&path, &cache);
 }
 
 pub async fn fetch_news(forum: u8) -> Result<Vec<NewsItem>> {

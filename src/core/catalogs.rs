@@ -199,11 +199,12 @@ pub async fn sync_remote_catalogs(force: bool) -> bool {
         }
     }
 
-    if let Ok(meta_toml) = toml::to_string_pretty(&RemoteCatalogMeta {
-        fetched_at_unix: now,
-    }) {
-        let _ = std::fs::write(&meta_path, meta_toml);
-    }
+    let _ = crate::config::save_toml_atomic(
+        &meta_path,
+        &RemoteCatalogMeta {
+            fetched_at_unix: now,
+        },
+    );
     let _ = ensure_catalog_files();
     updated
 }

@@ -63,11 +63,7 @@ pub fn load_auth_state() -> AuthState {
 
 pub fn save_auth_state(state: &AuthState) -> Result<()> {
     let path = auth_file_path()?;
-    if let Some(parent) = path.parent() {
-        std::fs::create_dir_all(parent)?;
-    }
-    let body = toml::to_string_pretty(state)?;
-    std::fs::write(&path, body)?;
+    crate::config::save_toml_atomic(&path, state)?;
 
     #[cfg(unix)]
     {

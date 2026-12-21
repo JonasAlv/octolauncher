@@ -45,18 +45,10 @@ async fn save_artworks_index(items: &[ArtworkItem]) {
     let Ok(path) = index_file_path() else {
         return;
     };
-    if let Some(parent) = path.parent() {
-        let _ = tokio::fs::create_dir_all(parent).await;
-    }
     let idx = ArtworkIndex {
         items: items.to_vec(),
     };
-    if let Ok(raw) = toml::to_string_pretty(&idx) {
-        let tmp = path.with_extension("tmp");
-        if tokio::fs::write(&tmp, raw).await.is_ok() {
-            let _ = tokio::fs::rename(&tmp, &path).await;
-        }
-    }
+    let _ = crate::config::save_toml_atomic(&path, &idx);
 }
 
 fn abs_url(raw: &str) -> String {
@@ -438,15 +430,7 @@ fn save_accent_cache(cache: &AccentCache) {
     let Ok(path) = accents_file_path() else {
         return;
     };
-    if let Some(parent) = path.parent() {
-        let _ = std::fs::create_dir_all(parent);
-    }
-    if let Ok(raw) = toml::to_string_pretty(cache) {
-        let tmp = path.with_extension("tmp");
-        if std::fs::write(&tmp, raw).is_ok() {
-            let _ = std::fs::rename(&tmp, &path);
-        }
-    }
+    let _ = crate::config::save_toml_atomic(&path, cache);
 }
 
 /// Returns the cached dominant accent for `id` from `artworks/accents.toml`, or computes and caches it once.

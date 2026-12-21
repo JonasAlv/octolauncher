@@ -323,15 +323,7 @@ fn save_mods_cache_file(cache: &ModReleaseCache) {
     let Ok(path) = mods_cache_path() else {
         return;
     };
-    if let Some(parent) = path.parent() {
-        let _ = std::fs::create_dir_all(parent);
-    }
-    if let Ok(raw) = toml::to_string_pretty(cache) {
-        let tmp = path.with_extension("tmp");
-        if std::fs::write(&tmp, raw).is_ok() {
-            let _ = std::fs::rename(&tmp, &path);
-        }
-    }
+    let _ = crate::config::save_toml_atomic(&path, cache);
 }
 
 pub fn load_cached_mod_releases() -> HashMap<String, (String, String)> {

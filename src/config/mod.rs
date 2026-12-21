@@ -97,14 +97,20 @@ pub fn load_preferences() -> Preferences {
     }
 }
 
-pub fn save_preferences(prefs: &Preferences) -> Result<()> {
-    let path = config_file_path()?;
+pub fn save_toml_atomic<T: serde::Serialize>(path: &Path, value: &T) -> Result<()> {
     if let Some(parent) = path.parent() {
         std::fs::create_dir_all(parent)?;
     }
-    let body = toml::to_string_pretty(prefs)?;
-    std::fs::write(&path, body)?;
+    let body = toml::to_string_pretty(value)?;
+    let tmp = path.with_extension("tmp");
+    std::fs::write(&tmp, body)?;
+    std::fs::rename(&tmp, path)?;
     Ok(())
+}
+
+pub fn save_preferences(prefs: &Preferences) -> Result<()> {
+    let path = config_file_path()?;
+    save_toml_atomic(&path, prefs)
 }
 
 /// Resolves a relative path case-insensitively on Linux (ext4/btrfs) when an existing
