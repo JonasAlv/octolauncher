@@ -25,6 +25,8 @@ impl OctoApp {
                 tray.set_visible(false);
             }
             if let Some(ctx) = &self.egui_ctx {
+                // On Wayland winit's set_visible(false) is a no-op; also minimize so the window hides.
+                ctx.send_viewport_cmd(ViewportCommand::Minimized(true));
                 ctx.send_viewport_cmd(ViewportCommand::Visible(false));
                 ctx.request_repaint();
             }
