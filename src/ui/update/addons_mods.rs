@@ -102,7 +102,7 @@ impl OctoApp {
                 };
                 match addons::remove_addon(std::path::Path::new(dir), &name) {
                     Ok(()) => {
-                        self.status_line = format!("Removed addon {name}");
+                        self.status_line = format!("Removed addon {name}.");
                         return Some(Task::done(Message::LoadAddons));
                     }
                     Err(err) => self.status_line = format!("Failed to remove {name}: {err}"),
@@ -116,7 +116,7 @@ impl OctoApp {
                         self.status_line = msg;
                         return Some(Task::done(Message::LoadAddons));
                     }
-                    Err(err) => self.status_line = format!("Addon error: {err}"),
+                    Err(err) => self.status_line = format!("Addon failed: {err}"),
                 }
                 Some(Task::none())
             }
@@ -204,7 +204,7 @@ impl OctoApp {
                     ));
                 }
                 match mods::remove_mod(std::path::Path::new(&dir), &def) {
-                    Ok(()) => self.status_line = format!("Disabled {}", def.name),
+                    Ok(()) => self.status_line = format!("Disabled {}.", def.name),
                     Err(err) => self.status_line = format!("Failed to remove {}: {err}", def.name),
                 }
                 self.refresh_mod_disk_state();
@@ -276,7 +276,7 @@ impl OctoApp {
                 self.custom_mod_name.clear();
                 self.custom_mod_dll.clear();
                 self.custom_mod_url.clear();
-                self.status_line = format!("Added {name} to custom_mods.toml");
+                self.status_line = format!("Added {name} to custom mods.");
                 Some(Task::none())
             }
             Message::PickCustomDll => {
@@ -305,7 +305,7 @@ impl OctoApp {
                         let _ = std::fs::copy(&src, &dest);
                     }
                     match mods::set_dll_enabled(std::path::Path::new(dir), name, true) {
-                        Ok(()) => self.status_line = format!("Added custom DLL {name}"),
+                        Ok(()) => self.status_line = format!("Added custom DLL {name}."),
                         Err(err) => self.status_line = format!("Failed to add DLL {name}: {err}"),
                     }
                     self.refresh_mod_disk_state();
@@ -318,7 +318,7 @@ impl OctoApp {
                 self.refresh_mod_disk_state();
                 match res {
                     Ok(msg) => self.status_line = msg,
-                    Err(err) => self.status_line = format!("Mod error: {err}"),
+                    Err(err) => self.status_line = format!("Mod failed: {err}"),
                 }
                 Some(self.drain_mod_download_queue())
             }
@@ -409,7 +409,7 @@ impl OctoApp {
                     return Some(Task::none());
                 };
                 match hd_packs::delete_pack(std::path::Path::new(&dir), pack) {
-                    Ok(()) => self.status_line = format!("Deleted {} from disk", pack.name),
+                    Ok(()) => self.status_line = format!("Deleted {} from disk.", pack.name),
                     Err(err) => {
                         self.status_line = format!("Failed to delete {}: {err}", pack.name);
                     }
@@ -431,7 +431,7 @@ impl OctoApp {
                         &file_def.install_as,
                     ) {
                         Ok(()) => {
-                            self.status_line = format!("Disabled {}", file_def.install_as);
+                            self.status_line = format!("Disabled {}.", file_def.install_as);
                         }
                         Err(err) => {
                             self.status_line =
@@ -489,7 +489,7 @@ impl OctoApp {
                 };
                 match hd_packs::delete_single_file(std::path::Path::new(&dir), &file_def.install_as)
                 {
-                    Ok(()) => self.status_line = format!("Deleted {}", file_def.install_as),
+                    Ok(()) => self.status_line = format!("Deleted {}.", file_def.install_as),
                     Err(err) => {
                         self.status_line =
                             format!("Failed to delete {}: {err}", file_def.install_as);
@@ -534,7 +534,7 @@ impl OctoApp {
                 }
                 match res {
                     Ok(msg) => self.status_line = msg,
-                    Err(err) => self.status_line = format!("HD pack error: {err}"),
+                    Err(err) => self.status_line = format!("HD pack failed: {err}"),
                 }
                 Some(self.drain_mod_download_queue())
             }

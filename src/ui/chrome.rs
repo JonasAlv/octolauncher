@@ -155,10 +155,13 @@ pub fn footer(app: &mut OctoApp, shell_ui: &mut Ui, p: Palette) {
                     .fill(p.accent)
                     .desired_height(6.0),
             );
-            ui.label(
-                RichText::new(&app.status_line)
-                    .size(tokens::FONT_MICRO)
-                    .color(p.text_secondary),
+            ui.add(
+                egui::Label::new(
+                    RichText::new(sanitize_status(&app.status_line))
+                        .size(tokens::FONT_MICRO)
+                        .color(p.text_secondary),
+                )
+                .truncate(),
             );
         } else {
             ui.horizontal(|ui| {
@@ -185,10 +188,13 @@ pub fn footer(app: &mut OctoApp, shell_ui: &mut Ui, p: Palette) {
                     app.emit(Message::SignInPriority);
                 }
             });
-            ui.label(
-                RichText::new(&app.status_line)
-                    .size(tokens::FONT_MICRO)
-                    .color(p.text_secondary),
+            ui.add(
+                egui::Label::new(
+                    RichText::new(sanitize_status(&app.status_line))
+                        .size(tokens::FONT_MICRO)
+                        .color(p.text_secondary),
+                )
+                .truncate(),
             );
         }
     });
@@ -337,4 +343,28 @@ pub fn draw_resize_handles(ctx: &egui::Context) {
                 }
             }
         });
+}
+
+/// Collapses multi-line errors into a single clean status line for the footer.
+fn sanitize_status(raw: &str) -> String {
+    let mut out = String::with_capacity(raw.len().min(140));
+    let mut prev_ws = false;
+    for ch in raw.trim().chars() {
+        if ch.is_whitespace() {
+            if !prev_ws {
+                out.push(' ');
+                prev_ws = true;
+            }
+        } else {
+            out.push(ch);
+            prev_ws = false;
+        }
+    }
+    if out.chars().count() > 140 {
+        let mut s: String = out.chars().take(139).collect();
+        s.push('…');
+        s
+    } else {
+        out
+    }
 }

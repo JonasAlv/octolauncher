@@ -38,7 +38,7 @@ impl OctoApp {
                         self.announcements = ann;
                         self.patch_notes = patch;
                     }
-                    Err(err) => self.status_line = format!("News fetch error: {err}"),
+                    Err(err) => self.status_line = format!("News fetch failed: {err}"),
                 }
                 Some(Task::none())
             }

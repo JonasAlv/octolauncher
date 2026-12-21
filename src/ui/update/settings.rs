@@ -236,7 +236,7 @@ impl OctoApp {
                     Ok(path) => {
                         let _ = open::that_detached(path);
                     }
-                    Err(err) => self.status_line = format!("Log path error: {err}"),
+                    Err(err) => self.status_line = format!("Failed to open log: {err}"),
                 }
                 Some(Task::none())
             }
@@ -270,7 +270,7 @@ impl OctoApp {
                         };
                     }
                     Err(err) => {
-                        self.status_line = format!("Shortcut error: {err}");
+                        self.status_line = format!("Shortcut failed: {err}");
                     }
                 }
                 Some(Task::none())
@@ -463,7 +463,7 @@ impl OctoApp {
             Message::ArtworkLoaded(Err(err)) => {
                 self.downloading_artwork = None;
                 self.progress = None;
-                self.status_line = format!("Artwork error: {err}");
+                self.status_line = format!("Artwork failed: {err}");
                 Some(Task::none())
             }
             Message::LoadArtworks => {
