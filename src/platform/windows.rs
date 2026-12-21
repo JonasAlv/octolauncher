@@ -5,13 +5,7 @@ use std::process::Stdio;
 use anyhow::{Context, Result, bail};
 use tokio::process::Command;
 
-use crate::platform::ProtonInstall;
-
 const CREATE_NO_WINDOW: u32 = 0x0800_0000;
-
-pub fn list_proton_versions() -> Vec<ProtonInstall> {
-    Vec::new()
-}
 
 pub fn is_game_running() -> bool {
     let Ok(out) = std::process::Command::new("tasklist")

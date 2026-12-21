@@ -17,7 +17,9 @@ use crate::core::auth::{self, AuthState};
 use crate::core::news::NewsItem;
 use crate::core::torrent;
 use crate::core::updater::UpdateProgress;
-use crate::platform::{self, ProtonInstall};
+use crate::platform;
+#[cfg(target_os = "linux")]
+use crate::platform::ProtonInstall;
 use crate::ui::modals;
 use crate::ui::tabs;
 use crate::ui::task::UiTask as Task;
@@ -153,6 +155,7 @@ pub struct OctoApp {
     pub(super) is_maximized: bool,
     pub(super) window_hidden: bool,
     pub(super) tray: Option<AppTray>,
+    #[cfg(target_os = "linux")]
     pub(super) proton_versions: Vec<ProtonInstall>,
     pub(super) announcements: Vec<NewsItem>,
     pub(super) patch_notes: Vec<NewsItem>,
@@ -265,6 +268,7 @@ impl OctoApp {
         palette.apply_visuals(ctx);
 
         let tray = AppTray::new(ctx.clone());
+        #[cfg(target_os = "linux")]
         let proton_versions = platform::list_proton_versions();
         let status_line = match prefs.client_dir.as_deref() {
             Some(dir) => format!("Client: {dir}"),
@@ -308,6 +312,7 @@ impl OctoApp {
             is_maximized: false,
             window_hidden: false,
             tray,
+            #[cfg(target_os = "linux")]
             proton_versions,
             announcements,
             patch_notes,
