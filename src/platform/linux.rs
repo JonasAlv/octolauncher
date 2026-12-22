@@ -201,88 +201,91 @@ pub async fn launch_game(
 
     let selected_proton = proton_path.map(PathBuf::from).filter(|p| is_proton_dir(p));
 
-    let (program, mut args, mut extra_env): (PathBuf, Vec<String>, Vec<(String, String)>) =
-        if use_proton {
-            if which("umu-run") {
-                let (proton_env, pfx_kind) = match selected_proton {
-                    Some(ref dir) => (dir.to_string_lossy().to_string(), "proton"),
-                    None => ("GE-Proton".to_string(), "umu"),
-                };
-                let wine_prefix = prefix_dir(pfx_kind)?;
-                std::fs::create_dir_all(&wine_prefix)?;
+    let (program, mut args, mut extra_env, using_proton): (
+        PathBuf,
+        Vec<String>,
+        Vec<(String, String)>,
+        bool,
+    ) = if use_proton {
+        if which("umu-run") {
+            let (proton_env, pfx_kind) = match selected_proton {
+                Some(ref dir) => (dir.to_string_lossy().to_string(), "proton"),
+                None => ("GE-Proton".to_string(), "umu"),
+            };
+            let wine_prefix = prefix_dir(pfx_kind)?;
+            std::fs::create_dir_all(&wine_prefix)?;
 
-                tracing::info!(
-                    "Using umu-run (PROTONPATH={}, WINEPREFIX={})",
-                    proton_env,
-                    wine_prefix.display()
-                );
+            tracing::info!(
+                "Using umu-run (PROTONPATH={}, WINEPREFIX={})",
+                proton_env,
+                wine_prefix.display()
+            );
 
-                (
-                    PathBuf::from("umu-run"),
-                    vec![exe_path.to_string_lossy().to_string()],
-                    vec![
-                        ("PROTONPATH".to_string(), proton_env),
-                        (
-                            "WINEPREFIX".to_string(),
-                            wine_prefix.to_string_lossy().to_string(),
-                        ),
-                        ("GAMEID".to_string(), "umu-0".to_string()),
-                        (
-                            "WINEDLLOVERRIDES".to_string(),
-                            "d3d9=n,b;dxgi=n,b".to_string(),
-                        ),
-                    ],
-                )
-            } else {
-                let chosen_proton = selected_proton
-                .or_else(|| list_proton_versions().into_iter().next().map(|p| p.path))
-                .context("Neither `umu-run` nor any Steam Proton build was found. Install `umu-launcher` or Steam Proton.")?;
+            (
+                PathBuf::from("umu-run"),
+                vec![exe_path.to_string_lossy().to_string()],
+                vec![
+                    ("PROTONPATH".to_string(), proton_env),
+                    (
+                        "WINEPREFIX".to_string(),
+                        wine_prefix.to_string_lossy().to_string(),
+                    ),
+                    ("GAMEID".to_string(), "umu-0".to_string()),
+                    (
+                        "WINEDLLOVERRIDES".to_string(),
+                        "d3d9=n,b;dxgi=n,b".to_string(),
+                    ),
+                ],
+                true,
+            )
+        } else if let Some(chosen_proton) =
+            selected_proton.or_else(|| list_proton_versions().into_iter().next().map(|p| p.path))
+        {
+            let compat_dir = prefix_dir("proton")?;
+            std::fs::create_dir_all(&compat_dir)?;
 
-                let compat_dir = prefix_dir("proton")?;
-                std::fs::create_dir_all(&compat_dir)?;
+            let steam_client = existing_steam_roots()
+                .into_iter()
+                .next()
+                .unwrap_or_else(|| {
+                    chosen_proton
+                        .parent()
+                        .unwrap_or(Path::new("/"))
+                        .to_path_buf()
+                });
 
-                let steam_client = existing_steam_roots()
-                    .into_iter()
-                    .next()
-                    .unwrap_or_else(|| {
-                        chosen_proton
-                            .parent()
-                            .unwrap_or(Path::new("/"))
-                            .to_path_buf()
-                    });
+            tracing::info!(
+                "umu-run not found; falling back to Steam proton at {} (compat={})",
+                chosen_proton.display(),
+                compat_dir.display()
+            );
 
-                tracing::info!(
-                    "umu-run not found; falling back to Steam proton at {} (compat={})",
-                    chosen_proton.display(),
-                    compat_dir.display()
-                );
-
-                (
-                    chosen_proton.join("proton"),
-                    vec!["run".to_string(), exe_path.to_string_lossy().to_string()],
-                    vec![
-                        (
-                            "STEAM_COMPAT_DATA_PATH".to_string(),
-                            compat_dir.to_string_lossy().to_string(),
-                        ),
-                        (
-                            "STEAM_COMPAT_CLIENT_INSTALL_PATH".to_string(),
-                            steam_client.to_string_lossy().to_string(),
-                        ),
-                        (
-                            "WINEDLLOVERRIDES".to_string(),
-                            "d3d9=n,b;dxgi=n,b".to_string(),
-                        ),
-                    ],
-                )
-            }
-        } else if proton_path == Some(Path::new(WINE_CACHYOS_BIN)) {
-            if !has_wine_cachyos() {
-                bail!("wine-cachyOS not found at {WINE_CACHYOS_BIN}");
-            }
+            (
+                chosen_proton.join("proton"),
+                vec!["run".to_string(), exe_path.to_string_lossy().to_string()],
+                vec![
+                    (
+                        "STEAM_COMPAT_DATA_PATH".to_string(),
+                        compat_dir.to_string_lossy().to_string(),
+                    ),
+                    (
+                        "STEAM_COMPAT_CLIENT_INSTALL_PATH".to_string(),
+                        steam_client.to_string_lossy().to_string(),
+                    ),
+                    (
+                        "WINEDLLOVERRIDES".to_string(),
+                        "d3d9=n,b;dxgi=n,b".to_string(),
+                    ),
+                ],
+                true,
+            )
+        } else if has_wine_cachyos() {
             let wine_prefix = prefix_dir("wine-cachyos")?;
             std::fs::create_dir_all(&wine_prefix)?;
-            tracing::info!("Using wine-cachyOS (WINEPREFIX={})", wine_prefix.display());
+            tracing::info!(
+                "umu-run/Proton not found; falling back to wine-cachyOS (WINEPREFIX={})",
+                wine_prefix.display()
+            );
             (
                 PathBuf::from(WINE_CACHYOS_BIN),
                 vec![exe_path.to_string_lossy().to_string()],
@@ -296,14 +299,15 @@ pub async fn launch_game(
                         "d3d9=n,b;dxgi=n,b".to_string(),
                     ),
                 ],
+                false,
             )
-        } else {
-            if !which("wine") {
-                bail!("`wine` is not installed on PATH");
-            }
+        } else if which("wine") {
             let wine_prefix = prefix_dir("wine")?;
             std::fs::create_dir_all(&wine_prefix)?;
-            tracing::info!("Using system wine (WINEPREFIX={})", wine_prefix.display());
+            tracing::info!(
+                "umu-run/Proton not found; falling back to system wine (WINEPREFIX={})",
+                wine_prefix.display()
+            );
             (
                 PathBuf::from("wine"),
                 vec![exe_path.to_string_lossy().to_string()],
@@ -317,8 +321,56 @@ pub async fn launch_game(
                         "d3d9=n,b;dxgi=n,b".to_string(),
                     ),
                 ],
+                false,
             )
-        };
+        } else {
+            bail!("No compatible runner found. Install `umu-launcher`, Steam Proton, or `wine`.");
+        }
+    } else if proton_path == Some(Path::new(WINE_CACHYOS_BIN)) {
+        if !has_wine_cachyos() {
+            bail!("wine-cachyOS not found at {WINE_CACHYOS_BIN}");
+        }
+        let wine_prefix = prefix_dir("wine-cachyos")?;
+        std::fs::create_dir_all(&wine_prefix)?;
+        tracing::info!("Using wine-cachyOS (WINEPREFIX={})", wine_prefix.display());
+        (
+            PathBuf::from(WINE_CACHYOS_BIN),
+            vec![exe_path.to_string_lossy().to_string()],
+            vec![
+                (
+                    "WINEPREFIX".to_string(),
+                    wine_prefix.to_string_lossy().to_string(),
+                ),
+                (
+                    "WINEDLLOVERRIDES".to_string(),
+                    "d3d9=n,b;dxgi=n,b".to_string(),
+                ),
+            ],
+            false,
+        )
+    } else {
+        if !which("wine") {
+            bail!("`wine` is not installed on PATH");
+        }
+        let wine_prefix = prefix_dir("wine")?;
+        std::fs::create_dir_all(&wine_prefix)?;
+        tracing::info!("Using system wine (WINEPREFIX={})", wine_prefix.display());
+        (
+            PathBuf::from("wine"),
+            vec![exe_path.to_string_lossy().to_string()],
+            vec![
+                (
+                    "WINEPREFIX".to_string(),
+                    wine_prefix.to_string_lossy().to_string(),
+                ),
+                (
+                    "WINEDLLOVERRIDES".to_string(),
+                    "d3d9=n,b;dxgi=n,b".to_string(),
+                ),
+            ],
+            false,
+        )
+    };
 
     let mut cmd = if systemd_run_available().await {
         let unit = format!("octolauncher-game-{}", std::process::id());
@@ -347,7 +399,7 @@ pub async fn launch_game(
     for key in LAUNCHER_IDENTITY_ENV {
         cmd.env_remove(key);
     }
-    if use_proton {
+    if using_proton {
         extra_env.push((
             "PROTON_ENABLE_WAYLAND".to_string(),
             if proton_wayland { "1" } else { "0" }.to_string(),
