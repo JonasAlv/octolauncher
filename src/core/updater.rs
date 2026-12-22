@@ -12,7 +12,7 @@ use crate::config::SERVER;
 use crate::core::torrent;
 use crate::core::transfer::{self, DownloadOptions, HashAlgo, HashSpec};
 
-const MAX_CONCURRENT_DOWNLOADS: usize = 6;
+const MAX_CONCURRENT_DOWNLOADS: usize = 4;
 
 #[derive(Debug, Clone, Deserialize)]
 #[serde(tag = "type", rename_all = "lowercase")]

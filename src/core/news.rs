@@ -54,13 +54,10 @@ pub async fn fetch_news(forum: u8) -> Result<Vec<NewsItem>> {
         .base_url
         .trim_end_matches('/');
     let url = format!("{base}/forum/octonews.php?mode=list&forum={forum}&limit=5");
-    let resp = crate::core::transfer::octowow_http_client_builder()
-        .timeout(std::time::Duration::from_secs(8))
-        .build()?
-        .get(&url)
-        .send()
-        .await?
-        .error_for_status()?;
+    let client = crate::core::transfer::octowow_http_client_builder()
+        .timeout(std::time::Duration::from_secs(10))
+        .build()?;
+    let resp = crate::core::transfer::send_get_with_retry(&client, &url, None).await?;
 
     let content_type = resp
         .headers()
