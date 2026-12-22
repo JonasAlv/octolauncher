@@ -168,8 +168,25 @@ mod tests {
         let wow = base.join("wow.exe");
         std::fs::write(&wow, vec![0u8; 1024])?;
 
-        assert_eq!(resolve_path_ci(&base, &["WoW.exe"]), wow);
-        assert_eq!(resolve_path_ci(&base, &["Data"]), base.join("data"));
+        let resolved_wow = resolve_path_ci(&base, &["WoW.exe"]);
+        let resolved_data = resolve_path_ci(&base, &["Data"]);
+        assert!(resolved_wow.is_file());
+        assert!(resolved_data.is_dir());
+        assert!(
+            resolved_wow
+                .to_string_lossy()
+                .eq_ignore_ascii_case(&wow.to_string_lossy())
+        );
+        assert!(
+            resolved_data
+                .to_string_lossy()
+                .eq_ignore_ascii_case(&base.join("data").to_string_lossy())
+        );
+        #[cfg(not(windows))]
+        {
+            assert_eq!(resolved_wow, wow);
+            assert_eq!(resolved_data, base.join("data"));
+        }
         assert!(!is_valid_client_dir(&base));
 
         std::fs::write(&wow, vec![0u8; 4_700_000])?;
