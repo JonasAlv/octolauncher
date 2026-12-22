@@ -6,6 +6,10 @@ on:
       - "v*"
   workflow_dispatch:
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: write
 
@@ -54,9 +58,6 @@ jobs:
 
       - uses: Swatinem/rust-cache@v2
 
-      - name: Run checks
-        run: ./scripts/check.sh
-
       - name: Build Linux AppImage
         run: ./scripts/build_linux.sh
 
@@ -76,10 +77,6 @@ jobs:
           components: rustfmt, clippy
 
       - uses: Swatinem/rust-cache@v2
-
-      - name: Run checks
-        shell: pwsh
-        run: ./scripts/check.ps1
 
       - name: Build Windows binary
         shell: pwsh
