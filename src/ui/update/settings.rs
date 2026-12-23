@@ -27,17 +27,16 @@ impl OctoApp {
         self.artwork_thumbs
             .retain(|id, _| visible.iter().any(|(vid, _)| vid == id));
 
-        let missing_ids: Vec<String> = visible
+        let missing: Vec<(String, String)> = visible
             .into_iter()
-            .map(|(id, _)| id)
-            .filter(|id| !self.artwork_thumbs.contains_key(id))
+            .filter(|(id, _)| !self.artwork_thumbs.contains_key(id))
             .collect();
 
-        if missing_ids.is_empty() {
+        if missing.is_empty() {
             Task::none()
         } else {
             Task::perform(
-                crate::core::artwork::load_cached_thumbs_batch(missing_ids),
+                crate::core::artwork::load_or_fetch_thumbs_batch(missing),
                 Message::ArtworkThumbsBatchLoaded,
             )
         }
@@ -551,57 +550,6 @@ impl OctoApp {
                     }
                 }
                 Some(Task::none())
-            }
-            Message::DownloadAllArtworkThumbs => {
-                if self.downloading_all_thumbs.is_some() || self.artworks.is_empty() {
-                    return Some(Task::none());
-                }
-                let items: Vec<(String, String, String)> = self
-                    .artworks
-                    .iter()
-                    .map(|a| (a.id.clone(), a.full_url.clone(), a.thumb_url.clone()))
-                    .collect();
-                let missing = crate::core::artwork::missing_thumb_count(&self.artworks);
-                if missing == 0 {
-                    return Some(self.sync_artwork_page_thumbs());
-                }
-                self.downloading_all_thumbs = Some((0, missing));
-                self.progress = Some(0.0);
-                self.status_line = format!("Downloading artworks (0/{missing})...");
-                Some(stream_channel(
-                    16,
-                    move |mut output: futures::channel::mpsc::Sender<Message>| async move {
-                        let res =
-                            crate::core::artwork::download_all_thumbs(items, |done, total| {
-                                let _ =
-                                    output.try_send(Message::ArtworkAllThumbsProgress(done, total));
-                            })
-                            .await;
-                        let _ = output.send(Message::ArtworkAllThumbsDone(res)).await;
-                    },
-                ))
-            }
-            Message::ArtworkAllThumbsProgress(done, total) => {
-                self.downloading_all_thumbs = Some((done, total));
-                if total > 0 {
-                    self.progress = Some(done as f32 / total as f32);
-                }
-                self.status_line = format!("Downloading artworks ({done}/{total})...");
-                Some(Task::none())
-            }
-            Message::ArtworkAllThumbsDone(res) => {
-                self.downloading_all_thumbs = None;
-                self.progress = None;
-                self.refresh_artwork_disk_state();
-                match res {
-                    Ok(count) => {
-                        self.status_line = format!("Cached {count} artworks locally.");
-                    }
-                    Err(err) => {
-                        self.status_line = format!("Artwork download error: {err}");
-                    }
-                }
-                Some(self.sync_artwork_page_thumbs())
             }
             _ => None,
         }

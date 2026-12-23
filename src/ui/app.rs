@@ -89,9 +89,6 @@ pub enum Message {
     RefreshArtworks,
     ArtworksLoaded(Result<Vec<ArtworkItem>, String>),
     ArtworkThumbsBatchLoaded(Vec<(String, u32, u32, Vec<u8>)>),
-    DownloadAllArtworkThumbs,
-    ArtworkAllThumbsProgress(usize, usize),
-    ArtworkAllThumbsDone(Result<usize, String>),
     SetArtworkPage(usize),
     LoadNews,
     NewsLoaded(Result<(Vec<NewsItem>, Vec<NewsItem>), String>),
@@ -171,7 +168,6 @@ pub struct OctoApp {
     pub(super) artwork_search: String,
     pub(super) artwork_page: usize,
     pub(super) downloading_artwork: Option<(String, u8, bool)>,
-    pub(super) downloading_all_thumbs: Option<(usize, usize)>,
     pub(super) addons: Vec<AddonInfo>,
     pub(super) recommended_addons: Vec<String>,
     pub(super) selected_addon: Option<AddonInfo>,
@@ -330,7 +326,6 @@ impl OctoApp {
             artwork_search: String::new(),
             artwork_page: 0,
             downloading_artwork: None,
-            downloading_all_thumbs: None,
             addons: Vec::new(),
             recommended_addons: addons_catalog.recommended,
             selected_addon: None,
@@ -408,8 +403,7 @@ impl OctoApp {
                 |_| Message::Noop,
             ));
         }
-        if app.prefs.use_torrent_download
-            && app.prefs.share_downloads
+        if app.prefs.share_downloads
             && let Some(dir) = app.prefs.client_dir.clone()
             && is_valid_client_dir(Path::new(&dir))
         {
@@ -562,7 +556,7 @@ impl eframe::App for OctoApp {
                 .layout(Layout::top_down(Align::LEFT)),
         );
 
-        crate::ui::chrome::header(self, &mut shell_ui, &ctx, p);
+        crate::ui::chrome::header(self, &mut shell_ui, full_rect, &ctx, p);
 
         shell_ui.add_space(tokens::SPACE_SM);
 
@@ -588,7 +582,9 @@ impl eframe::App for OctoApp {
 
         crate::ui::chrome::footer(self, &mut shell_ui, p);
 
-        crate::ui::chrome::draw_resize_handles(&ctx);
+        if !self.is_maximized {
+            crate::ui::chrome::draw_resize_handles(&ctx);
+        }
 
         if self.show_settings {
             modals::settings::ui(self, &ctx, p);

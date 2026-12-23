@@ -227,7 +227,7 @@ impl Default for Preferences {
             background_artwork: None,
             launch_args: String::new(),
             share_downloads: true,
-            use_torrent_download: true,
+            use_torrent_download: false,
             use_octoloader: true,
         }
     }

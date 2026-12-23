@@ -6,7 +6,7 @@ use crate::ui::app::{Message, OctoApp};
 use crate::ui::theme::{Palette, icons};
 use crate::ui::tokens;
 use crate::ui::widgets::{
-    draw_cover_image, ghost_icon_button, icon_text, outlined_button, primary_cta_button,
+    accent_button, draw_cover_image, ghost_icon_button, icon_text, outlined_button,
 };
 
 pub const ARTWORKS_PER_PAGE: usize = 6;
@@ -67,18 +67,6 @@ pub fn ui(app: &mut OctoApp, ui: &mut Ui, p: Palette) {
                                 && outlined_button(ui, "Clear Background", p, true).clicked()
                             {
                                 app.emit(Message::SetBackgroundArtwork(None));
-                            }
-                            if let Some((done, total)) = app.downloading_all_thumbs {
-                                let _ = outlined_button(
-                                    ui,
-                                    &format!("Downloading {done}/{total}"),
-                                    p,
-                                    false,
-                                );
-                            } else if app.missing_artworks_count > 0
-                                && outlined_button(ui, "Download Artworks", p, true).clicked()
-                            {
-                                app.emit(Message::DownloadAllArtworkThumbs);
                             }
                             if ui
                                 .add(
@@ -196,7 +184,7 @@ fn artwork_card(app: &OctoApp, ui: &mut Ui, item: &ArtworkItem, width: f32, p: P
                         let label = if let Some(pct) = downloading_pct {
                             format!("Downloading {pct}%")
                         } else {
-                            "Click to preview".to_string()
+                            "Loading preview...".to_string()
                         };
                         let g = ui.painter().layout_no_wrap(
                             label,
@@ -249,7 +237,7 @@ fn artwork_card(app: &OctoApp, ui: &mut Ui, item: &ArtworkItem, width: f32, p: P
                                             let _ =
                                                 outlined_button(ui, &format!("{pct}%"), p, false);
                                         } else if is_active {
-                                            if primary_cta_button(ui, "Active", p, true).clicked() {
+                                            if accent_button(ui, "Active", p).clicked() {
                                                 app.emit(Message::SetBackgroundArtwork(None));
                                             }
                                         } else if outlined_button(ui, "Set Background", p, true)

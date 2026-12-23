@@ -313,6 +313,19 @@ pub fn outlined_button(ui: &mut Ui, label: &str, p: Palette, enabled: bool) -> R
     }
 }
 
+pub fn accent_button(ui: &mut Ui, label: &str, p: Palette) -> Response {
+    let btn = egui::Button::new(
+        RichText::new(label)
+            .size(tokens::FONT_BODY)
+            .color(p.accent_text),
+    )
+    .fill(p.accent)
+    .stroke(Stroke::new(1.0, p.cta_border))
+    .corner_radius(CornerRadius::ZERO)
+    .min_size(Vec2::new(0.0, 34.0));
+    ui.add(btn).on_hover_cursor(CursorIcon::PointingHand)
+}
+
 pub fn primary_cta_button(ui: &mut Ui, label: &str, p: Palette, enabled: bool) -> Response {
     let font = p.display_font_id(tokens::FONT_CTA);
     let galley = ui

@@ -145,8 +145,14 @@ fn main() -> eframe::Result {
     let native_options = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
             .with_title(format!("OctoWoW Launcher — {}", prefs.server.realm_name()))
-            .with_inner_size([1000.0, 700.0])
-            .with_min_inner_size([900.0, 620.0])
+            .with_inner_size([
+                ui::tokens::DEFAULT_WINDOW_WIDTH,
+                ui::tokens::DEFAULT_WINDOW_HEIGHT,
+            ])
+            .with_min_inner_size([
+                ui::tokens::DEFAULT_WINDOW_WIDTH,
+                ui::tokens::DEFAULT_WINDOW_HEIGHT,
+            ])
             .with_decorations(false)
             .with_transparent(false)
             .with_icon(Arc::new(icon)),

@@ -20,7 +20,9 @@ pub const SPACE_SM: f32 = 8.0;
 pub const SPACE_MD: f32 = 12.0;
 pub const SPACE_LG: f32 = 16.0;
 
-pub const RESIZE_EDGE: f32 = 6.0;
+pub const DEFAULT_WINDOW_WIDTH: f32 = 1000.0;
+pub const DEFAULT_WINDOW_HEIGHT: f32 = 700.0;
+pub const RESIZE_EDGE: f32 = 8.0;
 pub const INPUT_NUMERIC_WIDTH: f32 = 80.0;
 pub const NAV_UNDERLINE_WIDTH: f32 = 28.0;
 pub const NAV_UNDERLINE_HEIGHT: f32 = 2.0;

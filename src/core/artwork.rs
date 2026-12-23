@@ -121,7 +121,8 @@ fn http_client() -> Result<reqwest::Client, String> {
         .map_err(|e| format!("HTTP client error: {e}"))
 }
 
-async fn download_to_cache<F: FnMut(u8) + Send>(
+async fn download_to_cache_with_client<F: FnMut(u8) + Send>(
+    client: &reqwest::Client,
     id: &str,
     url: &str,
     is_thumb: bool,
@@ -140,10 +141,9 @@ async fn download_to_cache<F: FnMut(u8) + Send>(
         return Ok((id.to_string(), existing));
     }
 
-    let client = http_client()?;
     let mut last_pct: u8 = 0;
     crate::core::transfer::download_to_file(
-        &client,
+        client,
         url,
         &path,
         crate::core::transfer::DownloadOptions::default(),
@@ -158,19 +158,31 @@ async fn download_to_cache<F: FnMut(u8) + Send>(
     .await
     .map_err(|e| format!("Failed to download artwork {id}: {e}"))?;
 
-    let final_path = if is_thumb {
-        let p = path.clone();
-        tokio::task::spawn_blocking(move || normalize_thumb_on_disk(&p))
-            .await
-            .ok()
-            .flatten()
-            .unwrap_or(path)
-    } else {
-        path
-    };
+    let p = path.clone();
+    let final_path = tokio::task::spawn_blocking(move || {
+        if is_thumb {
+            normalize_thumb_on_disk(&p)
+        } else {
+            normalize_artwork_on_disk(&p)
+        }
+    })
+    .await
+    .ok()
+    .flatten()
+    .unwrap_or(path);
 
     on_progress(100);
     Ok((id.to_string(), final_path))
+}
+
+async fn download_to_cache<F: FnMut(u8) + Send>(
+    id: &str,
+    url: &str,
+    is_thumb: bool,
+    on_progress: &mut F,
+) -> Result<(String, PathBuf), String> {
+    let client = http_client()?;
+    download_to_cache_with_client(&client, id, url, is_thumb, on_progress).await
 }
 
 pub async fn ensure_artwork_file(
@@ -222,7 +234,7 @@ fn save_resized_thumb_jpg(
     let tmp_path = orig_path.with_extension("thumb.tmp");
     let rgb = img.to_rgb8();
     let mut file = std::fs::File::create(&tmp_path).ok()?;
-    let mut encoder = image::codecs::jpeg::JpegEncoder::new_with_quality(&mut file, 88);
+    let mut encoder = image::codecs::jpeg::JpegEncoder::new_with_quality(&mut file, 75);
     encoder
         .encode(
             rgb.as_raw(),
@@ -235,6 +247,36 @@ fn save_resized_thumb_jpg(
     std::fs::rename(&tmp_path, &jpg_path).ok()?;
     if orig_path != jpg_path {
         let _ = std::fs::remove_file(orig_path);
+    }
+    Some(jpg_path)
+}
+
+const MAX_ARTWORK_WIDTH: u32 = 1920;
+const MAX_ARTWORK_HEIGHT: u32 = 1080;
+
+fn normalize_artwork_on_disk(path: &std::path::Path) -> Option<PathBuf> {
+    let img = image::open(path).ok()?;
+    if img.width() <= MAX_ARTWORK_WIDTH && img.height() <= MAX_ARTWORK_HEIGHT {
+        return Some(path.to_path_buf());
+    }
+    let resized = img.thumbnail(MAX_ARTWORK_WIDTH, MAX_ARTWORK_HEIGHT);
+    let jpg_path = path.with_extension("jpg");
+    let tmp_path = path.with_extension("art.tmp");
+    let rgb = resized.to_rgb8();
+    let mut file = std::fs::File::create(&tmp_path).ok()?;
+    let mut encoder = image::codecs::jpeg::JpegEncoder::new_with_quality(&mut file, 90);
+    encoder
+        .encode(
+            rgb.as_raw(),
+            rgb.width(),
+            rgb.height(),
+            image::ExtendedColorType::Rgb8,
+        )
+        .ok()?;
+    drop(file);
+    std::fs::rename(&tmp_path, &jpg_path).ok()?;
+    if path != jpg_path {
+        let _ = std::fs::remove_file(path);
     }
     Some(jpg_path)
 }
@@ -279,18 +321,46 @@ pub fn missing_thumb_count(items: &[ArtworkItem]) -> usize {
         .count()
 }
 
-pub async fn load_cached_thumbs_batch(ids: Vec<String>) -> Vec<(String, u32, u32, Vec<u8>)> {
-    let paths: Vec<(String, PathBuf)> = ids
-        .into_iter()
-        .filter_map(|id| cached_thumb_path(&id).map(|p| (id, p)))
-        .collect();
-    if paths.is_empty() {
+pub async fn load_or_fetch_thumbs_batch(
+    items: Vec<(String, String)>,
+) -> Vec<(String, u32, u32, Vec<u8>)> {
+    use futures::StreamExt;
+    let mut cached = Vec::new();
+    let mut missing = Vec::new();
+    for (id, thumb_url) in items {
+        if let Some(p) = cached_thumb_path(&id) {
+            cached.push((id, p));
+        } else {
+            missing.push((id, thumb_url));
+        }
+    }
+
+    if !missing.is_empty()
+        && let Ok(client) = http_client()
+    {
+        let mut fetched = futures::stream::iter(missing.into_iter().map(|(id, url)| {
+            let client = client.clone();
+            async move {
+                download_to_cache_with_client(&client, &id, &url, true, &mut |_| {})
+                    .await
+                    .ok()
+            }
+        }))
+        .buffer_unordered(3);
+        while let Some(res) = fetched.next().await {
+            if let Some((id, path)) = res {
+                cached.push((id, path));
+            }
+        }
+    }
+
+    if cached.is_empty() {
         return Vec::new();
     }
 
     tokio::task::spawn_blocking(move || {
         std::thread::scope(|s| {
-            let handles: Vec<_> = paths
+            let handles: Vec<_> = cached
                 .into_iter()
                 .map(|(id, path)| {
                     s.spawn(move || decode_thumb_rgba(&path).map(|(w, h, rgba)| (id, w, h, rgba)))
@@ -304,51 +374,6 @@ pub async fn load_cached_thumbs_batch(ids: Vec<String>) -> Vec<(String, u32, u32
     })
     .await
     .unwrap_or_default()
-}
-
-pub async fn download_all_thumbs<F: FnMut(usize, usize)>(
-    items: Vec<(String, String, String)>,
-    mut on_progress: F,
-) -> Result<usize, String> {
-    use futures::StreamExt;
-    let missing: Vec<(String, String, String)> = items
-        .into_iter()
-        .filter(|(id, _, _)| cached_thumb_path(id).is_none() || cached_artwork_path(id).is_none())
-        .collect();
-    let total = missing.len();
-    if total == 0 {
-        return Ok(0);
-    }
-    on_progress(0, total);
-    let mut done = 0usize;
-    let mut downloaded = 0usize;
-    let mut stream = futures::stream::iter(missing.into_iter().map(
-        |(id, full_url, thumb_url)| async move {
-            let full_ok = if cached_artwork_path(&id).is_some() {
-                true
-            } else {
-                ensure_artwork_with_progress(id.clone(), full_url, thumb_url.clone(), |_| {})
-                    .await
-                    .is_ok()
-            };
-            let thumb_ok = if cached_thumb_path(&id).is_some() {
-                true
-            } else {
-                ensure_artwork_file(id, thumb_url, true).await.is_ok()
-            };
-            full_ok && thumb_ok
-        },
-    ))
-    .buffer_unordered(4);
-
-    while let Some(ok) = stream.next().await {
-        done += 1;
-        if ok {
-            downloaded += 1;
-        }
-        on_progress(done, total);
-    }
-    Ok(downloaded)
 }
 
 fn rgb_to_hsl(r: f32, g: f32, b: f32) -> (f32, f32, f32) {

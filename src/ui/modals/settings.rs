@@ -32,7 +32,7 @@ pub fn ui(app: &mut OctoApp, ctx: &egui::Context, p: Palette) {
         .collapsible(false)
         .resizable(false)
         .anchor(egui::Align2::CENTER_CENTER, egui::Vec2::ZERO)
-        .fixed_size(egui::Vec2::new(480.0, 520.0))
+        .fixed_size(egui::Vec2::new(520.0, 520.0))
         .frame(p.modal_frame().inner_margin(egui::Margin::same(20)))
         .show(ctx, |ui| {
             ui.horizontal(|ui| {
@@ -183,7 +183,7 @@ pub fn ui(app: &mut OctoApp, ctx: &egui::Context, p: Palette) {
                             p,
                             |ui| {
                                 egui::ComboBox::from_id_salt("proton_picker")
-                                    .width(200.0)
+                                    .width(185.0)
                                     .selected_text(&selected_label)
                                     .show_ui(ui, |ui| {
                                         for label in &options {
@@ -370,7 +370,7 @@ fn row_label(
         .show(ui, |ui| {
             ui.horizontal(|ui| {
                 ui.vertical(|ui| {
-                    ui.set_max_width(300.0);
+                    ui.set_max_width(260.0);
                     ui.label(RichText::new(title).size(13.0).color(p.text_primary));
                     ui.label(RichText::new(desc).size(12.0).color(p.text_secondary));
                 });

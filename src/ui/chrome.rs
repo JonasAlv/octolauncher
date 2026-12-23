@@ -10,15 +10,27 @@ use crate::ui::widgets::{
     outlined_button, primary_cta_button,
 };
 
-pub fn header(app: &mut OctoApp, shell_ui: &mut Ui, ctx: &egui::Context, p: Palette) {
+pub fn header(
+    app: &mut OctoApp,
+    shell_ui: &mut Ui,
+    full_rect: Rect,
+    ctx: &egui::Context,
+    p: Palette,
+) {
     let is_forever = app.prefs.client_branch == ClientBranch::Forever116;
 
-    let (header_rect, header_resp) = shell_ui.allocate_exact_size(
+    let (header_rect, _) = shell_ui.allocate_exact_size(
         Vec2::new(shell_ui.available_width(), tokens::HEADER_HEIGHT),
-        Sense::click_and_drag(),
+        Sense::hover(),
     );
-    if header_resp.drag_started() {
-        ctx.send_viewport_cmd(ViewportCommand::StartDrag);
+    let e = tokens::RESIZE_EDGE;
+    let drag_rect = Rect::from_min_max(
+        pos2(full_rect.left() + e, full_rect.top() + e),
+        pos2(full_rect.right() - e, header_rect.bottom()),
+    );
+
+    if let Some(os_max) = ctx.input(|i| i.viewport().maximized) {
+        app.is_maximized = os_max;
     }
 
     let mut tabs_list = vec![("News", Tab::News)];
@@ -35,7 +47,7 @@ pub fn header(app: &mut OctoApp, shell_ui: &mut Ui, ctx: &egui::Context, p: Pale
     let nav_rect = Rect::from_min_max(
         header_rect.min,
         pos2(
-            (header_rect.right() - 328.0).max(header_rect.left() + 120.0),
+            (header_rect.right() - 320.0).max(header_rect.left() + 120.0),
             header_rect.bottom(),
         ),
     );
@@ -60,18 +72,20 @@ pub fn header(app: &mut OctoApp, shell_ui: &mut Ui, ctx: &egui::Context, p: Pale
         app.select_tab(tab);
     }
 
-    let ctrl_rect = Rect::from_min_max(
-        pos2(header_rect.right() - 340.0, header_rect.top()),
-        header_rect.max,
+    let win_ctrl_w = 104.0;
+    let win_ctrl_h = 30.0;
+    let win_ctrl_rect = Rect::from_min_max(
+        pos2(full_rect.right() - win_ctrl_w - 2.0, full_rect.top() + 2.0),
+        pos2(full_rect.right() - 2.0, full_rect.top() + win_ctrl_h + 2.0),
     );
-    let mut ctrl_ui = shell_ui.new_child(
+    let mut win_ctrl_ui = shell_ui.new_child(
         egui::UiBuilder::new()
-            .max_rect(ctrl_rect)
+            .max_rect(win_ctrl_rect)
             .layout(Layout::right_to_left(Align::Center)),
     );
-    ctrl_ui.spacing_mut().item_spacing.x = 6.0;
+    win_ctrl_ui.spacing_mut().item_spacing.x = 6.0;
     if icon_button(
-        &mut ctrl_ui,
+        &mut win_ctrl_ui,
         icons::CLOSE,
         tokens::ICON_LG,
         p.text_primary,
@@ -86,13 +100,21 @@ pub fn header(app: &mut OctoApp, shell_ui: &mut Ui, ctx: &egui::Context, p: Pale
     } else {
         icons::MAXIMIZE
     };
-    if icon_button(&mut ctrl_ui, max_glyph, tokens::ICON_LG, p.text_primary, p).clicked() {
+    if icon_button(
+        &mut win_ctrl_ui,
+        max_glyph,
+        tokens::ICON_LG,
+        p.text_primary,
+        p,
+    )
+    .clicked()
+    {
         let next = !ctx.input(|i| i.viewport().maximized.unwrap_or(false));
         app.is_maximized = next;
         ctx.send_viewport_cmd(ViewportCommand::Maximized(next));
     }
     if icon_button(
-        &mut ctrl_ui,
+        &mut win_ctrl_ui,
         icons::MINIMIZE,
         tokens::ICON_LG,
         p.text_primary,
@@ -102,6 +124,17 @@ pub fn header(app: &mut OctoApp, shell_ui: &mut Ui, ctx: &egui::Context, p: Pale
     {
         ctx.send_viewport_cmd(ViewportCommand::Minimized(true));
     }
+
+    let ctrl_rect = Rect::from_min_max(
+        pos2(header_rect.right() - 312.0, win_ctrl_rect.top()),
+        pos2(win_ctrl_rect.left() - 6.0, win_ctrl_rect.bottom()),
+    );
+    let mut ctrl_ui = shell_ui.new_child(
+        egui::UiBuilder::new()
+            .max_rect(ctrl_rect)
+            .layout(Layout::right_to_left(Align::Center)),
+    );
+    ctrl_ui.spacing_mut().item_spacing.x = 6.0;
     if icon_button(
         &mut ctrl_ui,
         icons::GEAR,
@@ -135,6 +168,21 @@ pub fn header(app: &mut OctoApp, shell_ui: &mut Ui, ctx: &egui::Context, p: Pale
         && outlined_button(&mut ctrl_ui, "Update", p, !app.busy).clicked()
     {
         app.emit(Message::CheckLauncherUpdate);
+    }
+
+    let nav_used = nav_ui.min_rect();
+    let win_ctrl_used = win_ctrl_ui.min_rect();
+    let ctrl_used = ctrl_ui.min_rect();
+    let on_empty_header = ctx.input(|i| {
+        i.pointer.interact_pos().is_some_and(|pos| {
+            drag_rect.contains(pos)
+                && !nav_used.contains(pos)
+                && !win_ctrl_used.contains(pos)
+                && !ctrl_used.contains(pos)
+        })
+    });
+    if on_empty_header && ctx.input(|i| i.pointer.button_pressed(egui::PointerButton::Primary)) {
+        ctx.send_viewport_cmd(ViewportCommand::StartDrag);
     }
 }
 
@@ -361,7 +409,7 @@ pub fn draw_resize_handles(ctx: &egui::Context) {
         ),
         (
             Rect::from_min_max(
-                pos2(rect.right() - e, rect.top() + e),
+                pos2(rect.right() - e, rect.top() + 36.0),
                 pos2(rect.right(), rect.bottom() - e),
             ),
             ResizeDirection::East,
@@ -373,11 +421,10 @@ pub fn draw_resize_handles(ctx: &egui::Context) {
         .order(egui::Order::Foreground)
         .show(ctx, |ui| {
             for (i, (r, dir, cursor)) in zones.into_iter().enumerate() {
-                let resp = ui.interact(r, egui::Id::unique(("resize_edge", i)), Sense::drag());
-                if resp.hovered() || resp.dragged() {
-                    ctx.set_cursor_icon(cursor);
-                }
-                if resp.drag_started() {
+                let resp = ui
+                    .interact(r, egui::Id::unique(("resize_edge", i)), Sense::drag())
+                    .on_hover_cursor(cursor);
+                if resp.drag_started_by(egui::PointerButton::Primary) {
                     ctx.send_viewport_cmd(ViewportCommand::BeginResize(dir));
                 }
             }
