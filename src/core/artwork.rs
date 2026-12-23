@@ -121,7 +121,7 @@ fn http_client() -> Result<reqwest::Client, String> {
         .map_err(|e| format!("HTTP client error: {e}"))
 }
 
-async fn download_to_cache<F: FnMut(u8)>(
+async fn download_to_cache<F: FnMut(u8) + Send>(
     id: &str,
     url: &str,
     is_thumb: bool,
@@ -181,7 +181,7 @@ pub async fn ensure_artwork_file(
     download_to_cache(&id, &url, is_thumb, &mut |_| {}).await
 }
 
-pub async fn ensure_artwork_with_progress<F: FnMut(u8)>(
+pub async fn ensure_artwork_with_progress<F: FnMut(u8) + Send>(
     id: String,
     primary_url: String,
     fallback_url: String,

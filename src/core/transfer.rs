@@ -18,6 +18,8 @@ const CONNECT_TIMEOUT: Duration = Duration::from_secs(15);
 const READ_TIMEOUT: Duration = Duration::from_secs(30);
 const TCP_KEEPALIVE: Duration = Duration::from_secs(30);
 const MAX_CONCURRENT_DOWNLOADS: usize = 3;
+const MIN_SPLIT_FILE_BYTES: u64 = 8 * 1024 * 1024;
+const SPLIT_CONNECTIONS: usize = 4;
 const MAX_TRANSFER_ATTEMPTS: usize = 5;
 const RETRY_BACKOFF_SECS: [u64; 4] = [1, 2, 4, 8];
 const DEFAULT_UA: &str = "octolauncher/0.1";
@@ -399,6 +401,272 @@ where
     AttemptOutcome::Done(newly_downloaded)
 }
 
+async fn supports_range_requests(client: &reqwest::Client, url: &str) -> bool {
+    let Ok(resp) = client.head(url).send().await else {
+        return false;
+    };
+    resp.headers()
+        .get(reqwest::header::ACCEPT_RANGES)
+        .and_then(|v| v.to_str().ok())
+        .is_some_and(|v| v.eq_ignore_ascii_case("bytes"))
+}
+
+fn chunk_path(dest: &Path, idx: usize) -> PathBuf {
+    PathBuf::from(format!("{}.part.{idx}", dest.display()))
+}
+
+async fn remove_chunk_files(dest: &Path) {
+    for idx in 0..SPLIT_CONNECTIONS {
+        let _ = tokio::fs::remove_file(chunk_path(dest, idx)).await;
+    }
+}
+
+struct SplitTransferCtx<'a> {
+    client: &'a reqwest::Client,
+    url: &'a str,
+    total_file_bytes: u64,
+    cancel: Option<&'a AtomicBool>,
+    progress_cb: std::sync::Mutex<&'a mut (dyn FnMut(TransferProgress) + Send)>,
+    downloaded_total: std::sync::atomic::AtomicU64,
+}
+
+async fn download_chunk_range(
+    ctx: &SplitTransferCtx<'_>,
+    path: &Path,
+    start: u64,
+    end: u64,
+) -> Result<u64> {
+    let expected_len = end - start + 1;
+    let mut newly_downloaded = 0u64;
+
+    for attempt in 1..=MAX_TRANSFER_ATTEMPTS {
+        if is_cancelled(ctx.cancel) {
+            bail!("Download cancelled");
+        }
+        let existing = tokio::fs::metadata(path)
+            .await
+            .ok()
+            .filter(|m| m.is_file() && m.len() <= expected_len)
+            .map(|m| m.len())
+            .unwrap_or(0);
+
+        if existing == expected_len {
+            if attempt == 1 && existing > 0 {
+                let done = ctx.downloaded_total.fetch_add(existing, Ordering::Relaxed) + existing;
+                if let Ok(mut cb) = ctx.progress_cb.lock() {
+                    cb(TransferProgress {
+                        delta_bytes: existing,
+                        fraction: (done as f32 / ctx.total_file_bytes as f32).clamp(0.0, 1.0),
+                    });
+                }
+            }
+            return Ok(newly_downloaded);
+        }
+
+        if attempt == 1 && existing > 0 {
+            let done = ctx.downloaded_total.fetch_add(existing, Ordering::Relaxed) + existing;
+            if let Ok(mut cb) = ctx.progress_cb.lock() {
+                cb(TransferProgress {
+                    delta_bytes: existing,
+                    fraction: (done as f32 / ctx.total_file_bytes as f32).clamp(0.0, 1.0),
+                });
+            }
+        }
+
+        let range_start = start + existing;
+        let resp = match ctx
+            .client
+            .get(ctx.url)
+            .header(reqwest::header::RANGE, format!("bytes={range_start}-{end}"))
+            .send()
+            .await
+        {
+            Ok(resp) => resp,
+            Err(err) => {
+                if attempt == MAX_TRANSFER_ATTEMPTS {
+                    return Err(err.into());
+                }
+                sleep_or_cancel(retry_delay(attempt), ctx.cancel).await?;
+                continue;
+            }
+        };
+
+        let status = resp.status();
+        if status != StatusCode::PARTIAL_CONTENT {
+            let err = anyhow::anyhow!("Expected 206 Partial Content for range chunk, got {status}");
+            if attempt == MAX_TRANSFER_ATTEMPTS || !is_retryable_status(status) {
+                return Err(err);
+            }
+            sleep_or_cancel(retry_delay(attempt), ctx.cancel).await?;
+            continue;
+        }
+
+        let raw_file = if existing > 0 {
+            tokio::fs::OpenOptions::new()
+                .append(true)
+                .open(path)
+                .await?
+        } else {
+            tokio::fs::File::create(path).await?
+        };
+        let mut writer = tokio::io::BufWriter::with_capacity(IO_BUF_SIZE, raw_file);
+        let mut stream = resp.bytes_stream();
+        let mut last_tick = Instant::now();
+        let mut pending_delta = 0u64;
+        let mut stream_err = None;
+
+        while let Some(chunk) = stream.next().await {
+            if is_cancelled(ctx.cancel) {
+                let _ = writer.flush().await;
+                bail!("Download cancelled");
+            }
+            match chunk {
+                Ok(bytes) => {
+                    writer.write_all(&bytes).await?;
+                    let n = bytes.len() as u64;
+                    newly_downloaded += n;
+                    pending_delta += n;
+                    ctx.downloaded_total.fetch_add(n, Ordering::Relaxed);
+                    if last_tick.elapsed() >= PROGRESS_INTERVAL {
+                        last_tick = Instant::now();
+                        let done = ctx.downloaded_total.load(Ordering::Relaxed);
+                        if let Ok(mut cb) = ctx.progress_cb.lock() {
+                            cb(TransferProgress {
+                                delta_bytes: pending_delta,
+                                fraction: (done as f32 / ctx.total_file_bytes as f32)
+                                    .clamp(0.0, 1.0),
+                            });
+                        }
+                        pending_delta = 0;
+                    }
+                }
+                Err(err) => {
+                    stream_err = Some(err);
+                    break;
+                }
+            }
+        }
+
+        let _ = writer.flush().await;
+        drop(writer);
+
+        if pending_delta > 0 {
+            let done = ctx.downloaded_total.load(Ordering::Relaxed);
+            if let Ok(mut cb) = ctx.progress_cb.lock() {
+                cb(TransferProgress {
+                    delta_bytes: pending_delta,
+                    fraction: (done as f32 / ctx.total_file_bytes as f32).clamp(0.0, 1.0),
+                });
+            }
+        }
+
+        if let Some(err) = stream_err {
+            if attempt == MAX_TRANSFER_ATTEMPTS {
+                return Err(err.into());
+            }
+            sleep_or_cancel(retry_delay(attempt), ctx.cancel).await?;
+            continue;
+        }
+
+        let final_len = tokio::fs::metadata(path)
+            .await
+            .map(|m| m.len())
+            .unwrap_or(0);
+        if final_len == expected_len {
+            return Ok(newly_downloaded);
+        }
+        let _ = tokio::fs::remove_file(path).await;
+        if attempt == MAX_TRANSFER_ATTEMPTS {
+            bail!(
+                "Incomplete chunk for {} (expected {expected_len}, got {final_len})",
+                path.display()
+            );
+        }
+        sleep_or_cancel(retry_delay(attempt), ctx.cancel).await?;
+    }
+
+    bail!("Exhausted retries for chunk {}", path.display())
+}
+
+async fn download_split_to_file<F>(
+    client: &reqwest::Client,
+    url: &str,
+    dest: &Path,
+    tmp: &Path,
+    total_bytes: u64,
+    opts: DownloadOptions<'_>,
+    on_progress: &mut F,
+) -> Result<u64>
+where
+    F: FnMut(TransferProgress) + Send,
+{
+    let chunk_size = total_bytes.div_ceil(SPLIT_CONNECTIONS as u64);
+    let ctx = SplitTransferCtx {
+        client,
+        url,
+        total_file_bytes: total_bytes,
+        cancel: opts.cancel,
+        progress_cb: std::sync::Mutex::new(on_progress),
+        downloaded_total: std::sync::atomic::AtomicU64::new(0),
+    };
+
+    let futs = (0..SPLIT_CONNECTIONS).map(|idx| {
+        let start = idx as u64 * chunk_size;
+        let end = ((idx + 1) as u64 * chunk_size - 1).min(total_bytes - 1);
+        let path = chunk_path(dest, idx);
+        let ctx_ref = &ctx;
+        async move { download_chunk_range(ctx_ref, &path, start, end).await }
+    });
+
+    let results = futures::future::try_join_all(futs).await?;
+    let total_newly_downloaded: u64 = results.into_iter().sum();
+
+    let raw_out = tokio::fs::File::create(tmp).await?;
+    let mut writer = tokio::io::BufWriter::with_capacity(IO_BUF_SIZE, raw_out);
+    let mut hasher = opts.hash.map(|spec| InlineHasher::new(spec.algo));
+    let mut buf = vec![0u8; IO_BUF_SIZE];
+
+    for idx in 0..SPLIT_CONNECTIONS {
+        let path = chunk_path(dest, idx);
+        let mut reader = tokio::fs::File::open(&path).await?;
+        loop {
+            let n = tokio::io::AsyncReadExt::read(&mut reader, &mut buf).await?;
+            if n == 0 {
+                break;
+            }
+            writer.write_all(&buf[..n]).await?;
+            if let Some(ref mut h) = hasher {
+                h.update(&buf[..n]);
+            }
+        }
+    }
+    writer.flush().await?;
+    drop(writer);
+
+    if let (Some(spec), Some(h)) = (opts.hash, hasher) {
+        let actual = h.finalize_hex();
+        if !actual.eq_ignore_ascii_case(spec.expected_hex) {
+            let _ = tokio::fs::remove_file(tmp).await;
+            remove_chunk_files(dest).await;
+            bail!(
+                "Checksum mismatch for {} (expected {}, got {actual})",
+                dest.display(),
+                spec.expected_hex
+            );
+        }
+    }
+
+    tokio::fs::rename(tmp, dest).await?;
+    remove_chunk_files(dest).await;
+    if let Ok(mut cb) = ctx.progress_cb.lock() {
+        cb(TransferProgress {
+            delta_bytes: 0,
+            fraction: 1.0,
+        });
+    }
+    Ok(total_newly_downloaded)
+}
+
 pub async fn download_to_file<F>(
     client: &reqwest::Client,
     url: &str,
@@ -407,7 +675,7 @@ pub async fn download_to_file<F>(
     mut on_progress: F,
 ) -> Result<u64>
 where
-    F: FnMut(TransferProgress),
+    F: FnMut(TransferProgress) + Send,
 {
     if is_cancelled(opts.cancel) {
         bail!("Download cancelled");
@@ -443,6 +711,24 @@ where
         .context("Download concurrency limiter closed")?;
 
     let tmp = PathBuf::from(format!("{}.part", dest.display()));
+    let has_split_chunks = chunk_path(dest, 0).is_file();
+    if let Some(total_bytes) = opts.expected_size
+        && total_bytes >= MIN_SPLIT_FILE_BYTES
+        && (!tmp.is_file() || has_split_chunks)
+        && (has_split_chunks || supports_range_requests(client, url).await)
+    {
+        return download_split_to_file(
+            client,
+            url,
+            dest,
+            &tmp,
+            total_bytes,
+            opts,
+            &mut on_progress,
+        )
+        .await;
+    }
+
     let mut total_newly_downloaded = 0u64;
 
     for attempt in 1..=MAX_TRANSFER_ATTEMPTS {
