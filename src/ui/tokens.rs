@@ -7,7 +7,6 @@ pub const FONT_HEADING: f32 = 14.0;
 pub const FONT_NAV_TAB: f32 = 18.0;
 pub const FONT_SECTION: f32 = 16.0;
 pub const FONT_CTA: f32 = 17.0;
-pub const FONT_PANEL_TITLE: f32 = 18.0;
 pub const FONT_MODAL_TITLE: f32 = 19.0;
 
 pub const ICON_XS: f32 = 12.0;

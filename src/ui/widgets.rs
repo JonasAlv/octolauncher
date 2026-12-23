@@ -330,36 +330,114 @@ pub fn primary_cta_button(ui: &mut Ui, label: &str, p: Palette, enabled: bool) -
     let font = p.display_font_id(tokens::FONT_CTA);
     let galley = ui
         .painter()
-        .layout_no_wrap(label.to_owned(), font.clone(), p.accent_text);
-    let size = Vec2::new(galley.size().x + 68.0, galley.size().y + 22.0);
+        .layout_no_wrap(label.to_owned(), font.clone(), p.text_primary);
+    let size = Vec2::new(galley.size().x + 76.0, galley.size().y + 24.0);
     let sense = if enabled {
         Sense::click()
     } else {
         Sense::hover()
     };
     let (rect, resp) = ui.allocate_exact_size(size, sense);
-    let (bg, fg, border_col, border_w) = if !enabled {
-        (p.elevated, p.text_muted, p.divider, 1.0)
+    let painter = ui.painter();
+    let (top_col, mid_col, bot_col, outer_col, inner_col, fg) = if !enabled {
+        (
+            Color32::from_rgb(0x2A, 0x26, 0x22),
+            Color32::from_rgb(0x32, 0x2E, 0x29),
+            Color32::from_rgb(0x1E, 0x1B, 0x18),
+            p.divider,
+            Color32::from_rgb(0x3D, 0x38, 0x32),
+            p.text_muted,
+        )
+    } else if resp.is_pointer_button_down_on() {
+        (
+            Color32::from_rgb(0x2E, 0x16, 0x09),
+            Color32::from_rgb(0x5E, 0x2F, 0x10),
+            Color32::from_rgb(0x3B, 0x1D, 0x0A),
+            Color32::from_rgb(0x8C, 0x73, 0x3A),
+            Color32::from_rgb(0xE2, 0x9F, 0x17),
+            p.cta_border,
+        )
+    } else if resp.hovered() {
+        (
+            Color32::from_rgb(0x61, 0x30, 0x12),
+            Color32::from_rgb(0xA6, 0x54, 0x1A),
+            Color32::from_rgb(0x3D, 0x1D, 0x0A),
+            Color32::from_rgb(0x9E, 0x96, 0x82),
+            Color32::from_rgb(0xE2, 0x9F, 0x17),
+            p.cta_border,
+        )
     } else {
-        let fill = if resp.hovered() {
-            p.cta_hover
-        } else {
-            p.accent
-        };
-        (fill, p.accent_text, p.cta_border, 1.5)
+        (
+            Color32::from_rgb(0x46, 0x23, 0x0E),
+            Color32::from_rgb(0x78, 0x3B, 0x14),
+            Color32::from_rgb(0x29, 0x13, 0x07),
+            Color32::from_rgb(0x6B, 0x67, 0x5E),
+            Color32::from_rgb(0x9E, 0x7B, 0x36),
+            p.text_primary,
+        )
     };
-    ui.painter().rect_filled(rect, CornerRadius::ZERO, bg);
-    if border_w > 0.0 {
-        ui.painter().rect_stroke(
-            rect,
-            CornerRadius::ZERO,
-            Stroke::new(border_w, border_col),
-            egui::StrokeKind::Inside,
-        );
+
+    let mid_y = rect.center().y;
+    let mut mesh = egui::Mesh::default();
+    mesh.colored_vertex(rect.left_top(), top_col);
+    mesh.colored_vertex(rect.right_top(), top_col);
+    mesh.colored_vertex(pos2(rect.right(), mid_y), mid_col);
+    mesh.colored_vertex(pos2(rect.left(), mid_y), mid_col);
+    mesh.colored_vertex(rect.right_bottom(), bot_col);
+    mesh.colored_vertex(rect.left_bottom(), bot_col);
+    mesh.add_triangle(0, 1, 2);
+    mesh.add_triangle(0, 2, 3);
+    mesh.add_triangle(3, 2, 4);
+    mesh.add_triangle(3, 4, 5);
+    painter.add(mesh);
+
+    painter.rect_stroke(
+        rect,
+        CornerRadius::ZERO,
+        Stroke::new(1.5, outer_col),
+        egui::StrokeKind::Inside,
+    );
+    painter.rect_stroke(
+        rect.shrink(2.0),
+        CornerRadius::ZERO,
+        Stroke::new(1.0, Color32::from_rgb(0x0F, 0x0C, 0x0A)),
+        egui::StrokeKind::Inside,
+    );
+    painter.rect_stroke(
+        rect.shrink(3.0),
+        CornerRadius::ZERO,
+        Stroke::new(1.0, inner_col),
+        egui::StrokeKind::Inside,
+    );
+
+    let cap_r = 4.5;
+    for cx in [rect.left(), rect.right()] {
+        let cy = rect.center().y;
+        let pts = vec![
+            pos2(cx, cy - cap_r),
+            pos2(cx + cap_r, cy),
+            pos2(cx, cy + cap_r),
+            pos2(cx - cap_r, cy),
+        ];
+        painter.add(egui::Shape::convex_polygon(
+            pts,
+            Color32::from_rgb(0x2B, 0x28, 0x24),
+            Stroke::new(1.0, outer_col),
+        ));
+        let inner_r = 2.0;
+        let ipts = vec![
+            pos2(cx, cy - inner_r),
+            pos2(cx + inner_r, cy),
+            pos2(cx, cy + inner_r),
+            pos2(cx - inner_r, cy),
+        ];
+        painter.add(egui::Shape::convex_polygon(ipts, inner_col, Stroke::NONE));
     }
-    let fg_galley = ui.painter().layout_no_wrap(label.to_owned(), font, fg);
-    ui.painter()
-        .galley(rect.center() - fg_galley.size() * 0.5, fg_galley, fg);
+
+    let fg_galley = painter.layout_no_wrap(label.to_owned(), font, fg);
+    let text_pos = rect.center() - fg_galley.size() * 0.5;
+    paint_galley(painter, text_pos, fg_galley, fg, p);
+
     if enabled {
         resp.on_hover_cursor(CursorIcon::PointingHand)
     } else {

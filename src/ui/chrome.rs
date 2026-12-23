@@ -126,7 +126,7 @@ pub fn header(
     }
 
     let ctrl_rect = Rect::from_min_max(
-        pos2(header_rect.right() - 312.0, win_ctrl_rect.top()),
+        pos2(header_rect.right() - 346.0, win_ctrl_rect.top()),
         pos2(win_ctrl_rect.left() - 6.0, win_ctrl_rect.bottom()),
     );
     let mut ctrl_ui = shell_ui.new_child(
@@ -142,12 +142,29 @@ pub fn header(
         p.text_primary,
         p,
     )
+    .on_hover_text("Settings")
     .clicked()
     {
         app.show_settings = true;
     }
+    if icon_button(
+        &mut ctrl_ui,
+        icons::GIT_FORK,
+        tokens::ICON_LG,
+        p.text_primary,
+        p,
+    )
+    .on_hover_text("GitHub")
+    .clicked()
+    {
+        app.emit(Message::OpenUrl(format!(
+            "https://github.com/{}",
+            SERVER.github_repo
+        )));
+    }
     egui::ComboBox::from_id_salt("locale_picker")
         .width(64.0)
+        .height(24.0)
         .selected_text(
             RichText::new(app.prefs.locale.tag())
                 .size(tokens::FONT_CAPTION)
@@ -164,10 +181,23 @@ pub fn header(
                 }
             }
         });
-    if app.available_launcher_update.is_some()
-        && outlined_button(&mut ctrl_ui, "Update", p, !app.busy).clicked()
-    {
-        app.emit(Message::CheckLauncherUpdate);
+    if app.available_launcher_update.is_some() {
+        let btn = egui::Button::new(
+            RichText::new("Update")
+                .size(tokens::FONT_CAPTION)
+                .color(p.accent_fg),
+        )
+        .fill(p.card)
+        .stroke(egui::Stroke::new(1.0, p.card_border))
+        .corner_radius(egui::CornerRadius::ZERO)
+        .min_size(Vec2::new(0.0, 22.0));
+        if ctrl_ui
+            .add_enabled(!app.busy, btn)
+            .on_hover_cursor(egui::CursorIcon::PointingHand)
+            .clicked()
+        {
+            app.emit(Message::CheckLauncherUpdate);
+        }
     }
 
     let nav_used = nav_ui.min_rect();

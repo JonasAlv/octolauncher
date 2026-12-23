@@ -116,6 +116,22 @@ fn natural_cmp(a: &str, b: &str) -> std::cmp::Ordering {
     ia.peek().is_some().cmp(&ib.peek().is_some())
 }
 
+fn extra_proton_dirs() -> Vec<PathBuf> {
+    let mut dirs = vec![PathBuf::from("/usr/share/steam/compatibilitytools.d")];
+    if let Some(raw) = std::env::var_os("STEAM_EXTRA_COMPAT_TOOLS_PATHS") {
+        dirs.extend(std::env::split_paths(&raw));
+    }
+    if let Some(home) = std::env::var_os("HOME").map(PathBuf::from) {
+        dirs.extend([
+            home.join(".config/heroic/tools/proton"),
+            home.join(".var/app/com.heroicgameslauncher.hgl/config/heroic/tools/proton"),
+            home.join(".local/share/lutris/runners/wine"),
+            home.join(".var/app/net.lutris.Lutris/data/lutris/runners/wine"),
+        ]);
+    }
+    dirs
+}
+
 pub fn list_proton_versions() -> Vec<ProtonInstall> {
     let mut by_path: BTreeMap<PathBuf, ProtonInstall> = BTreeMap::new();
     for root in existing_steam_roots() {
@@ -123,6 +139,11 @@ pub fn list_proton_versions() -> Vec<ProtonInstall> {
             .into_iter()
             .chain(scan_proton_dir(&root.join("compatibilitytools.d"), false))
         {
+            by_path.entry(install.path.clone()).or_insert(install);
+        }
+    }
+    for dir in extra_proton_dirs() {
+        for install in scan_proton_dir(&dir, false) {
             by_path.entry(install.path.clone()).or_insert(install);
         }
     }

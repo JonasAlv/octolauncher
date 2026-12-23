@@ -147,6 +147,7 @@ pub struct OctoApp {
     pub(super) default_bg_accent: Option<(f32, f32, f32)>,
     pub(super) background_tex: Option<TextureHandle>,
     pub(super) default_background_tex: TextureHandle,
+    pub(super) hero_banner_tex: TextureHandle,
     pub(super) active_tab: Tab,
     pub(super) show_settings: bool,
     pub(super) pending_install_after_pick: bool,
@@ -263,6 +264,11 @@ impl OctoApp {
             decode_to_color_image(default_bg_bytes),
             TextureOptions::LINEAR,
         );
+        let hero_banner_tex = ctx.load_texture(
+            "hero_banner",
+            decode_to_color_image(include_bytes!("../../assets/backgrounds/hero_2.jpg")),
+            TextureOptions::LINEAR,
+        );
         let palette = Palette::resolve(artwork_accent.or(default_bg_accent));
         palette.apply_visuals(ctx);
 
@@ -305,6 +311,7 @@ impl OctoApp {
             default_bg_accent,
             background_tex,
             default_background_tex,
+            hero_banner_tex,
             active_tab: Tab::News,
             show_settings: false,
             pending_install_after_pick: false,
