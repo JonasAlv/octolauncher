@@ -410,6 +410,7 @@ where
     if let Some(ref piece) = manifest.piece {
         on_progress(UpdateProgress {
             current_file: "Downloading Forever client piece...".to_string(),
+            active_lines: Vec::new(),
             files_done: 0,
             files_total: piece.files.len().max(1),
             bytes_done: done_bytes,
@@ -442,6 +443,7 @@ where
 
     on_progress(UpdateProgress {
         current_file: format!("Forever {} (BitTorrent)", manifest.version),
+        active_lines: Vec::new(),
         files_done: 0,
         files_total: 1,
         bytes_done: done_bytes,
@@ -457,6 +459,7 @@ where
         |done, total, state, speed| {
             on_progress(UpdateProgress {
                 current_file: format!("Forever {} — {state}", manifest.version),
+                active_lines: Vec::new(),
                 files_done: usize::from(done >= total && total > 0),
                 files_total: 1,
                 bytes_done: done,
@@ -481,6 +484,7 @@ where
         let p_dir = piece_dir(forever_dir, &piece.id);
         on_progress(UpdateProgress {
             current_file: "Installing Forever client piece...".to_string(),
+            active_lines: Vec::new(),
             files_done: 1,
             files_total: 1,
             bytes_done: done_bytes,

@@ -175,25 +175,32 @@ impl OctoApp {
                 if p.bytes_total > 0 {
                     let ratio = (p.bytes_done as f32 / p.bytes_total as f32).clamp(0.0, 1.0);
                     self.progress = Some(ratio);
-                    let pct = ratio * 100.0;
-                    let done_mb = p.bytes_done as f64 / (1024.0 * 1024.0);
-                    let total_mb = p.bytes_total as f64 / (1024.0 * 1024.0);
-                    self.status_line = match p.speed {
-                        Some(ref spd) => format!(
-                            "{} {pct:.1}% ({done_mb:.1} / {total_mb:.1} MB) • {spd}",
-                            p.current_file
-                        ),
-                        None => format!(
-                            "{} {pct:.1}% ({done_mb:.1} / {total_mb:.1} MB)",
-                            p.current_file
-                        ),
-                    };
+                    if !p.active_lines.is_empty() {
+                        self.active_download_lines = p.active_lines;
+                    } else {
+                        self.active_download_lines.clear();
+                        let pct = ratio * 100.0;
+                        let done_mb = p.bytes_done as f64 / (1024.0 * 1024.0);
+                        let total_mb = p.bytes_total as f64 / (1024.0 * 1024.0);
+                        self.status_line = match p.speed {
+                            Some(ref spd) => format!(
+                                "{} {pct:.1}% ({done_mb:.1} / {total_mb:.1} MB) • {spd}",
+                                p.current_file
+                            ),
+                            None => format!(
+                                "{} {pct:.1}% ({done_mb:.1} / {total_mb:.1} MB)",
+                                p.current_file
+                            ),
+                        };
+                    }
                 } else if p.files_total > 0 {
+                    self.active_download_lines.clear();
                     self.progress =
                         Some((p.files_done as f32 / p.files_total as f32).clamp(0.0, 1.0));
                     self.status_line =
                         format!("{} ({}/{})", p.current_file, p.files_done, p.files_total);
                 } else {
+                    self.active_download_lines.clear();
                     self.status_line = p.current_file;
                 }
                 Some(Task::none())
@@ -207,6 +214,7 @@ impl OctoApp {
             Message::VerifyFinished(res) => {
                 self.busy = false;
                 self.progress = None;
+                self.active_download_lines.clear();
                 match res {
                     Ok((done_bytes, _total_bytes)) => {
                         let mb = done_bytes as f64 / (1024.0 * 1024.0);

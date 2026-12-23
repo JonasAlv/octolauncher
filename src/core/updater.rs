@@ -1,3 +1,4 @@
+use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
@@ -12,7 +13,9 @@ use crate::config::SERVER;
 use crate::core::torrent;
 use crate::core::transfer::{self, DownloadOptions, HashAlgo, HashSpec};
 
-const MAX_CONCURRENT_DOWNLOADS: usize = 4;
+const MAX_CONCURRENT_DOWNLOADS: usize = 3;
+const SPEED_WINDOW: Duration = Duration::from_millis(250);
+const EMIT_INTERVAL: Duration = Duration::from_millis(180);
 
 #[derive(Debug, Clone, Deserialize)]
 #[serde(tag = "type", rename_all = "lowercase")]
@@ -55,11 +58,70 @@ impl ManifestEnvelope {
 #[derive(Debug, Clone)]
 pub struct UpdateProgress {
     pub current_file: String,
+    pub active_lines: Vec<String>,
     pub files_done: usize,
     pub files_total: usize,
     pub bytes_done: u64,
     pub bytes_total: u64,
     pub speed: Option<String>,
+}
+
+struct ActiveFileProgress {
+    bytes_done: u64,
+    bytes_total: u64,
+    window_bytes: u64,
+    window_started: Instant,
+    speed: Option<String>,
+}
+
+struct ActiveDownloads {
+    files: BTreeMap<String, ActiveFileProgress>,
+    last_emit: Instant,
+}
+
+impl ActiveDownloads {
+    fn new() -> Self {
+        Self {
+            files: BTreeMap::new(),
+            last_emit: Instant::now() - EMIT_INTERVAL,
+        }
+    }
+
+    fn record_chunk(&mut self, name: &str, delta_bytes: u64, total_bytes: u64) {
+        let entry = self
+            .files
+            .entry(name.to_string())
+            .or_insert_with(|| ActiveFileProgress {
+                bytes_done: 0,
+                bytes_total: total_bytes,
+                window_bytes: 0,
+                window_started: Instant::now(),
+                speed: None,
+            });
+        entry.bytes_done = entry.bytes_done.saturating_add(delta_bytes);
+        entry.window_bytes = entry.window_bytes.saturating_add(delta_bytes);
+        let elapsed = entry.window_started.elapsed();
+        if elapsed >= SPEED_WINDOW {
+            let bps = entry.window_bytes as f64 / elapsed.as_secs_f64();
+            entry.speed = Some(format_speed(bps));
+            entry.window_started = Instant::now();
+            entry.window_bytes = 0;
+        }
+    }
+
+    fn format_lines(&self) -> Vec<String> {
+        self.files
+            .iter()
+            .map(|(name, st)| {
+                let done_mb = st.bytes_done as f64 / (1024.0 * 1024.0);
+                let total_mb = st.bytes_total as f64 / (1024.0 * 1024.0);
+                match st.speed.as_deref() {
+                    Some(spd) => format!("{name} {spd} {done_mb:.1}/{total_mb:.1} MB"),
+                    None => format!("{name} {done_mb:.1}/{total_mb:.1} MB"),
+                }
+            })
+            .collect()
+    }
 }
 
 #[derive(Debug, Clone)]
@@ -144,6 +206,7 @@ where
             |done, total, label, speed| {
                 on_progress(UpdateProgress {
                     current_file: label.to_string(),
+                    active_lines: Vec::new(),
                     files_done: 0,
                     files_total: 0,
                     bytes_done: done,
@@ -218,6 +281,7 @@ where
             last_verify_tick = Instant::now();
             on_progress(UpdateProgress {
                 current_file: format!("Verifying {rel_str}"),
+                active_lines: Vec::new(),
                 files_done: idx,
                 files_total: entries.len(),
                 bytes_done: 0,
@@ -252,7 +316,7 @@ where
     let files_total = to_download.len();
     let bytes_done = Arc::new(AtomicU64::new(0));
     let files_done = Arc::new(AtomicUsize::new(0));
-    let speed_state = Arc::new(Mutex::new((Instant::now(), 0u64, None::<String>)));
+    let active_downloads = Arc::new(Mutex::new(ActiveDownloads::new()));
     let on_progress = Arc::new(Mutex::new(on_progress));
     let base_url = SERVER.endpoints.base_url.clone();
 
@@ -265,7 +329,7 @@ where
             let cancel = Arc::clone(&cancel);
             let bytes_done = Arc::clone(&bytes_done);
             let files_done = Arc::clone(&files_done);
-            let speed_state = Arc::clone(&speed_state);
+            let active_downloads = Arc::clone(&active_downloads);
             let on_progress = Arc::clone(&on_progress);
 
             async move {
@@ -273,40 +337,35 @@ where
                     bail!("Update cancelled");
                 }
                 let rel_unix = entry.rel_path.to_string_lossy().replace('\\', "/");
+                let short_name = rel_unix.rsplit('/').next().unwrap_or(&rel_unix).to_string();
                 let url = format!("{base_url}/api/file/{version}/{rel_unix}");
                 let dest = client_dir.join(&entry.rel_path);
 
-                let pending = Arc::new(AtomicU64::new(0));
-                let pending_cb = Arc::clone(&pending);
                 let bytes_done_cb = Arc::clone(&bytes_done);
                 let files_done_cb = Arc::clone(&files_done);
-                let speed_state_cb = Arc::clone(&speed_state);
+                let active_cb = Arc::clone(&active_downloads);
                 let on_progress_cb = Arc::clone(&on_progress);
-                let rel_label = rel_unix.clone();
+                let name_cb = short_name.clone();
+                let entry_size = entry.size;
 
                 let progress_cb = move |p: transfer::TransferProgress| {
                     if p.delta_bytes > 0 {
                         bytes_done_cb.fetch_add(p.delta_bytes, Ordering::Relaxed);
-                        pending_cb.fetch_add(p.delta_bytes, Ordering::Relaxed);
                     }
-                    if let Ok(mut st) = speed_state_cb.try_lock() {
-                        let flushed = pending_cb.swap(0, Ordering::Relaxed);
-                        st.1 += flushed;
-                        let elapsed = st.0.elapsed();
-                        if elapsed >= Duration::from_millis(250) {
-                            let bps = st.1 as f64 / elapsed.as_secs_f64();
-                            st.2 = Some(format_speed(bps));
-                            st.0 = Instant::now();
-                            st.1 = 0;
-                        }
-                        if let Ok(mut cb) = on_progress_cb.try_lock() {
+                    if let Ok(mut active) = active_cb.try_lock() {
+                        active.record_chunk(&name_cb, p.delta_bytes, entry_size);
+                        if active.last_emit.elapsed() >= EMIT_INTERVAL
+                            && let Ok(mut cb) = on_progress_cb.try_lock()
+                        {
+                            active.last_emit = Instant::now();
                             cb(UpdateProgress {
-                                current_file: rel_label.clone(),
+                                current_file: name_cb.clone(),
+                                active_lines: active.format_lines(),
                                 files_done: files_done_cb.load(Ordering::Relaxed),
                                 files_total,
                                 bytes_done: bytes_done_cb.load(Ordering::Relaxed),
                                 bytes_total,
-                                speed: st.2.clone(),
+                                speed: None,
                             });
                         }
                     }
@@ -330,20 +389,21 @@ where
                 .await?;
 
                 let done_count = files_done.fetch_add(1, Ordering::Relaxed) + 1;
-                let leftover = pending.swap(0, Ordering::Relaxed);
-                let speed = {
-                    let mut st = speed_state.lock().await;
-                    st.1 += leftover;
-                    st.2.clone()
+                let active_lines = {
+                    let mut active = active_downloads.lock().await;
+                    active.files.remove(&short_name);
+                    active.last_emit = Instant::now();
+                    active.format_lines()
                 };
                 let mut cb = on_progress.lock().await;
                 cb(UpdateProgress {
-                    current_file: rel_unix,
+                    current_file: short_name,
+                    active_lines,
                     files_done: done_count,
                     files_total,
                     bytes_done: bytes_done.load(Ordering::Relaxed),
                     bytes_total,
-                    speed,
+                    speed: None,
                 });
 
                 Ok::<(), anyhow::Error>(())

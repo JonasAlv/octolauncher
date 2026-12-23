@@ -135,9 +135,15 @@ pub fn header(app: &mut OctoApp, shell_ui: &mut Ui, ctx: &egui::Context, p: Pale
 
 pub fn footer(app: &mut OctoApp, shell_ui: &mut Ui, p: Palette) {
     let is_forever = app.prefs.client_branch == ClientBranch::Forever116;
+    let extra_lines = if app.progress.is_some() {
+        app.active_download_lines.len().saturating_sub(1)
+    } else {
+        0
+    };
+    let footer_height = tokens::FOOTER_HEIGHT + extra_lines as f32 * 14.0;
 
     let (footer_rect, _) = shell_ui.allocate_exact_size(
-        Vec2::new(shell_ui.available_width(), tokens::FOOTER_HEIGHT),
+        Vec2::new(shell_ui.available_width(), footer_height),
         Sense::hover(),
     );
     let mut footer_ui = shell_ui.new_child(
@@ -150,19 +156,44 @@ pub fn footer(app: &mut OctoApp, shell_ui: &mut Ui, p: Palette) {
         ui.set_max_width((footer_rect.width() - 440.0).max(200.0));
         ui.spacing_mut().item_spacing.y = 3.0;
         if let Some(frac) = app.progress {
-            ui.add(
-                egui::ProgressBar::new(frac.clamp(0.0, 1.0))
-                    .fill(p.accent)
-                    .desired_height(6.0),
-            );
-            ui.add(
-                egui::Label::new(
-                    RichText::new(sanitize_status(&app.status_line))
+            let clamped = frac.clamp(0.0, 1.0);
+            ui.horizontal(|ui| {
+                ui.spacing_mut().item_spacing.x = 6.0;
+                let bar_width = (ui.available_width() - 38.0).max(80.0);
+                ui.add(
+                    egui::ProgressBar::new(clamped)
+                        .fill(p.accent)
+                        .corner_radius(egui::CornerRadius::ZERO)
+                        .desired_width(bar_width)
+                        .desired_height(6.0),
+                );
+                ui.label(
+                    RichText::new(format!("{:.0}%", clamped * 100.0))
                         .size(tokens::FONT_MICRO)
-                        .color(p.text_secondary),
-                )
-                .truncate(),
-            );
+                        .color(p.accent_fg),
+                );
+            });
+            if app.active_download_lines.is_empty() {
+                ui.add(
+                    egui::Label::new(
+                        RichText::new(sanitize_status(&app.status_line))
+                            .size(tokens::FONT_MICRO)
+                            .color(p.text_secondary),
+                    )
+                    .truncate(),
+                );
+            } else {
+                for line in &app.active_download_lines {
+                    ui.add(
+                        egui::Label::new(
+                            RichText::new(sanitize_status(line))
+                                .size(tokens::FONT_MICRO)
+                                .color(p.text_secondary),
+                        )
+                        .truncate(),
+                    );
+                }
+            }
         } else {
             ui.horizontal(|ui| {
                 ui.spacing_mut().item_spacing.x = 6.0;

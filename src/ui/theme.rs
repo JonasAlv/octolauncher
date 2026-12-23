@@ -272,6 +272,7 @@ impl Palette {
         visuals.widgets.active.corner_radius = CornerRadius::ZERO;
 
         visuals.popup_shadow = Shadow::NONE;
+        visuals.interact_cursor = Some(egui::CursorIcon::PointingHand);
         ctx.set_visuals(visuals);
     }
 
