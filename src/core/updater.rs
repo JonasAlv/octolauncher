@@ -221,6 +221,23 @@ where
     verify_and_update_https(client_dir, version, cancel, on_progress).await
 }
 
+fn resolve_verify_target(client_dir: &Path, rel_path: &Path) -> PathBuf {
+    let components: Vec<String> = rel_path
+        .components()
+        .map(|c| c.as_os_str().to_string_lossy().to_string())
+        .collect();
+    if let Some((file_name, dir_parts)) = components.split_last() {
+        let mut orig_parts = dir_parts.to_vec();
+        orig_parts.push(format!("{file_name}.original"));
+        let refs: Vec<&str> = orig_parts.iter().map(String::as_str).collect();
+        let orig_path = crate::config::resolve_path_ci(client_dir, &refs);
+        if orig_path.is_file() {
+            return orig_path;
+        }
+    }
+    client_dir.join(rel_path)
+}
+
 async fn verify_and_update_https<F>(
     client_dir: &Path,
     version: &str,
@@ -272,7 +289,7 @@ where
         if cancel.load(Ordering::Relaxed) {
             bail!("Update cancelled");
         }
-        let full = client_dir.join(&entry.rel_path);
+        let full = resolve_verify_target(client_dir, &entry.rel_path);
         let rel_str = entry.rel_path.to_string_lossy().to_string();
         if idx == 0
             || idx + 1 == entries.len()
@@ -339,7 +356,7 @@ where
                 let rel_unix = entry.rel_path.to_string_lossy().replace('\\', "/");
                 let short_name = rel_unix.rsplit('/').next().unwrap_or(&rel_unix).to_string();
                 let url = format!("{base_url}/api/file/{version}/{rel_unix}");
-                let dest = client_dir.join(&entry.rel_path);
+                let dest = resolve_verify_target(&client_dir, &entry.rel_path);
 
                 let bytes_done_cb = Arc::clone(&bytes_done);
                 let files_done_cb = Arc::clone(&files_done);

@@ -281,6 +281,50 @@ fn resolve_file_source<'a>(
     }
 }
 
+const MAX_CONCURRENT_HD_DOWNLOADS: usize = 3;
+const PATCH_T_STANDARD_BACKUP: &str = "patch-T.mpq.standard";
+const PATCH_T_ULTRA_BACKUP: &str = "patch-T.mpq.ultra";
+
+fn original_backup_name(install_as: &str) -> String {
+    format!("{install_as}.original")
+}
+
+fn should_backup_original(install_as: &str) -> bool {
+    !install_as.eq_ignore_ascii_case("patch-T.mpq")
+}
+
+async fn backup_original_if_needed(
+    client_dir: &Path,
+    data_dir: &Path,
+    install_as: &str,
+    existing: &Path,
+    hash: Option<HashSpec<'_>>,
+) -> Result<bool> {
+    if !should_backup_original(install_as) || !existing.is_file() {
+        return Ok(false);
+    }
+    let backup_name = original_backup_name(install_as);
+    let backup_existing = resolve_path_ci(client_dir, &["Data", &backup_name]);
+    if backup_existing.is_file() {
+        return Ok(false);
+    }
+    if let Some(spec) = hash
+        && transfer::verify_file_hash(existing, spec)
+            .await
+            .unwrap_or(false)
+    {
+        return Ok(false);
+    }
+    let backup_dest = data_dir.join(backup_name);
+    tokio::fs::rename(existing, &backup_dest).await?;
+    tracing::info!(
+        "Backed up original client file {} -> {}",
+        existing.display(),
+        backup_dest.display()
+    );
+    Ok(true)
+}
+
 async fn ensure_single_file<F>(
     ctx: &FileSyncCtx<'_>,
     file_def: &HdPackFile,
@@ -301,16 +345,30 @@ where
     let disabled_name = format!("{}.disabled", file_def.install_as);
     let parked = resolve_path_ci(client_dir, &["Data", &disabled_name]);
     let existing = resolve_path_ci(client_dir, &["Data", &file_def.install_as]);
-
-    if parked.is_file() && !existing.is_file() {
-        tokio::fs::rename(&parked, &dest).await?;
-    }
-
-    let current = resolve_path_ci(client_dir, &["Data", &file_def.install_as]);
     let hash = (!expected_sha256.is_empty()).then_some(HashSpec {
         algo: HashAlgo::Sha256,
         expected_hex: expected_sha256,
     });
+
+    if parked.is_file() {
+        if existing.is_file() {
+            let backed_up = backup_original_if_needed(
+                client_dir,
+                data_dir,
+                &file_def.install_as,
+                &existing,
+                hash,
+            )
+            .await?;
+            if backed_up || !existing.is_file() {
+                tokio::fs::rename(&parked, &dest).await?;
+            }
+        } else {
+            tokio::fs::rename(&parked, &dest).await?;
+        }
+    }
+
+    let current = resolve_path_ci(client_dir, &["Data", &file_def.install_as]);
     if current.is_file()
         && let Some(spec) = hash
         && transfer::verify_file_hash(&current, spec)
@@ -321,7 +379,10 @@ where
         return Ok(());
     }
 
-    transfer::download_to_file(
+    let backed_up =
+        backup_original_if_needed(client_dir, data_dir, &file_def.install_as, &current, hash)
+            .await?;
+    let download_result = transfer::download_to_file(
         client,
         file_url,
         &dest,
@@ -333,16 +394,22 @@ where
         },
         |p| on_file_progress(p.fraction),
     )
-    .await?;
+    .await;
+    if let Err(err) = download_result {
+        if backed_up && !dest.is_file() {
+            let backup_name = original_backup_name(&file_def.install_as);
+            let backup_path = resolve_path_ci(client_dir, &["Data", &backup_name]);
+            if backup_path.is_file() {
+                let _ = tokio::fs::rename(&backup_path, &current).await;
+            }
+        }
+        return Err(err);
+    }
     if current.is_file() && current != dest {
         let _ = tokio::fs::remove_file(&current).await;
     }
     Ok(())
 }
-
-const MAX_CONCURRENT_HD_DOWNLOADS: usize = 3;
-const PATCH_T_STANDARD_BACKUP: &str = "patch-T.mpq.standard";
-const PATCH_T_ULTRA_BACKUP: &str = "patch-T.mpq.ultra";
 
 fn is_ultra_active(client_dir: &Path) -> bool {
     is_file_active(client_dir, "patch-U.mpq") || is_file_active(client_dir, "Patch-V.mpq")
@@ -529,17 +596,34 @@ where
     .await
 }
 
-pub fn disable_single_file(client_dir: &Path, install_as: &str) -> Result<()> {
+fn restore_original_if_present(client_dir: &Path, data_dir: &Path, install_as: &str) -> Result<()> {
+    if !should_backup_original(install_as) {
+        return Ok(());
+    }
+    let backup_name = original_backup_name(install_as);
+    let backup = resolve_path_ci(client_dir, &["Data", &backup_name]);
     let active = resolve_path_ci(client_dir, &["Data", install_as]);
-    if active.is_file() {
-        let disabled_name = format!("{install_as}.disabled");
-        let data_dir = active.parent().unwrap_or(client_dir);
-        std::fs::rename(&active, data_dir.join(disabled_name))?;
+    if backup.is_file() && !active.is_file() {
+        std::fs::rename(&backup, data_dir.join(install_as))?;
+        tracing::info!("Restored original client file {install_as}");
     }
     Ok(())
 }
 
+pub fn disable_single_file(client_dir: &Path, install_as: &str) -> Result<()> {
+    let data_dir = resolve_path_ci(client_dir, &["Data"]);
+    let active = resolve_path_ci(client_dir, &["Data", install_as]);
+    if active.is_file() {
+        let disabled_name = format!("{install_as}.disabled");
+        let parent = active.parent().unwrap_or(&data_dir);
+        std::fs::rename(&active, parent.join(disabled_name))?;
+    }
+    restore_original_if_present(client_dir, &data_dir, install_as)?;
+    Ok(())
+}
+
 pub fn delete_single_file(client_dir: &Path, install_as: &str) -> Result<()> {
+    let data_dir = resolve_path_ci(client_dir, &["Data"]);
     let active = resolve_path_ci(client_dir, &["Data", install_as]);
     if active.is_file() {
         std::fs::remove_file(&active)?;
@@ -549,6 +633,7 @@ pub fn delete_single_file(client_dir: &Path, install_as: &str) -> Result<()> {
     if parked.is_file() {
         std::fs::remove_file(&parked)?;
     }
+    restore_original_if_present(client_dir, &data_dir, install_as)?;
     Ok(())
 }
 
