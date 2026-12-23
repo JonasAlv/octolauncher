@@ -23,7 +23,7 @@ pub enum UpdateOutcome {
     UpdatedAndRestarted,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Clone, Deserialize)]
 struct ReleaseAsset {
     name: String,
     browser_download_url: String,
@@ -125,10 +125,16 @@ async fn resolve_remote_sha256(
         .map(str::to_string)
 }
 
-pub async fn check_and_apply_update<F>(mut on_progress: F) -> Result<UpdateOutcome>
-where
-    F: FnMut(f32) + Send,
-{
+struct ReleaseCheck {
+    client: reqwest::Client,
+    bin_path: PathBuf,
+    tag_name: String,
+    asset: ReleaseAsset,
+    remote_sha256: Option<String>,
+    is_up_to_date: bool,
+}
+
+async fn fetch_release_check() -> Result<ReleaseCheck> {
     let bin_path = current_binary_path()?;
     let local_sha256 = tokio::task::spawn_blocking({
         let p = bin_path.clone();
@@ -151,35 +157,58 @@ where
         .await
         .context("Failed to parse GitHub release JSON")?;
 
-    let asset = pick_platform_asset(&release.assets).with_context(|| {
-        format!(
-            "No matching release asset found for {} in {}",
-            std::env::consts::ARCH,
-            release.tag_name
-        )
-    })?;
+    let asset = pick_platform_asset(&release.assets)
+        .with_context(|| {
+            format!(
+                "No matching release asset found for {} in {}",
+                std::env::consts::ARCH,
+                release.tag_name
+            )
+        })?
+        .clone();
 
-    let remote_sha256 = resolve_remote_sha256(&client, asset, &release.assets).await;
+    let remote_sha256 = resolve_remote_sha256(&client, &asset, &release.assets).await;
     let remote_ver = release.tag_name.trim_start_matches('v');
+    let is_up_to_date = match remote_sha256 {
+        Some(ref expected) => expected.eq_ignore_ascii_case(&local_sha256),
+        None => remote_ver == CURRENT_VERSION,
+    };
 
-    if let Some(ref expected) = remote_sha256 {
-        if expected.eq_ignore_ascii_case(&local_sha256) {
-            return Ok(UpdateOutcome::UpToDate(release.tag_name));
-        }
-    } else if remote_ver == CURRENT_VERSION {
-        return Ok(UpdateOutcome::UpToDate(release.tag_name));
+    Ok(ReleaseCheck {
+        client,
+        bin_path,
+        tag_name: release.tag_name,
+        asset,
+        remote_sha256,
+        is_up_to_date,
+    })
+}
+
+pub async fn check_for_update() -> Result<Option<String>> {
+    let check = fetch_release_check().await?;
+    Ok((!check.is_up_to_date).then_some(check.tag_name))
+}
+
+pub async fn check_and_apply_update<F>(mut on_progress: F) -> Result<UpdateOutcome>
+where
+    F: FnMut(f32) + Send,
+{
+    let check = fetch_release_check().await?;
+    if check.is_up_to_date {
+        return Ok(UpdateOutcome::UpToDate(check.tag_name));
     }
 
+    let bin_path = check.bin_path;
     let mut new_os = OsString::from(bin_path.as_os_str());
     new_os.push(".new");
     let new_path = PathBuf::from(new_os);
 
     transfer::download_to_file(
-        &client,
-        &asset.browser_download_url,
+        &check.client,
+        &check.asset.browser_download_url,
         &new_path,
         DownloadOptions {
-            hash: remote_sha256.as_deref().map(|hex| HashSpec {
+            hash: check.remote_sha256.as_deref().map(|hex| HashSpec {
                 algo: HashAlgo::Sha256,
                 expected_hex: hex,
             }),

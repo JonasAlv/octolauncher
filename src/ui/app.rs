@@ -73,6 +73,7 @@ pub enum Message {
     ToggleDesktopEntry,
     DesktopEntryDone(Result<bool, String>),
     CheckLauncherUpdate,
+    LauncherUpdateAvailable(Option<String>),
     LauncherUpdateProgress(f32),
     LauncherUpdateDone(Result<crate::core::self_update::UpdateOutcome, String>),
     SelectClientBranch(ClientBranch),
@@ -161,6 +162,7 @@ pub struct OctoApp {
     pub(super) patch_notes: Vec<NewsItem>,
     pub(super) news_loading: bool,
     pub(super) active_download_lines: Vec<String>,
+    pub(super) available_launcher_update: Option<String>,
     pub(super) artworks: Vec<ArtworkItem>,
     pub(super) artworks_loading: bool,
     pub(super) artwork_thumbs: HashMap<String, TextureHandle>,
@@ -319,6 +321,7 @@ impl OctoApp {
             patch_notes,
             news_loading,
             active_download_lines: Vec::new(),
+            available_launcher_update: None,
             artworks: Vec::new(),
             artworks_loading: false,
             artwork_thumbs: HashMap::new(),
@@ -376,6 +379,18 @@ impl OctoApp {
                             .await;
                 },
                 |_| Message::Noop,
+            ),
+            Task::perform(
+                async {
+                    match crate::core::self_update::check_for_update().await {
+                        Ok(tag) => tag,
+                        Err(err) => {
+                            tracing::debug!("Startup launcher update check failed: {err}");
+                            None
+                        }
+                    }
+                },
+                Message::LauncherUpdateAvailable,
             ),
         ];
         if pending_artwork.is_some() {
@@ -551,8 +566,8 @@ impl eframe::App for OctoApp {
 
         shell_ui.add_space(tokens::SPACE_SM);
 
-        let center_h =
-            (shell_ui.available_height() - tokens::FOOTER_HEIGHT - tokens::SPACE_MD).max(200.0);
+        let footer_h = crate::ui::chrome::footer_height(self);
+        let center_h = (shell_ui.available_height() - footer_h - tokens::SPACE_MD).max(200.0);
         let (center_rect, _) = shell_ui.allocate_exact_size(
             Vec2::new(shell_ui.available_width(), center_h),
             Sense::hover(),

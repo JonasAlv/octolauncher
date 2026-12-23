@@ -294,6 +294,10 @@ impl OctoApp {
                     },
                 ))
             }
+            Message::LauncherUpdateAvailable(tag) => {
+                self.available_launcher_update = tag;
+                Some(Task::none())
+            }
             Message::LauncherUpdateProgress(frac) => {
                 self.progress = Some(frac);
                 self.status_line = format!("Downloading launcher update ({:.0}%)...", frac * 100.0);
@@ -304,6 +308,7 @@ impl OctoApp {
                 self.progress = None;
                 match res {
                     Ok(crate::core::self_update::UpdateOutcome::UpToDate(tag)) => {
+                        self.available_launcher_update = None;
                         self.status_line = format!("Launcher is up to date ({tag}).");
                         Some(Task::none())
                     }

@@ -35,7 +35,7 @@ pub fn header(app: &mut OctoApp, shell_ui: &mut Ui, ctx: &egui::Context, p: Pale
     let nav_rect = Rect::from_min_max(
         header_rect.min,
         pos2(
-            (header_rect.right() - 228.0).max(header_rect.left() + 120.0),
+            (header_rect.right() - 328.0).max(header_rect.left() + 120.0),
             header_rect.bottom(),
         ),
     );
@@ -61,7 +61,7 @@ pub fn header(app: &mut OctoApp, shell_ui: &mut Ui, ctx: &egui::Context, p: Pale
     }
 
     let ctrl_rect = Rect::from_min_max(
-        pos2(header_rect.right() - 240.0, header_rect.top()),
+        pos2(header_rect.right() - 340.0, header_rect.top()),
         header_rect.max,
     );
     let mut ctrl_ui = shell_ui.new_child(
@@ -131,19 +131,27 @@ pub fn header(app: &mut OctoApp, shell_ui: &mut Ui, ctx: &egui::Context, p: Pale
                 }
             }
         });
+    if app.available_launcher_update.is_some()
+        && outlined_button(&mut ctrl_ui, "Update", p, !app.busy).clicked()
+    {
+        app.emit(Message::CheckLauncherUpdate);
+    }
 }
 
-pub fn footer(app: &mut OctoApp, shell_ui: &mut Ui, p: Palette) {
-    let is_forever = app.prefs.client_branch == ClientBranch::Forever116;
+pub fn footer_height(app: &OctoApp) -> f32 {
     let extra_lines = if app.progress.is_some() {
         app.active_download_lines.len().saturating_sub(1)
     } else {
         0
     };
-    let footer_height = tokens::FOOTER_HEIGHT + extra_lines as f32 * 14.0;
+    tokens::FOOTER_HEIGHT + extra_lines as f32 * 18.0
+}
+
+pub fn footer(app: &mut OctoApp, shell_ui: &mut Ui, p: Palette) {
+    let is_forever = app.prefs.client_branch == ClientBranch::Forever116;
 
     let (footer_rect, _) = shell_ui.allocate_exact_size(
-        Vec2::new(shell_ui.available_width(), footer_height),
+        Vec2::new(shell_ui.available_width(), footer_height(app)),
         Sense::hover(),
     );
     let mut footer_ui = shell_ui.new_child(
