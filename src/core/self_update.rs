@@ -184,9 +184,37 @@ async fn fetch_release_check() -> Result<ReleaseCheck> {
     })
 }
 
+async fn fetch_latest_tag_redirect() -> Result<String> {
+    let url = format!(
+        "https://github.com/{}/releases/latest",
+        crate::config::SERVER.github_repo
+    );
+    let client = crate::core::transfer::http_client_builder()
+        .redirect(reqwest::redirect::Policy::none())
+        .timeout(Duration::from_secs(15))
+        .build()?;
+    let resp = client
+        .head(&url)
+        .send()
+        .await
+        .context("Failed to check latest GitHub release")?;
+    let loc = resp
+        .headers()
+        .get(reqwest::header::LOCATION)
+        .and_then(|v| v.to_str().ok())
+        .context("Missing redirect Location header from GitHub releases/latest")?;
+    let tag = loc
+        .rsplit('/')
+        .next()
+        .filter(|s| !s.is_empty())
+        .context("Could not parse release tag from redirect URL")?;
+    Ok(tag.to_string())
+}
+
 pub async fn check_for_update() -> Result<Option<String>> {
-    let check = fetch_release_check().await?;
-    Ok((!check.is_up_to_date).then_some(check.tag_name))
+    let tag = fetch_latest_tag_redirect().await?;
+    let remote_ver = tag.trim_start_matches('v');
+    Ok((remote_ver != CURRENT_VERSION).then_some(tag))
 }
 
 pub async fn check_and_apply_update<F>(mut on_progress: F) -> Result<UpdateOutcome>
