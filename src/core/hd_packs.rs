@@ -78,13 +78,15 @@ pub fn load_cached_hd_release() -> Option<String> {
     (!r.is_empty()).then_some(r)
 }
 
-pub async fn fetch_latest_hd_manifest() -> Option<String> {
+pub async fn fetch_latest_hd_manifest(force: bool) -> Option<String> {
     let cached = load_hd_cache_file();
     let now = SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .map(|d| d.as_secs())
         .unwrap_or(0);
-    if !cached.release.is_empty() && now.saturating_sub(cached.fetched_at_unix) < HD_CACHE_TTL_SECS
+    if !force
+        && !cached.release.is_empty()
+        && now.saturating_sub(cached.fetched_at_unix) < HD_CACHE_TTL_SECS
     {
         return Some(cached.release);
     }

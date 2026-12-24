@@ -378,10 +378,11 @@ fn pick_matching_asset(def: &ModDefinition, assets: &[ReleaseAsset]) -> Option<S
         .map(|a| a.browser_download_url.clone())
 }
 
-pub async fn fetch_latest_mod_releases() -> HashMap<String, (String, String)> {
+pub async fn fetch_latest_mod_releases(force: bool) -> HashMap<String, (String, String)> {
     let cached = load_mods_cache_file();
     let now = now_unix_secs();
-    if !cached.releases.is_empty()
+    if !force
+        && !cached.releases.is_empty()
         && now.saturating_sub(cached.fetched_at_unix) < MODS_CACHE_TTL_SECS
     {
         return cached

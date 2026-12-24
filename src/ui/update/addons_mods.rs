@@ -230,6 +230,16 @@ impl OctoApp {
                         self.mods_catalog.len(),
                         self.hd_packs_catalog.len()
                     );
+                    return Some(Task::perform(
+                        async {
+                            let (mods_map, hd_rel) = tokio::join!(
+                                mods::fetch_latest_mod_releases(true),
+                                hd_packs::fetch_latest_hd_manifest(true)
+                            );
+                            (mods_map, hd_rel)
+                        },
+                        |(m, h)| Message::ModMetadataLoaded(m, h),
+                    ));
                 }
                 Some(Task::none())
             }
@@ -325,8 +335,8 @@ impl OctoApp {
             Message::LoadModMetadata => Some(Task::perform(
                 async {
                     let (mods_map, hd_rel) = tokio::join!(
-                        mods::fetch_latest_mod_releases(),
-                        hd_packs::fetch_latest_hd_manifest()
+                        mods::fetch_latest_mod_releases(false),
+                        hd_packs::fetch_latest_hd_manifest(false)
                     );
                     (mods_map, hd_rel)
                 },
