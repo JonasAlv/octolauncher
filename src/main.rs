@@ -144,6 +144,7 @@ fn main() -> eframe::Result {
 
     let native_options = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
+            .with_app_id("octolauncher")
             .with_title(format!("OctoWoW Launcher — {}", prefs.server.realm_name()))
             .with_inner_size([
                 ui::tokens::DEFAULT_WINDOW_WIDTH,
