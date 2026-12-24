@@ -191,7 +191,6 @@ pub struct Preferences {
     #[serde(default)]
     pub use_torrent_download: bool,
     #[serde(default = "default_true")]
-    #[serde(alias = "use_octoloader")]
     pub use_vanillaloader: bool,
 }
 
