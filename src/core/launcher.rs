@@ -61,14 +61,14 @@ pub async fn start_game(prefs: &Preferences) -> Result<()> {
     let vf_path = resolve_path_ci(client_dir, &["VanillaFixes.exe"]);
     let vf_enabled = prefs.mods.get("vanillaFixes").is_none_or(|m| m.enabled);
 
-    let exe_name = if prefs.use_octoloader {
-        let octo_path = resolve_path_ci(client_dir, &["octoloader.exe"]);
-        if !octo_path.is_file()
-            && let Some(octo_def) = mods_catalog.iter().find(|m| m.id == "octoLoader")
+    let exe_name = if prefs.use_vanillaloader {
+        let loader_path = resolve_path_ci(client_dir, &["vanillaloader.exe"]);
+        if !loader_path.is_file()
+            && let Some(loader_def) = mods_catalog.iter().find(|m| m.id == "vanillaLoader")
         {
-            mods::install_mod(client_dir, octo_def).await?;
+            mods::install_mod(client_dir, loader_def).await?;
         }
-        "octoloader.exe".to_string()
+        "vanillaloader.exe".to_string()
     } else if vf_enabled && vf_path.is_file() {
         vf_path
             .file_name()

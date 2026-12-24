@@ -197,7 +197,7 @@ pub fn is_game_running() -> bool {
             let text = String::from_utf8_lossy(&raw).to_ascii_lowercase();
             if text.contains("wow.exe")
                 || text.contains("vanillafixes.exe")
-                || text.contains("octoloader.exe")
+                || text.contains("vanillaloader.exe")
             {
                 return true;
             }

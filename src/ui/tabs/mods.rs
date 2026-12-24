@@ -168,12 +168,12 @@ fn mods_list(app: &mut OctoApp, ui: &mut Ui, p: Palette) {
         if idx > 0 {
             subtle_rule(ui, p);
         }
-        let enabled = if m.id == "octoLoader" {
+        let enabled = if m.id == "vanillaLoader" {
             app.prefs
                 .mods
                 .get(&m.id)
-                .map_or(app.prefs.use_octoloader, |s| s.enabled)
-        } else if m.id == "vanillaFixes" && app.prefs.use_octoloader {
+                .map_or(app.prefs.use_vanillaloader, |s| s.enabled)
+        } else if m.id == "vanillaFixes" && app.prefs.use_vanillaloader {
             false
         } else {
             app.prefs

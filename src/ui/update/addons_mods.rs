@@ -130,8 +130,8 @@ impl OctoApp {
                 };
                 let state = self.prefs.mods.entry(id.clone()).or_default();
                 state.enabled = enable;
-                if id == "octoLoader" {
-                    self.prefs.use_octoloader = enable;
+                if id == "vanillaLoader" {
+                    self.prefs.use_vanillaloader = enable;
                     if enable {
                         self.prefs
                             .mods
@@ -140,10 +140,10 @@ impl OctoApp {
                             .enabled = false;
                     }
                 } else if id == "vanillaFixes" && enable {
-                    self.prefs.use_octoloader = false;
+                    self.prefs.use_vanillaloader = false;
                     self.prefs
                         .mods
-                        .entry("octoLoader".to_string())
+                        .entry("vanillaLoader".to_string())
                         .or_default()
                         .enabled = false;
                 }
@@ -162,7 +162,7 @@ impl OctoApp {
                         );
                         return Some(Task::none());
                     }
-                    let needs_vf = !self.prefs.use_octoloader
+                    let needs_vf = !self.prefs.use_vanillaloader
                         && def.dll_name.is_some()
                         && !std::path::Path::new(&dir)
                             .join("VanillaFixes.exe")

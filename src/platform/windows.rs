@@ -18,7 +18,7 @@ pub fn is_game_running() -> bool {
     let text = String::from_utf8_lossy(&out.stdout).to_ascii_lowercase();
     text.contains("\"wow.exe\"")
         || text.contains("\"vanillafixes.exe\"")
-        || text.contains("\"octoloader.exe\"")
+        || text.contains("\"vanillaloader.exe\"")
 }
 
 pub async fn launch_game(

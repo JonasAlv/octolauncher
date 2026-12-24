@@ -1,14 +1,14 @@
 [[mods]]
-id = "octoLoader"
-name = "OctoLoader"
+id = "vanillaLoader"
+name = "VanillaLoader"
 version = "latest"
 description = "Lightweight dlls.txt loader (recommended default; smooth on Linux)."
 recommended = true
 default_enabled = true
-repo_url = "https://github.com/JonasAlv/octoloader"
-download_url = "https://github.com/JonasAlv/octoloader/releases/latest/download/octoloader.exe"
+repo_url = "https://github.com/JonasAlv/vanillaloader"
+download_url = "https://github.com/JonasAlv/vanillaloader/releases/latest/download/vanillaloader.exe"
 archive_kind = "direct_dll"
-extract_files = [["", "octoloader.exe"]]
+extract_files = [["", "vanillaloader.exe"]]
 
 [[mods]]
 id = "dxvk"

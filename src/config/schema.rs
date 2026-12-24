@@ -191,7 +191,8 @@ pub struct Preferences {
     #[serde(default)]
     pub use_torrent_download: bool,
     #[serde(default = "default_true")]
-    pub use_octoloader: bool,
+    #[serde(alias = "use_octoloader")]
+    pub use_vanillaloader: bool,
 }
 
 impl Default for Preferences {
@@ -228,7 +229,7 @@ impl Default for Preferences {
             launch_args: String::new(),
             share_downloads: true,
             use_torrent_download: false,
-            use_octoloader: true,
+            use_vanillaloader: true,
         }
     }
 }

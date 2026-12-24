@@ -353,7 +353,7 @@ fn release_api_url(repo_url: &str) -> Option<String> {
 fn pick_matching_asset(def: &ModDefinition, assets: &[ReleaseAsset]) -> Option<String> {
     let wanted_ext = match def.archive_kind {
         ArchiveKind::DirectDll => {
-            if def.id == "octoLoader" {
+            if def.id == "vanillaLoader" {
                 ".exe"
             } else {
                 ".dll"
