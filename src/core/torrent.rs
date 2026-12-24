@@ -26,6 +26,15 @@ fn client_torrent_opts(client_dir: &Path) -> AddTorrentOptions {
     }
 }
 
+fn seed_only_torrent_opts(client_dir: &Path) -> AddTorrentOptions {
+    AddTorrentOptions {
+        paused: true,
+        overwrite: true,
+        output_folder: Some(client_dir.to_string_lossy().into_owned()),
+        ..Default::default()
+    }
+}
+
 async fn create_session(client_dir: &Path) -> Result<Arc<Session>> {
     let opts = SessionOptions {
         listen: Some(ListenerOptions {
@@ -143,38 +152,82 @@ where
     Ok((done_bytes, total_bytes))
 }
 
-/// Starts (or resumes) BitTorrent verification + seeding for `client_dir` using `librqbit`.
-pub async fn start_seeding(client_dir: &Path) -> Result<()> {
-    let mut guard = session_lock().lock().await;
-    if guard.is_some() {
-        return Ok(());
+/// Starts BitTorrent seeding for `client_dir` only if local files already match the torrent.
+///
+/// Returns `Ok(true)` if seeding started, or `Ok(false)` if skipped (already running, mismatch, or stopped).
+pub async fn start_seeding(client_dir: &Path) -> Result<bool> {
+    {
+        let guard = session_lock().lock().await;
+        if guard.is_some() {
+            return Ok(true);
+        }
     }
 
     tracing::info!(
-        "Starting librqbit seeding session in {}",
+        "Starting read-only librqbit check for seeding in {}",
         client_dir.display()
     );
     let session = create_session(client_dir).await?;
 
-    match session
+    let handle = match session
         .add_torrent(
             AddTorrent::from_url(&SERVER.endpoints.torrent_url),
-            Some(client_torrent_opts(client_dir)),
+            Some(seed_only_torrent_opts(client_dir)),
         )
         .await
         .context("Failed to add OctoWoW client torrent")?
     {
         AddTorrentResponse::Added(id, handle) => {
-            tracing::info!("Torrent #{id} added/seeding: {:?}", handle.name());
+            tracing::info!(
+                "Torrent #{id} added (paused for check): {:?}",
+                handle.name()
+            );
+            handle
         }
-        AddTorrentResponse::AlreadyManaged(id, _) => {
+        AddTorrentResponse::AlreadyManaged(id, handle) => {
             tracing::info!("Torrent #{id} already managed");
+            handle
         }
-        AddTorrentResponse::ListOnly(_) => {}
-    }
+        AddTorrentResponse::ListOnly(_) => {
+            session.stop().await;
+            return Ok(false);
+        }
+    };
 
-    *guard = Some(session);
-    Ok(())
+    loop {
+        let stats = handle.stats();
+        if let Some(err) = stats.error {
+            session.stop().await;
+            bail!("Torrent check error: {err}");
+        }
+        if !matches!(
+            stats.state,
+            librqbit::TorrentStatsState::Initializing { .. }
+        ) {
+            if stats.finished {
+                let mut guard = session_lock().lock().await;
+                if guard.is_some() {
+                    session.stop().await;
+                    return Ok(true);
+                }
+                session
+                    .unpause(&handle)
+                    .await
+                    .context("Failed to start seeding verified torrent")?;
+                tracing::info!("Client matches torrent; seeding enabled");
+                *guard = Some(session);
+                return Ok(true);
+            }
+            tracing::warn!(
+                "Skipping P2P seeding: local client does not match torrent ({}/{} bytes)",
+                stats.progress_bytes,
+                stats.total_bytes
+            );
+            session.stop().await;
+            return Ok(false);
+        }
+        tokio::time::sleep(Duration::from_millis(250)).await;
+    }
 }
 
 /// Stops the active `librqbit` seeding session.

@@ -100,7 +100,7 @@ pub enum Message {
     CancelVerify,
     VerifyProgress(UpdateProgress),
     VerifyFinished(Result<(u64, u64), String>),
-    SeedingStarted(Result<(), String>),
+    SeedingStarted(Result<bool, String>),
     SeedingStopped,
     LaunchGame,
     GameLaunched(Result<(), String>),

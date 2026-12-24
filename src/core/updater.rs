@@ -247,6 +247,7 @@ async fn verify_and_update_https<F>(
 where
     F: FnMut(UpdateProgress) + Send,
 {
+    torrent::stop_seeding().await;
     let client = transfer::octowow_http_client_builder().build()?;
 
     let manifest_url = format!(

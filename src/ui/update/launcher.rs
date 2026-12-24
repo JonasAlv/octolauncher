@@ -231,8 +231,12 @@ impl OctoApp {
             }
             Message::SeedingStarted(res) => {
                 match res {
-                    Ok(()) => {
+                    Ok(true) => {
                         self.status_line = "Seeding client via BitTorrent (P2P).".to_string();
+                    }
+                    Ok(false) => {
+                        self.status_line =
+                            "P2P seeding skipped (client differs from torrent).".to_string();
                     }
                     Err(err) => {
                         tracing::warn!("Seeding start failed: {err}");
