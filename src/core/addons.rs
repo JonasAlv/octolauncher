@@ -292,3 +292,71 @@ pub fn remove_addon(client_dir: &Path, name: &str) -> Result<()> {
     }
     Ok(())
 }
+
+fn check_single_addon_update(addon_dir: &Path, branch: Option<&str>) -> bool {
+    let Ok(repo) = gix::open(addon_dir) else {
+        return false;
+    };
+    let Ok(local_id) = repo.head_id().map(gix::Id::detach) else {
+        return false;
+    };
+    let Some(Ok(remote)) = repo.find_default_remote(gix::remote::Direction::Fetch) else {
+        return false;
+    };
+    let Ok(conn) = remote.connect(gix::remote::Direction::Fetch) else {
+        return false;
+    };
+    let target_ref = branch.map(|b| format!("refs/heads/{b}"));
+    let Ok((refs, _)) = conn.ref_map(
+        gix::progress::Discard,
+        gix::remote::ref_map::Options::default(),
+    ) else {
+        return false;
+    };
+    let remote_oid = refs.remote_refs.iter().find_map(|r| {
+        let (full_ref_name, oid) = match r {
+            gix::protocol::handshake::Ref::Direct {
+                full_ref_name,
+                object,
+            } => (full_ref_name.to_string(), object.to_owned()),
+            gix::protocol::handshake::Ref::Symbolic {
+                full_ref_name,
+                object,
+                ..
+            } => (full_ref_name.to_string(), object.to_owned()),
+            gix::protocol::handshake::Ref::Peeled {
+                full_ref_name,
+                object,
+                ..
+            } => (full_ref_name.to_string(), object.to_owned()),
+            gix::protocol::handshake::Ref::Unborn { .. } => return None,
+        };
+        if let Some(ref wanted) = target_ref {
+            (full_ref_name == *wanted).then_some(oid)
+        } else {
+            (full_ref_name == "HEAD").then_some(oid)
+        }
+    });
+    remote_oid.is_some_and(|oid| oid != local_id)
+}
+
+pub async fn check_addon_updates(client_dir: &Path, addons: &[AddonInfo]) -> Vec<String> {
+    let base = addons_dir(client_dir);
+    let targets: Vec<(String, PathBuf, Option<String>)> = addons
+        .iter()
+        .filter(|a| a.installed)
+        .map(|a| (a.name.clone(), base.join(&a.name), a.branch.clone()))
+        .collect();
+    if targets.is_empty() {
+        return Vec::new();
+    }
+    tokio::task::spawn_blocking(move || {
+        targets
+            .into_iter()
+            .filter(|(_, dir, branch)| check_single_addon_update(dir, branch.as_deref()))
+            .map(|(name, _, _)| name)
+            .collect()
+    })
+    .await
+    .unwrap_or_default()
+}

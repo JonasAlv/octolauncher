@@ -273,6 +273,27 @@ fn addon_row(app: &OctoApp, ui: &mut Ui, addon: &AddonInfo, recommended: bool, p
                         {
                             app.emit(Message::RemoveAddon(addon.name.clone()));
                         }
+                        let has_update = app.addon_updates.contains(&addon.name);
+                        let update_color = if has_update {
+                            p.accent_fg
+                        } else {
+                            p.text_muted
+                        };
+                        let update_tip = if has_update {
+                            "Update available — click to update"
+                        } else {
+                            "Reinstall / check update"
+                        };
+                        if ghost_icon_button(ui, icons::REFRESH, tokens::ICON_LG, update_color, p)
+                            .on_hover_text(update_tip)
+                            .clicked()
+                        {
+                            app.emit(Message::InstallAddon(
+                                addon.name.clone(),
+                                addon.git_url.clone(),
+                                addon.branch.clone(),
+                            ));
+                        }
                     } else if ghost_icon_button(
                         ui,
                         icons::CLOUD_DOWNLOAD,

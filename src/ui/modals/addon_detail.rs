@@ -130,6 +130,20 @@ pub fn ui(app: &mut OctoApp, ctx: &egui::Context, addon: &AddonInfo, p: Palette)
                         app.emit(Message::RemoveAddon(addon.name.clone()));
                         app.selected_addon = None;
                     }
+                    let has_update = app.addon_updates.contains(&addon.name);
+                    let update_clicked = if has_update {
+                        primary_cta_button(ui, "Update", p, true).clicked()
+                    } else {
+                        outlined_button(ui, "Update", p, true).clicked()
+                    };
+                    if update_clicked {
+                        app.emit(Message::InstallAddon(
+                            addon.name.clone(),
+                            addon.git_url.clone(),
+                            addon.branch.clone(),
+                        ));
+                        app.selected_addon = None;
+                    }
                 } else if primary_cta_button(ui, "Install", p, true).clicked() {
                     app.emit(Message::InstallAddon(
                         addon.name.clone(),

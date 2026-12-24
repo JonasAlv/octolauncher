@@ -45,8 +45,29 @@ impl OctoApp {
                     Ok(list) => {
                         self.status_line = format!("Loaded {} addons.", list.len());
                         self.addons = list;
+                        return Some(Task::done(Message::CheckAddonUpdates));
                     }
                     Err(err) => self.status_line = format!("Failed to load addons: {err}"),
+                }
+                Some(Task::none())
+            }
+            Message::CheckAddonUpdates => {
+                let Some(dir) = self.prefs.client_dir.clone() else {
+                    return Some(Task::none());
+                };
+                let addons = self.addons.clone();
+                Some(Task::perform(
+                    async move {
+                        addons::check_addon_updates(std::path::Path::new(&dir), &addons).await
+                    },
+                    Message::AddonUpdatesChecked,
+                ))
+            }
+            Message::AddonUpdatesChecked(outdated) => {
+                self.addon_updates = outdated.into_iter().collect();
+                if !self.addon_updates.is_empty() {
+                    self.status_line =
+                        format!("{} addon update(s) available.", self.addon_updates.len());
                 }
                 Some(Task::none())
             }
@@ -80,6 +101,7 @@ impl OctoApp {
                     return Some(Task::none());
                 };
                 self.busy = true;
+                self.addon_updates.remove(&name);
                 self.status_line = format!("Cloning {name} via gix...");
                 Some(Task::perform(
                     async move {

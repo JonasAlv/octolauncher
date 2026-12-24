@@ -108,6 +108,8 @@ pub enum Message {
     GameStatusChecked(bool),
     LoadAddons,
     AddonsLoaded(Result<Vec<AddonInfo>, String>),
+    CheckAddonUpdates,
+    AddonUpdatesChecked(Vec<String>),
     SubmitCustomAddon,
     InstallAddon(String, String, Option<String>),
     RemoveAddon(String),
@@ -170,6 +172,7 @@ pub struct OctoApp {
     pub(super) artwork_page: usize,
     pub(super) downloading_artwork: Option<(String, u8, bool)>,
     pub(super) addons: Vec<AddonInfo>,
+    pub(super) addon_updates: HashSet<String>,
     pub(super) recommended_addons: Vec<String>,
     pub(super) selected_addon: Option<AddonInfo>,
     pub(super) addon_search: String,
@@ -334,6 +337,7 @@ impl OctoApp {
             artwork_page: 0,
             downloading_artwork: None,
             addons: Vec::new(),
+            addon_updates: HashSet::new(),
             recommended_addons: addons_catalog.recommended,
             selected_addon: None,
             addon_search: String::new(),
@@ -409,6 +413,11 @@ impl OctoApp {
                 },
                 |_| Message::Noop,
             ));
+        }
+        if let Some(dir) = app.prefs.client_dir.as_deref()
+            && is_valid_client_dir(Path::new(dir))
+        {
+            tasks.push(Task::done(Message::LoadAddons));
         }
         if app.prefs.share_downloads
             && let Some(dir) = app.prefs.client_dir.clone()
