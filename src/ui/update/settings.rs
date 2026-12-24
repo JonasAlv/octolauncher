@@ -312,7 +312,13 @@ impl OctoApp {
                         Some(Task::none())
                     }
                     Ok(crate::core::self_update::UpdateOutcome::UpdatedAndRestarted) => {
-                        Some(Task::done(Message::CloseWindow))
+                        self.quit_requested = true;
+                        self.tray = None;
+                        if let Some(ctx) = &self.egui_ctx {
+                            ctx.send_viewport_cmd(egui::ViewportCommand::Visible(false));
+                            ctx.send_viewport_cmd(egui::ViewportCommand::Close);
+                        }
+                        std::process::exit(0);
                     }
                     Err(err) => {
                         self.status_line = format!("Launcher update failed: {err}");

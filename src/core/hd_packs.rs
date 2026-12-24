@@ -678,11 +678,18 @@ async fn install_hd_switch(
                 let mut out = std::fs::File::create(&out_path)?;
                 std::io::copy(&mut entry, &mut out)?;
             } else if name.ends_with("/mods/HDToggle.dll") {
-                let mut out = std::fs::File::create(client_dir_owned.join("HDToggle.dll"))?;
+                let mods_dir = resolve_path_ci(&client_dir_owned, &["mods"]);
+                std::fs::create_dir_all(&mods_dir)?;
+                let mut out = std::fs::File::create(mods_dir.join("HDToggle.dll"))?;
                 std::io::copy(&mut entry, &mut out)?;
             }
         }
-        crate::core::mods::set_dll_enabled(&client_dir_owned, "HDToggle.dll", true)?;
+        let legacy_dll = resolve_path_ci(&client_dir_owned, &["HDToggle.dll"]);
+        if legacy_dll.is_file() {
+            let _ = std::fs::remove_file(&legacy_dll);
+        }
+        let _ = crate::core::mods::set_dll_enabled(&client_dir_owned, "HDToggle.dll", false);
+        crate::core::mods::set_dll_enabled(&client_dir_owned, "mods/HDToggle.dll", true)?;
         Ok(())
     })
     .await??;
@@ -717,6 +724,7 @@ pub fn disable_pack(client_dir: &Path, pack: &HdPackDef) -> Result<()> {
     }
     if pack.includes_hd_switch {
         let _ = crate::core::mods::set_dll_enabled(client_dir, "HDToggle.dll", false);
+        let _ = crate::core::mods::set_dll_enabled(client_dir, "mods/HDToggle.dll", false);
     }
     Ok(())
 }
@@ -770,9 +778,12 @@ pub fn delete_pack(client_dir: &Path, pack: &HdPackDef) -> Result<()> {
     }
     if pack.includes_hd_switch {
         let _ = crate::core::mods::set_dll_enabled(client_dir, "HDToggle.dll", false);
-        let dll = resolve_path_ci(client_dir, &["HDToggle.dll"]);
-        if dll.is_file() {
-            std::fs::remove_file(&dll)?;
+        let _ = crate::core::mods::set_dll_enabled(client_dir, "mods/HDToggle.dll", false);
+        for rel in [&["mods", "HDToggle.dll"][..], &["HDToggle.dll"][..]] {
+            let dll = resolve_path_ci(client_dir, rel);
+            if dll.is_file() {
+                std::fs::remove_file(&dll)?;
+            }
         }
         crate::core::addons::remove_addon(client_dir, "HDSwitch")?;
     }

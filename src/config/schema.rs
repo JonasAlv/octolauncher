@@ -226,7 +226,7 @@ impl Default for Preferences {
             minimize_to_tray_on_play: true,
             background_artwork: None,
             launch_args: String::new(),
-            share_downloads: true,
+            share_downloads: false,
             use_torrent_download: false,
             use_vanillaloader: true,
         }
