@@ -225,20 +225,11 @@ fn release_compositor_grab(ctx: &egui::Context) {
     ctx.request_repaint();
 }
 
-pub fn footer_height(app: &OctoApp) -> f32 {
-    let extra_lines = if app.progress.is_some() {
-        app.active_download_lines.len().saturating_sub(1)
-    } else {
-        0
-    };
-    theme::FOOTER_HEIGHT + extra_lines as f32 * 18.0
-}
-
 pub fn footer(app: &mut OctoApp, shell_ui: &mut Ui, p: Palette) {
     let is_forever = app.prefs.client_branch == ClientBranch::Forever116;
 
     let (footer_rect, _) = shell_ui.allocate_exact_size(
-        Vec2::new(shell_ui.available_width(), footer_height(app)),
+        Vec2::new(shell_ui.available_width(), theme::FOOTER_HEIGHT),
         Sense::hover(),
     );
     let mut footer_ui = shell_ui.new_child(

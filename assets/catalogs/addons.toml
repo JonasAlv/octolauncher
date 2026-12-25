@@ -18,6 +18,5 @@ recommended = [
 [[addons]]
 name = "CleanBars"
 git_url = "https://github.com/JonasAlv/CleanBars.git"
-branch = "vanilla-compat"
 owner = "JonasAlv"
 description = "Clean action bar addon (requires ClassicAPI.dll on 1.12)."

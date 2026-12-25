@@ -576,8 +576,8 @@ impl eframe::App for OctoApp {
 
         shell_ui.add_space(theme::SPACE_SM);
 
-        let footer_h = crate::ui::chrome::footer_height(self);
-        let center_h = (shell_ui.available_height() - footer_h - theme::SPACE_MD).max(200.0);
+        let center_h =
+            (shell_ui.available_height() - theme::FOOTER_HEIGHT - theme::SPACE_MD).max(200.0);
         let (center_rect, _) = shell_ui.allocate_exact_size(
             Vec2::new(shell_ui.available_width(), center_h),
             Sense::hover(),

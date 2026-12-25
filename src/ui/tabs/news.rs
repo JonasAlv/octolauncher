@@ -85,13 +85,19 @@ fn draw_banner(app: &OctoApp, ui: &mut Ui, size: Vec2, p: Palette) {
         p.heading_color(),
     );
     let title_h = title_galley.size().y;
-    paint_galley(
-        ui.painter(),
-        pos2(rect.left() + left_pad, top_y),
-        title_galley,
-        p.heading_color(),
-        p,
+    let title_pos = pos2(rect.left() + left_pad, top_y);
+    let painter = ui.painter();
+    painter.galley_with_override_text_color(
+        title_pos + Vec2::new(3.0, 3.0),
+        title_galley.clone(),
+        Color32::from_rgba_unmultiplied(0, 0, 0, 210),
     );
+    painter.galley_with_override_text_color(
+        title_pos + Vec2::new(1.5, 2.0),
+        title_galley.clone(),
+        Color32::from_rgba_unmultiplied(0, 0, 0, 230),
+    );
+    painter.galley_with_override_text_color(title_pos, title_galley, p.heading_color());
 
     let body_area = Rect::from_min_max(
         pos2(rect.left() + left_pad, top_y + title_h + theme::SPACE_LG),
