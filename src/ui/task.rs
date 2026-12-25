@@ -7,7 +7,6 @@ use futures::{Stream, StreamExt};
 
 pub type BoxFuture<T> = Pin<Box<dyn Future<Output = T> + Send + 'static>>;
 
-/// Lightweight async task handle for `eframe`/`egui` running on `tokio`.
 pub enum UiTask<M> {
     None,
     Done(M),
@@ -103,7 +102,6 @@ impl<M: Send + 'static> UiTask<M> {
     }
 }
 
-/// Convenience helper for streaming async events over `futures::channel::mpsc::Sender`.
 pub fn stream_channel<M, F, Fut>(capacity: usize, f: F) -> UiTask<M>
 where
     M: Send + 'static,

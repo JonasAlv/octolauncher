@@ -3,8 +3,7 @@ use egui::{Align, Layout, Rect, RichText, Sense, Ui, Vec2, ViewportCommand, pos2
 
 use crate::config::{ClientBranch, ClientLocale, SERVER};
 use crate::ui::app::{Message, OctoApp, Tab};
-use crate::ui::theme::{Palette, icons};
-use crate::ui::tokens;
+use crate::ui::theme::{self, Palette, icons};
 use crate::ui::widgets::{
     accent_label, accent_link, branch_tab_button, ghost_button, icon_button, nav_tab_button,
     outlined_button, primary_cta_button,
@@ -20,10 +19,10 @@ pub fn header(
     let is_forever = app.prefs.client_branch == ClientBranch::Forever116;
 
     let (header_rect, _) = shell_ui.allocate_exact_size(
-        Vec2::new(shell_ui.available_width(), tokens::HEADER_HEIGHT),
+        Vec2::new(shell_ui.available_width(), theme::HEADER_HEIGHT),
         Sense::hover(),
     );
-    let e = tokens::RESIZE_EDGE;
+    let e = theme::RESIZE_EDGE;
     let drag_rect = Rect::from_min_max(
         pos2(full_rect.left() + e, full_rect.top() + e),
         pos2(full_rect.right() - e, header_rect.bottom()),
@@ -59,7 +58,7 @@ pub fn header(
     let mut clicked_tab = None;
     let draw_tabs = |ui: &mut Ui, clicked_tab: &mut Option<Tab>| {
         ui.horizontal(|ui| {
-            ui.spacing_mut().item_spacing.x = tokens::SPACE_MD;
+            ui.spacing_mut().item_spacing.x = theme::SPACE_MD;
             for (label, tab) in &tabs_list {
                 if nav_tab_button(ui, label, app.active_tab == *tab, p) {
                     *clicked_tab = Some(*tab);
@@ -87,7 +86,7 @@ pub fn header(
     if icon_button(
         &mut win_ctrl_ui,
         icons::CLOSE,
-        tokens::ICON_LG,
+        theme::ICON_LG,
         p.text_primary,
         p,
     )
@@ -103,7 +102,7 @@ pub fn header(
     if icon_button(
         &mut win_ctrl_ui,
         max_glyph,
-        tokens::ICON_LG,
+        theme::ICON_LG,
         p.text_primary,
         p,
     )
@@ -116,7 +115,7 @@ pub fn header(
     if icon_button(
         &mut win_ctrl_ui,
         icons::MINIMIZE,
-        tokens::ICON_LG,
+        theme::ICON_LG,
         p.text_primary,
         p,
     )
@@ -135,22 +134,16 @@ pub fn header(
             .layout(Layout::right_to_left(Align::Center)),
     );
     ctrl_ui.spacing_mut().item_spacing.x = 6.0;
-    if icon_button(
-        &mut ctrl_ui,
-        icons::GEAR,
-        tokens::ICON_LG,
-        p.text_primary,
-        p,
-    )
-    .on_hover_text("Settings")
-    .clicked()
+    if icon_button(&mut ctrl_ui, icons::GEAR, theme::ICON_LG, p.text_primary, p)
+        .on_hover_text("Settings")
+        .clicked()
     {
         app.show_settings = true;
     }
     if icon_button(
         &mut ctrl_ui,
         icons::GIT_FORK,
-        tokens::ICON_LG,
+        theme::ICON_LG,
         p.text_primary,
         p,
     )
@@ -167,7 +160,7 @@ pub fn header(
         .height(24.0)
         .selected_text(
             RichText::new(app.prefs.locale.tag())
-                .size(tokens::FONT_CAPTION)
+                .size(theme::FONT_CAPTION)
                 .color(p.text_primary),
         )
         .show_ui(&mut ctrl_ui, |ui| {
@@ -184,7 +177,7 @@ pub fn header(
     if app.available_launcher_update.is_some() {
         let btn = egui::Button::new(
             RichText::new("Update")
-                .size(tokens::FONT_CAPTION)
+                .size(theme::FONT_CAPTION)
                 .color(p.accent_fg),
         )
         .fill(p.card)
@@ -238,7 +231,7 @@ pub fn footer_height(app: &OctoApp) -> f32 {
     } else {
         0
     };
-    tokens::FOOTER_HEIGHT + extra_lines as f32 * 18.0
+    theme::FOOTER_HEIGHT + extra_lines as f32 * 18.0
 }
 
 pub fn footer(app: &mut OctoApp, shell_ui: &mut Ui, p: Palette) {
@@ -262,16 +255,37 @@ pub fn footer(app: &mut OctoApp, shell_ui: &mut Ui, p: Palette) {
             ui.horizontal(|ui| {
                 ui.spacing_mut().item_spacing.x = 6.0;
                 let bar_width = (ui.available_width() - 38.0).max(80.0);
-                ui.add(
-                    egui::ProgressBar::new(clamped)
-                        .fill(p.accent)
-                        .corner_radius(egui::CornerRadius::ZERO)
-                        .desired_width(bar_width)
-                        .desired_height(6.0),
+                let (bar_rect, _) =
+                    ui.allocate_exact_size(Vec2::new(bar_width, 8.0), egui::Sense::hover());
+                let painter = ui.painter();
+                painter.rect_filled(bar_rect, egui::CornerRadius::ZERO, theme::FORGED_GROOVE);
+                if clamped > 0.0 {
+                    let fill_rect = egui::Rect::from_min_max(
+                        bar_rect.min + Vec2::splat(1.0),
+                        egui::pos2(
+                            (bar_rect.left() + 1.0 + (bar_rect.width() - 2.0) * clamped)
+                                .min(bar_rect.right() - 1.0),
+                            bar_rect.bottom() - 1.0,
+                        ),
+                    );
+                    let mut mesh = egui::Mesh::default();
+                    mesh.colored_vertex(fill_rect.left_top(), theme::FORGED_INNER_BRIGHT);
+                    mesh.colored_vertex(fill_rect.right_top(), theme::FORGED_INNER_BRIGHT);
+                    mesh.colored_vertex(fill_rect.right_bottom(), theme::CTA_BRONZE_MID);
+                    mesh.colored_vertex(fill_rect.left_bottom(), theme::CTA_BRONZE_MID);
+                    mesh.add_triangle(0, 1, 2);
+                    mesh.add_triangle(0, 2, 3);
+                    painter.add(mesh);
+                }
+                painter.rect_stroke(
+                    bar_rect,
+                    egui::CornerRadius::ZERO,
+                    egui::Stroke::new(1.0, theme::FORGED_OUTER_SUBTLE),
+                    egui::StrokeKind::Inside,
                 );
                 ui.label(
                     RichText::new(format!("{:.0}%", clamped * 100.0))
-                        .size(tokens::FONT_MICRO)
+                        .size(theme::FONT_MICRO)
                         .color(p.accent_fg),
                 );
             });
@@ -279,7 +293,7 @@ pub fn footer(app: &mut OctoApp, shell_ui: &mut Ui, p: Palette) {
                 ui.add(
                     egui::Label::new(
                         RichText::new(sanitize_status(&app.status_line))
-                            .size(tokens::FONT_MICRO)
+                            .size(theme::FONT_MICRO)
                             .color(p.text_secondary),
                     )
                     .truncate(),
@@ -289,7 +303,7 @@ pub fn footer(app: &mut OctoApp, shell_ui: &mut Ui, p: Palette) {
                     ui.add(
                         egui::Label::new(
                             RichText::new(sanitize_status(line))
-                                .size(tokens::FONT_MICRO)
+                                .size(theme::FONT_MICRO)
                                 .color(p.text_secondary),
                         )
                         .truncate(),
@@ -305,7 +319,7 @@ pub fn footer(app: &mut OctoApp, shell_ui: &mut Ui, p: Palette) {
                     } else {
                         "Signed in (Standard login)"
                     };
-                    accent_label(ui, label, tokens::FONT_BODY, p);
+                    accent_label(ui, label, theme::FONT_BODY, p);
                     if ghost_button(ui, "Sign out", p.text_muted, p).clicked() {
                         app.emit(Message::SignOutPriority);
                     }
@@ -313,7 +327,7 @@ pub fn footer(app: &mut OctoApp, shell_ui: &mut Ui, p: Palette) {
                     ui,
                     Some(icons::LINK_EXTERNAL),
                     "Sign in for priority login",
-                    tokens::FONT_BODY,
+                    theme::FONT_BODY,
                     p,
                 )
                 .clicked()
@@ -324,7 +338,7 @@ pub fn footer(app: &mut OctoApp, shell_ui: &mut Ui, p: Palette) {
             ui.add(
                 egui::Label::new(
                     RichText::new(sanitize_status(&app.status_line))
-                        .size(tokens::FONT_MICRO)
+                        .size(theme::FONT_MICRO)
                         .color(p.text_secondary),
                 )
                 .truncate(),
@@ -341,7 +355,7 @@ pub fn footer(app: &mut OctoApp, shell_ui: &mut Ui, p: Palette) {
             .max_rect(right_rect)
             .layout(Layout::right_to_left(Align::Center)),
     );
-    right_ui.spacing_mut().item_spacing.x = tokens::SPACE_MD;
+    right_ui.spacing_mut().item_spacing.x = theme::SPACE_MD;
 
     let active_dir = if is_forever {
         &app.prefs.forever_dir
@@ -375,7 +389,7 @@ pub fn footer(app: &mut OctoApp, shell_ui: &mut Ui, p: Palette) {
     if SERVER.features.forever {
         let enabled = !app.busy && !app.game_running;
         let draw_branch = |ui: &mut Ui| {
-            ui.spacing_mut().item_spacing.x = tokens::SPACE_SM;
+            ui.spacing_mut().item_spacing.x = theme::SPACE_SM;
             if branch_tab_button(
                 ui,
                 "Forever (BETA)",
@@ -401,7 +415,7 @@ pub fn footer(app: &mut OctoApp, shell_ui: &mut Ui, p: Palette) {
 
 pub fn draw_resize_handles(ctx: &egui::Context) {
     let rect = ctx.content_rect();
-    let e = tokens::RESIZE_EDGE;
+    let e = theme::RESIZE_EDGE;
     let zones = [
         (
             Rect::from_min_max(rect.min, pos2(rect.left() + e, rect.top() + e)),
@@ -478,7 +492,6 @@ pub fn draw_resize_handles(ctx: &egui::Context) {
         });
 }
 
-/// Collapses multi-line errors into a single clean status line for the footer.
 fn sanitize_status(raw: &str) -> String {
     let mut out = String::with_capacity(raw.len().min(140));
     let mut prev_ws = false;

@@ -3,12 +3,11 @@ use egui::{
     Stroke, Ui, Vec2, pos2,
 };
 
-use crate::ui::theme::{Palette, icons};
-use crate::ui::tokens;
+use crate::ui::theme::{self, Palette, icons};
 
 pub fn icon_text(glyph: &str, size: f32, color: Color32) -> RichText {
     RichText::new(glyph)
-        .font(Palette::tabler_font_id(size))
+        .font(Palette::icon_font_id(size))
         .color(color)
 }
 
@@ -19,9 +18,7 @@ pub fn subtle_rule(ui: &mut Ui, p: Palette) {
         .rect_filled(rect, CornerRadius::ZERO, p.divider);
 }
 
-/// Paints a pre-laid-out galley with a classic soft offset drop shadow.
-/// Reuses the same `Arc<Galley>` so there is zero extra text shaping.
-fn paint_galley(
+pub fn paint_galley(
     painter: &egui::Painter,
     pos: egui::Pos2,
     galley: std::sync::Arc<egui::Galley>,
@@ -56,7 +53,7 @@ pub fn accent_link(
         .layout_no_wrap(label.to_owned(), font, p.accent_fg);
     let icon_galley = icon.map(|g| {
         ui.painter()
-            .layout_no_wrap(g.to_owned(), Palette::tabler_font_id(size), p.accent_fg)
+            .layout_no_wrap(g.to_owned(), Palette::icon_font_id(size), p.accent_fg)
     });
     let gap = if icon_galley.is_some() { 5.0 } else { 0.0 };
     let icon_w = icon_galley.as_ref().map_or(0.0, |g| g.size().x);
@@ -82,14 +79,14 @@ pub fn accent_link(
 }
 
 pub fn nav_tab_button(ui: &mut Ui, label: &str, active: bool, p: Palette) -> bool {
-    let font = p.display_font_id(tokens::FONT_NAV_TAB);
+    let font = p.display_font_id(theme::FONT_NAV_TAB);
     let text_galley = ui
         .painter()
         .layout_no_wrap(label.to_owned(), font, p.text_primary);
     let pad = Vec2::new(10.0, 6.0);
     let size = Vec2::new(
         text_galley.size().x + pad.x * 2.0,
-        text_galley.size().y + pad.y * 2.0 + tokens::SPACE_XS + tokens::NAV_UNDERLINE_HEIGHT,
+        text_galley.size().y + pad.y * 2.0 + theme::SPACE_XS + theme::NAV_UNDERLINE_HEIGHT,
     );
     let (rect, resp) = ui.allocate_exact_size(size, Sense::click());
     let hovered = resp.hovered();
@@ -104,8 +101,8 @@ pub fn nav_tab_button(ui: &mut Ui, label: &str, active: bool, p: Palette) -> boo
     );
     paint_galley(ui.painter(), text_pos, text_galley, fg, p);
     if active {
-        let uw = tokens::NAV_UNDERLINE_WIDTH;
-        let uh = tokens::NAV_UNDERLINE_HEIGHT;
+        let uw = theme::NAV_UNDERLINE_WIDTH;
+        let uh = theme::NAV_UNDERLINE_HEIGHT;
         let uy = rect.bottom() - pad.y * 0.5 - uh;
         let urect = Rect::from_min_size(pos2(rect.center().x - uw * 0.5, uy), Vec2::new(uw, uh));
         ui.painter()
@@ -121,14 +118,14 @@ pub fn branch_tab_button(
     p: Palette,
     enabled: bool,
 ) -> bool {
-    let font = p.display_font_id(tokens::FONT_SECTION);
+    let font = p.display_font_id(theme::FONT_SECTION);
     let text_galley = ui
         .painter()
         .layout_no_wrap(label.to_owned(), font, p.text_primary);
     let pad = Vec2::new(8.0, 4.0);
     let size = Vec2::new(
         text_galley.size().x + pad.x * 2.0,
-        text_galley.size().y + pad.y * 2.0 + tokens::SPACE_XS + tokens::NAV_UNDERLINE_HEIGHT,
+        text_galley.size().y + pad.y * 2.0 + theme::SPACE_XS + theme::NAV_UNDERLINE_HEIGHT,
     );
     let sense = if enabled {
         Sense::click()
@@ -149,8 +146,8 @@ pub fn branch_tab_button(
     );
     paint_galley(ui.painter(), text_pos, text_galley, fg, p);
     if active {
-        let uw = tokens::NAV_UNDERLINE_WIDTH;
-        let uh = tokens::NAV_UNDERLINE_HEIGHT;
+        let uw = theme::NAV_UNDERLINE_WIDTH;
+        let uh = theme::NAV_UNDERLINE_HEIGHT;
         let uy = rect.bottom() - pad.y * 0.5 - uh;
         let urect = Rect::from_min_size(pos2(rect.center().x - uw * 0.5, uy), Vec2::new(uw, uh));
         ui.painter()
@@ -166,7 +163,7 @@ pub fn pill_tab_button(
     p: Palette,
     pad_xy: [f32; 2],
 ) -> bool {
-    let font = FontId::proportional(tokens::FONT_CAPTION);
+    let font = FontId::proportional(theme::FONT_CAPTION);
     let galley = ui
         .painter()
         .layout_no_wrap(label.to_owned(), font, p.text_primary);
@@ -192,7 +189,7 @@ pub fn pill_tab_button(
     };
     let fg_galley = ui.painter().layout_no_wrap(
         label.to_owned(),
-        FontId::proportional(tokens::FONT_CAPTION),
+        FontId::proportional(theme::FONT_CAPTION),
         fg,
     );
     ui.painter()
@@ -203,7 +200,7 @@ pub fn pill_tab_button(
 pub fn sub_tabs_bar(ui: &mut Ui, tabs: &[(&str, bool)], p: Palette) -> Option<usize> {
     let mut clicked = None;
     ui.horizontal(|ui| {
-        ui.spacing_mut().item_spacing.x = tokens::SPACE_MD;
+        ui.spacing_mut().item_spacing.x = theme::SPACE_MD;
         for (idx, (label, active)) in tabs.iter().enumerate() {
             let color = if *active {
                 p.accent_fg
@@ -214,7 +211,7 @@ pub fn sub_tabs_bar(ui: &mut Ui, tabs: &[(&str, bool)], p: Palette) -> Option<us
                 .add(
                     egui::Button::new(
                         RichText::new(*label)
-                            .font(p.display_font_id(tokens::FONT_SECTION))
+                            .font(p.display_font_id(theme::FONT_SECTION))
                             .color(color),
                     )
                     .frame(false),
@@ -243,7 +240,7 @@ pub fn icon_button(ui: &mut Ui, glyph: &str, size: f32, color: Color32, p: Palet
     let fg = if resp.hovered() { p.accent_fg } else { color };
     let galley = ui
         .painter()
-        .layout_no_wrap(glyph.to_owned(), Palette::tabler_font_id(size), fg);
+        .layout_no_wrap(glyph.to_owned(), Palette::icon_font_id(size), fg);
     paint_galley(
         ui.painter(),
         rect.center() - galley.size() * 0.5,
@@ -266,9 +263,9 @@ pub fn ghost_icon_button(
         ui.painter()
             .rect_filled(rect, CornerRadius::ZERO, p.elevated);
     }
-    let galley =
-        ui.painter()
-            .layout_no_wrap(glyph.to_owned(), Palette::tabler_font_id(size), color);
+    let galley = ui
+        .painter()
+        .layout_no_wrap(glyph.to_owned(), Palette::icon_font_id(size), color);
     ui.painter()
         .galley(rect.center() - galley.size() * 0.5, galley, color);
     resp.on_hover_cursor(CursorIcon::PointingHand)
@@ -281,7 +278,7 @@ pub fn ghost_button(
     _p: Palette,
 ) -> Response {
     let text = label.into();
-    let btn = egui::Button::new(RichText::new(text).size(tokens::FONT_CAPTION).color(color))
+    let btn = egui::Button::new(RichText::new(text).size(theme::FONT_CAPTION).color(color))
         .fill(Color32::TRANSPARENT)
         .stroke(Stroke::NONE)
         .corner_radius(CornerRadius::ZERO);
@@ -305,7 +302,7 @@ pub fn draw_forged_frame(
     painter.rect_stroke(
         rect.shrink(2.0),
         CornerRadius::ZERO,
-        Stroke::new(1.0, tokens::FORGED_GROOVE),
+        Stroke::new(1.0, theme::FORGED_GROOVE),
         egui::StrokeKind::Inside,
     );
     painter.rect_stroke(
@@ -332,7 +329,7 @@ pub fn draw_forged_frame(
             ];
             painter.add(egui::Shape::convex_polygon(
                 pts,
-                tokens::FORGED_RIVET_FILL,
+                theme::FORGED_RIVET_FILL,
                 Stroke::new(1.0, outer_col),
             ));
             let ir = 1.4;
@@ -358,7 +355,7 @@ pub fn draw_forged_frame(
             ];
             painter.add(egui::Shape::convex_polygon(
                 pts,
-                tokens::FORGED_RIVET_FILL,
+                theme::FORGED_RIVET_FILL,
                 Stroke::new(1.0, outer_col),
             ));
             let inner_r = 2.0;
@@ -374,7 +371,7 @@ pub fn draw_forged_frame(
 }
 
 pub fn outlined_button(ui: &mut Ui, label: &str, p: Palette, enabled: bool) -> Response {
-    let font = egui::FontId::proportional(tokens::FONT_BODY);
+    let font = egui::FontId::proportional(theme::FONT_BODY);
     let galley = ui
         .painter()
         .layout_no_wrap(label.to_owned(), font.clone(), p.text_primary);
@@ -389,34 +386,34 @@ pub fn outlined_button(ui: &mut Ui, label: &str, p: Palette, enabled: bool) -> R
 
     let (top_col, bot_col, outer_col, inner_col, fg) = if !enabled {
         (
-            tokens::BTN_IRON_DISABLED_TOP,
-            tokens::BTN_IRON_DISABLED_BOT,
+            theme::BTN_IRON_DISABLED_TOP,
+            theme::BTN_IRON_DISABLED_BOT,
             p.divider,
-            tokens::BTN_IRON_DISABLED_INNER,
+            theme::BTN_IRON_DISABLED_INNER,
             p.text_muted,
         )
     } else if resp.is_pointer_button_down_on() {
         (
-            tokens::BTN_IRON_ACTIVE_TOP,
-            tokens::BTN_IRON_ACTIVE_BOT,
-            tokens::FORGED_OUTER_ACTIVE,
-            tokens::FORGED_INNER_HOVER,
+            theme::BTN_IRON_ACTIVE_TOP,
+            theme::BTN_IRON_ACTIVE_BOT,
+            theme::FORGED_OUTER_ACTIVE,
+            theme::FORGED_INNER_HOVER,
             p.accent_fg,
         )
     } else if resp.hovered() {
         (
-            tokens::BTN_IRON_HOVER_TOP,
-            tokens::BTN_IRON_HOVER_BOT,
-            tokens::FORGED_OUTER_HOVER,
-            tokens::FORGED_INNER_HOVER,
+            theme::BTN_IRON_HOVER_TOP,
+            theme::BTN_IRON_HOVER_BOT,
+            theme::FORGED_OUTER_HOVER,
+            theme::FORGED_INNER_HOVER,
             p.accent_fg,
         )
     } else {
         (
-            tokens::BTN_IRON_TOP,
-            tokens::BTN_IRON_BOT,
-            tokens::FORGED_OUTER_SUBTLE,
-            tokens::FORGED_INNER_DIM,
+            theme::BTN_IRON_TOP,
+            theme::BTN_IRON_BOT,
+            theme::FORGED_OUTER_SUBTLE,
+            theme::FORGED_INNER_DIM,
             p.text_primary,
         )
     };
@@ -445,7 +442,7 @@ pub fn outlined_button(ui: &mut Ui, label: &str, p: Palette, enabled: bool) -> R
 pub fn accent_button(ui: &mut Ui, label: &str, p: Palette) -> Response {
     let btn = egui::Button::new(
         RichText::new(label)
-            .size(tokens::FONT_BODY)
+            .size(theme::FONT_BODY)
             .color(p.accent_text),
     )
     .fill(p.accent)
@@ -456,7 +453,7 @@ pub fn accent_button(ui: &mut Ui, label: &str, p: Palette) -> Response {
 }
 
 pub fn primary_cta_button(ui: &mut Ui, label: &str, p: Palette, enabled: bool) -> Response {
-    let font = p.display_font_id(tokens::FONT_CTA);
+    let font = p.display_font_id(theme::FONT_CTA);
     let galley = ui
         .painter()
         .layout_no_wrap(label.to_owned(), font.clone(), p.text_primary);
@@ -470,38 +467,38 @@ pub fn primary_cta_button(ui: &mut Ui, label: &str, p: Palette, enabled: bool) -
     let painter = ui.painter();
     let (top_col, mid_col, bot_col, outer_col, inner_col, fg) = if !enabled {
         (
-            tokens::CTA_DISABLED_TOP,
-            tokens::CTA_DISABLED_MID,
-            tokens::CTA_DISABLED_BOT,
+            theme::CTA_DISABLED_TOP,
+            theme::CTA_DISABLED_MID,
+            theme::CTA_DISABLED_BOT,
             p.divider,
-            tokens::CTA_DISABLED_INNER,
+            theme::CTA_DISABLED_INNER,
             p.text_muted,
         )
     } else if resp.is_pointer_button_down_on() {
         (
-            tokens::CTA_BRONZE_ACTIVE_TOP,
-            tokens::CTA_BRONZE_ACTIVE_MID,
-            tokens::CTA_BRONZE_ACTIVE_BOT,
-            tokens::FORGED_OUTER_ACTIVE,
-            tokens::FORGED_INNER_BRIGHT,
+            theme::CTA_BRONZE_ACTIVE_TOP,
+            theme::CTA_BRONZE_ACTIVE_MID,
+            theme::CTA_BRONZE_ACTIVE_BOT,
+            theme::FORGED_OUTER_ACTIVE,
+            theme::FORGED_INNER_BRIGHT,
             p.cta_border,
         )
     } else if resp.hovered() {
         (
-            tokens::CTA_BRONZE_HOVER_TOP,
-            tokens::CTA_BRONZE_HOVER_MID,
-            tokens::CTA_BRONZE_HOVER_BOT,
-            tokens::CTA_BRONZE_HOVER_OUTER,
-            tokens::FORGED_INNER_BRIGHT,
+            theme::CTA_BRONZE_HOVER_TOP,
+            theme::CTA_BRONZE_HOVER_MID,
+            theme::CTA_BRONZE_HOVER_BOT,
+            theme::CTA_BRONZE_HOVER_OUTER,
+            theme::FORGED_INNER_BRIGHT,
             p.cta_border,
         )
     } else {
         (
-            tokens::CTA_BRONZE_TOP,
-            tokens::CTA_BRONZE_MID,
-            tokens::CTA_BRONZE_BOT,
-            tokens::FORGED_OUTER,
-            tokens::FORGED_INNER_GOLD,
+            theme::CTA_BRONZE_TOP,
+            theme::CTA_BRONZE_MID,
+            theme::CTA_BRONZE_BOT,
+            theme::FORGED_OUTER,
+            theme::FORGED_INNER_GOLD,
             p.text_primary,
         )
     };
@@ -533,31 +530,73 @@ pub fn primary_cta_button(ui: &mut Ui, label: &str, p: Palette, enabled: bool) -
     }
 }
 
-pub fn toggle_switch(ui: &mut Ui, on: &mut bool, p: Palette) -> Response {
-    let desired_size = Vec2::new(38.0, 20.0);
+pub fn toggle_switch(ui: &mut Ui, on: &mut bool, _p: Palette) -> Response {
+    let desired_size = Vec2::new(40.0, 20.0);
     let (rect, mut response) = ui.allocate_exact_size(desired_size, Sense::click());
     if response.clicked() {
         *on = !*on;
         response.mark_changed();
     }
-    let radius = rect.height() * 0.5;
-    let bg = if *on { p.accent } else { p.elevated };
-    ui.painter()
-        .rect_filled(rect, CornerRadius::same(radius as u8), bg);
-    ui.painter().rect_stroke(
+    let painter = ui.painter();
+    let track_border = if *on {
+        theme::FORGED_INNER_GOLD
+    } else if response.hovered() {
+        theme::FORGED_OUTER_HOVER
+    } else {
+        theme::FORGED_OUTER_SUBTLE
+    };
+    painter.rect_filled(rect, CornerRadius::ZERO, theme::FORGED_GROOVE);
+    painter.rect_stroke(
         rect,
-        CornerRadius::same(radius as u8),
-        Stroke::new(1.0, p.divider),
+        CornerRadius::ZERO,
+        Stroke::new(1.0, track_border),
         egui::StrokeKind::Inside,
     );
-    let knob_x = if *on {
-        rect.right() - radius
+
+    let pad = 2.0;
+    let thumb_w = (rect.width() - pad * 2.0) * 0.5;
+    let thumb_h = rect.height() - pad * 2.0;
+    let thumb_x = if *on {
+        rect.right() - pad - thumb_w
     } else {
-        rect.left() + radius
+        rect.left() + pad
     };
-    let knob_col = if *on { p.accent_text } else { p.text_secondary };
-    ui.painter()
-        .circle_filled(pos2(knob_x, rect.center().y), radius - 3.0, knob_col);
+    let thumb_rect =
+        Rect::from_min_size(pos2(thumb_x, rect.top() + pad), Vec2::new(thumb_w, thumb_h));
+    let (top_col, bot_col, thumb_border) = if *on {
+        (
+            theme::FORGED_INNER_BRIGHT,
+            theme::CTA_BRONZE_MID,
+            theme::FORGED_INNER_HOVER,
+        )
+    } else if response.hovered() {
+        (
+            theme::BTN_IRON_HOVER_TOP,
+            theme::BTN_IRON_HOVER_BOT,
+            theme::FORGED_OUTER_HOVER,
+        )
+    } else {
+        (
+            theme::BTN_IRON_TOP,
+            theme::BTN_IRON_BOT,
+            theme::FORGED_OUTER_SUBTLE,
+        )
+    };
+    let mut mesh = egui::Mesh::default();
+    mesh.colored_vertex(thumb_rect.left_top(), top_col);
+    mesh.colored_vertex(thumb_rect.right_top(), top_col);
+    mesh.colored_vertex(thumb_rect.right_bottom(), bot_col);
+    mesh.colored_vertex(thumb_rect.left_bottom(), bot_col);
+    mesh.add_triangle(0, 1, 2);
+    mesh.add_triangle(0, 2, 3);
+    painter.add(mesh);
+    painter.rect_stroke(
+        thumb_rect,
+        CornerRadius::ZERO,
+        Stroke::new(1.0, thumb_border),
+        egui::StrokeKind::Inside,
+    );
+
     response.on_hover_cursor(CursorIcon::PointingHand)
 }
 
@@ -566,7 +605,7 @@ pub fn wrapped_description(ui: &mut Ui, desc: &str, p: Palette) {
         return;
     }
     let desc_w = (ui.available_width() - 120.0).clamp(160.0, 560.0);
-    let max_h = tokens::FONT_CAPTION * 1.4 * 4.0;
+    let max_h = theme::FONT_CAPTION * 1.4 * 4.0;
     ui.allocate_ui_with_layout(
         Vec2::new(desc_w, 0.0),
         Layout::top_down(Align::LEFT),
@@ -576,7 +615,7 @@ pub fn wrapped_description(ui: &mut Ui, desc: &str, p: Palette) {
             let resp = ui.add(
                 egui::Label::new(
                     RichText::new(desc)
-                        .size(tokens::FONT_CAPTION)
+                        .size(theme::FONT_CAPTION)
                         .color(p.text_secondary),
                 )
                 .wrap(),
@@ -606,16 +645,16 @@ pub fn toggle_row(
                 ui.horizontal(|ui| {
                     ui.spacing_mut().item_spacing.x = 6.0;
                     if val {
-                        accent_label(ui, label, tokens::FONT_HEADING, p);
+                        accent_label(ui, label, theme::FONT_HEADING, p);
                     } else {
                         ui.label(
                             RichText::new(label)
-                                .size(tokens::FONT_HEADING)
+                                .size(theme::FONT_HEADING)
                                 .color(p.text_primary),
                         );
                     }
                     if recommended {
-                        ui.label(icon_text(icons::STAR, tokens::ICON_XS, p.accent_fg));
+                        ui.label(icon_text(icons::STAR, theme::ICON_XS, p.accent_fg));
                     }
                     ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                         if toggle_switch(ui, &mut val, p).changed() {
@@ -647,17 +686,17 @@ pub fn input_row(
                     ui.spacing_mut().item_spacing.x = 6.0;
                     ui.label(
                         RichText::new(label)
-                            .size(tokens::FONT_HEADING)
+                            .size(theme::FONT_HEADING)
                             .color(p.text_primary),
                     );
                     if recommended {
-                        ui.label(icon_text(icons::STAR, tokens::ICON_XS, p.accent_fg));
+                        ui.label(icon_text(icons::STAR, theme::ICON_XS, p.accent_fg));
                     }
                     ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                         let resp = ui.add(
                             egui::TextEdit::singleline(value)
-                                .font(p.mono_font_id(tokens::FONT_BODY))
-                                .desired_width(tokens::INPUT_NUMERIC_WIDTH),
+                                .font(p.mono_font_id(theme::FONT_BODY))
+                                .desired_width(theme::INPUT_NUMERIC_WIDTH),
                         );
                         if resp.changed() {
                             changed = true;

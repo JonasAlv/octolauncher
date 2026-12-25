@@ -2,7 +2,6 @@ use egui::IconData;
 
 const APP_ICON_PNG: &[u8] = include_bytes!("../../assets/icons/octolauncher.png");
 
-/// Decodes the embedded launcher icon PNG into straight RGBA pixels.
 pub fn app_icon_rgba() -> (Vec<u8>, u32, u32) {
     match image::load_from_memory(APP_ICON_PNG) {
         Ok(img) => {

@@ -110,8 +110,6 @@ impl AppTray {
     }
 }
 
-/// Runs a headless tray-only process on Linux (`ksni` runs on D-Bus without a window/GPU).
-/// Returns `true` if the user asked to reopen the launcher window.
 #[cfg(target_os = "linux")]
 pub fn run_tray_only() -> bool {
     let Some(tray) = AppTray::create("Show", || {}) else {

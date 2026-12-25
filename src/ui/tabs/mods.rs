@@ -2,8 +2,7 @@ use egui::{Align, Layout, RichText, ScrollArea, Ui, Vec2};
 
 use crate::config::SERVER;
 use crate::ui::app::{Message, ModsTab, OctoApp};
-use crate::ui::theme::{Palette, icons};
-use crate::ui::tokens;
+use crate::ui::theme::{self, Palette, icons};
 use crate::ui::widgets::{
     accent_label, accent_link, ghost_button, ghost_icon_button, icon_text, input_row,
     outlined_button, sub_tabs_bar, subtle_rule, toggle_row, toggle_switch,
@@ -45,7 +44,7 @@ pub fn ui(app: &mut OctoApp, ui: &mut Ui, p: Palette) {
                                             if ghost_icon_button(
                                                 ui,
                                                 icons::REFRESH,
-                                                tokens::ICON_SM,
+                                                theme::ICON_SM,
                                                 p.text_secondary,
                                                 p,
                                             )
@@ -77,7 +76,7 @@ pub fn ui(app: &mut OctoApp, ui: &mut Ui, p: Palette) {
                                             if ghost_icon_button(
                                                 ui,
                                                 icons::REFRESH,
-                                                tokens::ICON_SM,
+                                                theme::ICON_SM,
                                                 p.text_secondary,
                                                 p,
                                             )
@@ -94,7 +93,7 @@ pub fn ui(app: &mut OctoApp, ui: &mut Ui, p: Palette) {
                                                 ui,
                                                 Some(icons::ADD),
                                                 "Add custom mod",
-                                                tokens::FONT_CAPTION,
+                                                theme::FONT_CAPTION,
                                                 p,
                                             )
                                             .clicked()
@@ -107,7 +106,7 @@ pub fn ui(app: &mut OctoApp, ui: &mut Ui, p: Palette) {
                                 });
                             });
 
-                            ui.add_space(tokens::SPACE_MD);
+                            ui.add_space(theme::SPACE_MD);
 
                             match app.mods_tab {
                                 ModsTab::HdPacks => hd_packs_ui(app, ui, p),
@@ -120,8 +119,8 @@ pub fn ui(app: &mut OctoApp, ui: &mut Ui, p: Palette) {
         crate::ui::widgets::draw_forged_frame(
             ui.painter(),
             frame_resp.response.rect,
-            tokens::FORGED_OUTER,
-            tokens::FORGED_INNER_BRONZE,
+            theme::FORGED_OUTER,
+            theme::FORGED_INNER_BRONZE,
             true,
             false,
         );
@@ -156,7 +155,7 @@ fn mods_list(app: &mut OctoApp, ui: &mut Ui, p: Palette) {
                     }
                 });
             });
-        ui.add_space(tokens::SPACE_SM);
+        ui.add_space(theme::SPACE_SM);
     }
 
     let catalog = app.mods_catalog.clone();
@@ -193,45 +192,44 @@ fn mods_list(app: &mut OctoApp, ui: &mut Ui, p: Palette) {
                     ui.horizontal(|ui| {
                         ui.spacing_mut().item_spacing.x = 6.0;
                         if enabled {
-                            accent_label(ui, &m.name, tokens::FONT_HEADING, p);
+                            accent_label(ui, &m.name, theme::FONT_HEADING, p);
                         } else {
                             ui.label(
                                 RichText::new(&m.name)
-                                    .size(tokens::FONT_HEADING)
+                                    .size(theme::FONT_HEADING)
                                     .color(p.text_primary),
                             );
                         }
                         ui.label(
                             RichText::new(display_version)
-                                .font(p.mono_font_id(tokens::FONT_CAPTION))
+                                .font(p.mono_font_id(theme::FONT_CAPTION))
                                 .color(p.text_muted),
                         );
                         if m.recommended {
-                            ui.label(icon_text(icons::STAR, tokens::ICON_XS, p.accent_fg));
+                            ui.label(icon_text(icons::STAR, theme::ICON_XS, p.accent_fg));
+                        }
+                        if !m.repo_url.is_empty()
+                            && ghost_icon_button(
+                                ui,
+                                icons::GIT_FORK,
+                                theme::ICON_SM,
+                                p.text_muted,
+                                p,
+                            )
+                            .clicked()
+                        {
+                            app.emit(Message::OpenUrl(m.repo_url.clone()));
                         }
                         if m.is_custom {
                             ui.label(
                                 RichText::new("Custom")
-                                    .size(tokens::FONT_CAPTION)
+                                    .size(theme::FONT_CAPTION)
                                     .color(p.accent_fg),
                             );
                         }
                         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                            ui.spacing_mut().item_spacing.x = 8.0;
                             if toggle_switch(ui, &mut val, p).changed() {
                                 app.emit(Message::ToggleMod(m.id.clone(), val));
-                            }
-                            if !m.repo_url.is_empty()
-                                && ghost_icon_button(
-                                    ui,
-                                    icons::LINK_EXTERNAL,
-                                    tokens::ICON_SM,
-                                    p.text_secondary,
-                                    p,
-                                )
-                                .clicked()
-                            {
-                                app.emit(Message::OpenUrl(m.repo_url.clone()));
                             }
                         });
                     });
@@ -241,13 +239,13 @@ fn mods_list(app: &mut OctoApp, ui: &mut Ui, p: Palette) {
     }
     subtle_rule(ui, p);
 
-    ui.add_space(tokens::SPACE_SM);
+    ui.add_space(theme::SPACE_SM);
     ui.horizontal(|ui| {
         ui.spacing_mut().item_spacing.x = 6.0;
-        ui.label(icon_text(icons::STAR, tokens::ICON_XS, p.accent_fg));
+        ui.label(icon_text(icons::STAR, theme::ICON_XS, p.accent_fg));
         ui.label(
             RichText::new("Recommended")
-                .size(tokens::FONT_CAPTION)
+                .size(theme::FONT_CAPTION)
                 .color(p.text_muted),
         );
     });
@@ -272,26 +270,26 @@ fn hd_packs_ui(app: &OctoApp, ui: &mut Ui, p: Palette) {
                     ui.horizontal(|ui| {
                         ui.spacing_mut().item_spacing.x = 6.0;
                         if installed {
-                            accent_label(ui, &pack.name, tokens::FONT_HEADING, p);
+                            accent_label(ui, &pack.name, theme::FONT_HEADING, p);
                         } else {
                             ui.label(
                                 RichText::new(&pack.name)
-                                    .size(tokens::FONT_HEADING)
+                                    .size(theme::FONT_HEADING)
                                     .color(p.text_primary),
                             );
                         }
                         ui.label(
                             RichText::new(format!("{} · {}", pack_version, pack.size_label))
-                                .font(p.mono_font_id(tokens::FONT_CAPTION))
+                                .font(p.mono_font_id(theme::FONT_CAPTION))
                                 .color(p.text_muted),
                         );
                         if pack.recommended {
-                            ui.label(icon_text(icons::STAR, tokens::ICON_XS, p.accent_fg));
+                            ui.label(icon_text(icons::STAR, theme::ICON_XS, p.accent_fg));
                         }
                         if pack.is_custom {
                             ui.label(
                                 RichText::new("Custom")
-                                    .size(tokens::FONT_CAPTION)
+                                    .size(theme::FONT_CAPTION)
                                     .color(p.accent_fg),
                             );
                         }
@@ -301,7 +299,7 @@ fn hd_packs_ui(app: &OctoApp, ui: &mut Ui, p: Palette) {
                                 app.emit(Message::ToggleHdPack(pack.id.clone(), val));
                             }
                             if on_disk
-                                && ghost_icon_button(ui, icons::TRASH, tokens::ICON_SM, p.danger, p)
+                                && ghost_icon_button(ui, icons::TRASH, theme::ICON_SM, p.danger, p)
                                     .clicked()
                             {
                                 app.emit(Message::DeleteHdPack(pack.id.clone()));
@@ -314,15 +312,15 @@ fn hd_packs_ui(app: &OctoApp, ui: &mut Ui, p: Palette) {
     }
     subtle_rule(ui, p);
 
-    ui.add_space(tokens::SPACE_SM);
+    ui.add_space(theme::SPACE_SM);
     ui.horizontal(|ui| {
         ui.spacing_mut().item_spacing.x = 4.0;
-        accent_label(ui, "OctoWoW HD Core", tokens::FONT_CAPTION, p);
+        accent_label(ui, "OctoWoW HD Core", theme::FONT_CAPTION, p);
         ui.label(
             RichText::new(
                 " installs character & creature models + HDSwitch; optional packs stack on top.",
             )
-            .size(tokens::FONT_CAPTION)
+            .size(theme::FONT_CAPTION)
             .color(p.text_muted),
         );
     });
@@ -443,13 +441,13 @@ fn tweaks_ui(app: &mut OctoApp, ui: &mut Ui, p: Palette) {
     }
     subtle_rule(ui, p);
 
-    ui.add_space(tokens::SPACE_SM);
+    ui.add_space(theme::SPACE_SM);
     ui.horizontal(|ui| {
         ui.spacing_mut().item_spacing.x = 6.0;
-        ui.label(icon_text(icons::STAR, tokens::ICON_XS, p.accent_fg));
+        ui.label(icon_text(icons::STAR, theme::ICON_XS, p.accent_fg));
         ui.label(
             RichText::new("Recommended default.")
-                .size(tokens::FONT_CAPTION)
+                .size(theme::FONT_CAPTION)
                 .color(p.text_muted),
         );
         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {

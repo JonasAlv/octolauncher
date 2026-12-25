@@ -39,7 +39,6 @@ pub fn addons_dir(client_dir: &Path) -> PathBuf {
     resolve_path_ci(client_dir, &["Interface", "AddOns"])
 }
 
-/// Strips WoW UI color codes like `|cff33ff99` and `|r` for clean display.
 pub fn strip_wow_colors(input: &str) -> String {
     let mut out = String::with_capacity(input.len());
     let bytes = input.as_bytes();

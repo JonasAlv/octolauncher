@@ -3,8 +3,7 @@ use egui::{Align, CornerRadius, Layout, RichText, ScrollArea, Sense, Ui, Vec2};
 use crate::config::SERVER;
 use crate::core::artwork::ArtworkItem;
 use crate::ui::app::{Message, OctoApp};
-use crate::ui::theme::{Palette, icons};
-use crate::ui::tokens;
+use crate::ui::theme::{self, Palette, icons};
 use crate::ui::widgets::{
     accent_button, draw_cover_image, ghost_icon_button, icon_text, outlined_button,
 };
@@ -35,13 +34,13 @@ pub fn ui(app: &mut OctoApp, ui: &mut Ui, p: Palette) {
                     ui.horizontal(|ui| {
                         ui.label(
                             RichText::new("Official Artworks")
-                                .font(p.display_font_id(tokens::FONT_SECTION))
+                                .font(p.display_font_id(theme::FONT_SECTION))
                                 .color(p.heading_color()),
                         );
                         if ghost_icon_button(
                             ui,
                             icons::LINK_EXTERNAL,
-                            tokens::ICON_SM,
+                            theme::ICON_SM,
                             p.accent_fg,
                             p,
                         )
@@ -55,7 +54,7 @@ pub fn ui(app: &mut OctoApp, ui: &mut Ui, p: Palette) {
                             if ghost_icon_button(
                                 ui,
                                 icons::REFRESH,
-                                tokens::ICON_SM,
+                                theme::ICON_SM,
                                 p.text_secondary,
                                 p,
                             )
@@ -79,11 +78,11 @@ pub fn ui(app: &mut OctoApp, ui: &mut Ui, p: Palette) {
                                 app.artwork_page = 0;
                                 app.emit(Message::SetArtworkPage(0));
                             }
-                            ui.label(icon_text(icons::SEARCH, tokens::ICON_SM, p.text_secondary));
+                            ui.label(icon_text(icons::SEARCH, theme::ICON_SM, p.text_secondary));
                         });
                     });
 
-                    ui.add_space(tokens::SPACE_MD);
+                    ui.add_space(theme::SPACE_MD);
 
                     let filtered: Vec<ArtworkItem> =
                         filtered_artworks(app).into_iter().cloned().collect();
@@ -110,12 +109,12 @@ pub fn ui(app: &mut OctoApp, ui: &mut Ui, p: Palette) {
                                     } else {
                                         "No artworks available."
                                     })
-                                    .size(tokens::FONT_BODY)
+                                    .size(theme::FONT_BODY)
                                     .color(p.text_muted),
                                 );
                             } else {
                                 let cols = 3usize;
-                                let gap = tokens::SPACE_MD;
+                                let gap = theme::SPACE_MD;
                                 let card_w = ((ui.available_width() - gap * (cols as f32 - 1.0))
                                     / cols as f32)
                                     .max(180.0);
@@ -135,7 +134,7 @@ pub fn ui(app: &mut OctoApp, ui: &mut Ui, p: Palette) {
                     ui.horizontal(|ui| {
                         ui.label(
                             RichText::new(format!("{total_items} artworks"))
-                                .size(tokens::FONT_CAPTION)
+                                .size(theme::FONT_CAPTION)
                                 .color(p.text_muted),
                         );
                         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
@@ -147,7 +146,7 @@ pub fn ui(app: &mut OctoApp, ui: &mut Ui, p: Palette) {
                             }
                             ui.label(
                                 RichText::new(format!("Page {} of {}", page + 1, total_pages))
-                                    .size(tokens::FONT_CAPTION)
+                                    .size(theme::FONT_CAPTION)
                                     .color(p.text_muted),
                             );
                         });
@@ -157,8 +156,8 @@ pub fn ui(app: &mut OctoApp, ui: &mut Ui, p: Palette) {
         crate::ui::widgets::draw_forged_frame(
             ui.painter(),
             frame_resp.response.rect,
-            tokens::FORGED_OUTER,
-            tokens::FORGED_INNER_BRONZE,
+            theme::FORGED_OUTER,
+            theme::FORGED_INNER_BRONZE,
             true,
             false,
         );
@@ -196,7 +195,7 @@ fn artwork_card(app: &OctoApp, ui: &mut Ui, item: &ArtworkItem, width: f32, p: P
                         };
                         let g = ui.painter().layout_no_wrap(
                             label,
-                            egui::FontId::proportional(tokens::FONT_CAPTION),
+                            egui::FontId::proportional(theme::FONT_CAPTION),
                             p.text_muted,
                         );
                         ui.painter()
@@ -218,7 +217,7 @@ fn artwork_card(app: &OctoApp, ui: &mut Ui, item: &ArtworkItem, width: f32, p: P
                                 ui.add(
                                     egui::Label::new(
                                         RichText::new(&item.title)
-                                            .size(tokens::FONT_HEADING)
+                                            .size(theme::FONT_HEADING)
                                             .color(p.text_primary),
                                     )
                                     .truncate(),
@@ -233,7 +232,7 @@ fn artwork_card(app: &OctoApp, ui: &mut Ui, item: &ArtworkItem, width: f32, p: P
                                             ui.add(
                                                 egui::Label::new(
                                                     RichText::new(&item.artist_name)
-                                                        .size(tokens::FONT_CAPTION)
+                                                        .size(theme::FONT_CAPTION)
                                                         .color(p.text_secondary),
                                                 )
                                                 .truncate(),

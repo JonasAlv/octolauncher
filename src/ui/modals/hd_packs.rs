@@ -1,8 +1,7 @@
 use egui::{Align, Color32, Layout, RichText, ScrollArea};
 
 use crate::ui::app::{Message, OctoApp};
-use crate::ui::theme::{Palette, icons};
-use crate::ui::tokens;
+use crate::ui::theme::{self, Palette, icons};
 use crate::ui::widgets::{ghost_icon_button, subtle_rule, toggle_switch};
 
 pub fn ui(app: &mut OctoApp, ctx: &egui::Context, p: Palette) {
@@ -36,19 +35,19 @@ pub fn ui(app: &mut OctoApp, ctx: &egui::Context, p: Palette) {
                 ui.vertical(|ui| {
                     ui.label(
                         RichText::new("Configure Individual HD Packs")
-                            .font(p.display_font_id(tokens::FONT_CTA))
+                            .font(p.display_font_id(theme::FONT_CTA))
                             .color(p.heading_color()),
                     );
                     ui.label(
                         RichText::new(
                             "Toggling off keeps .mpq.disabled on disk; use Trash icon to delete files.",
                         )
-                        .size(tokens::FONT_CAPTION)
+                        .size(theme::FONT_CAPTION)
                         .color(p.text_muted),
                     );
                 });
                 ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                    if ghost_icon_button(ui, icons::CLOSE, tokens::ICON_SM, p.text_secondary, p)
+                    if ghost_icon_button(ui, icons::CLOSE, theme::ICON_SM, p.text_secondary, p)
                         .clicked()
                     {
                         app.show_hd_pack_config = false;
@@ -77,7 +76,7 @@ pub fn ui(app: &mut OctoApp, ctx: &egui::Context, p: Palette) {
                                         ui.vertical(|ui| {
                                             ui.label(
                                                 RichText::new(&f.install_as)
-                                                    .font(p.mono_font_id(tokens::FONT_BODY))
+                                                    .font(p.mono_font_id(theme::FONT_BODY))
                                                     .color(if enabled {
                                                         p.accent_fg
                                                     } else {
@@ -89,7 +88,7 @@ pub fn ui(app: &mut OctoApp, ctx: &egui::Context, p: Palette) {
                                                     "{} · {}",
                                                     f.label, f.size_label
                                                 ))
-                                                    .size(tokens::FONT_CAPTION)
+                                                    .size(theme::FONT_CAPTION)
                                                     .color(p.text_secondary),
                                             );
                                         });
@@ -101,7 +100,7 @@ pub fn ui(app: &mut OctoApp, ctx: &egui::Context, p: Palette) {
                                                 && ghost_icon_button(
                                                     ui,
                                                     icons::TRASH,
-                                                    tokens::ICON_SM,
+                                                    theme::ICON_SM,
                                                     p.danger,
                                                     p,
                                                 )
@@ -116,6 +115,14 @@ pub fn ui(app: &mut OctoApp, ctx: &egui::Context, p: Palette) {
                 });
         });
     if let Some(ir) = modal_resp {
+        crate::ui::widgets::draw_forged_frame(
+            &ctx.layer_painter(ir.response.layer_id),
+            ir.response.rect,
+            theme::FORGED_OUTER,
+            theme::FORGED_INNER_GOLD,
+            true,
+            false,
+        );
         ctx.move_to_top(ir.response.layer_id);
     }
     if close {

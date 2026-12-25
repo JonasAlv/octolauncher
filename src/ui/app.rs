@@ -21,7 +21,6 @@ use crate::ui::modals;
 use crate::ui::tabs;
 use crate::ui::task::UiTask as Task;
 use crate::ui::theme::{self, Palette};
-use crate::ui::tokens;
 use crate::ui::tray::AppTray;
 use crate::ui::widgets::draw_cover_image;
 
@@ -560,8 +559,8 @@ impl eframe::App for OctoApp {
         crate::ui::widgets::draw_forged_frame(
             ui.painter(),
             full_rect,
-            crate::ui::tokens::FORGED_OUTER,
-            crate::ui::tokens::FORGED_INNER_BRONZE,
+            crate::ui::theme::FORGED_OUTER,
+            crate::ui::theme::FORGED_INNER_BRONZE,
             false,
             false,
         );
@@ -575,10 +574,10 @@ impl eframe::App for OctoApp {
 
         crate::ui::chrome::header(self, &mut shell_ui, full_rect, &ctx, p);
 
-        shell_ui.add_space(tokens::SPACE_SM);
+        shell_ui.add_space(theme::SPACE_SM);
 
         let footer_h = crate::ui::chrome::footer_height(self);
-        let center_h = (shell_ui.available_height() - footer_h - tokens::SPACE_MD).max(200.0);
+        let center_h = (shell_ui.available_height() - footer_h - theme::SPACE_MD).max(200.0);
         let (center_rect, _) = shell_ui.allocate_exact_size(
             Vec2::new(shell_ui.available_width(), center_h),
             Sense::hover(),
@@ -595,7 +594,7 @@ impl eframe::App for OctoApp {
             Tab::Artworks => tabs::artworks::ui(self, &mut center_ui, p),
         }
 
-        shell_ui.add_space(tokens::SPACE_MD);
+        shell_ui.add_space(theme::SPACE_MD);
 
         crate::ui::chrome::footer(self, &mut shell_ui, p);
 

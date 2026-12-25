@@ -148,12 +148,12 @@ fn main() -> eframe::Result {
             .with_app_id("octolauncher")
             .with_title(format!("OctoWoW Launcher — {}", prefs.server.realm_name()))
             .with_inner_size([
-                ui::tokens::DEFAULT_WINDOW_WIDTH,
-                ui::tokens::DEFAULT_WINDOW_HEIGHT,
+                ui::theme::DEFAULT_WINDOW_WIDTH,
+                ui::theme::DEFAULT_WINDOW_HEIGHT,
             ])
             .with_min_inner_size([
-                ui::tokens::DEFAULT_WINDOW_WIDTH,
-                ui::tokens::DEFAULT_WINDOW_HEIGHT,
+                ui::theme::DEFAULT_WINDOW_WIDTH,
+                ui::theme::DEFAULT_WINDOW_HEIGHT,
             ])
             .with_decorations(false)
             .with_transparent(false)

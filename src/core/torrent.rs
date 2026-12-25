@@ -49,9 +49,6 @@ async fn create_session(client_dir: &Path) -> Result<Arc<Session>> {
         .context("Failed to initialize librqbit session")
 }
 
-/// Downloads or verifies the OctoWoW client into `client_dir` via BitTorrent (`librqbit`).
-///
-/// Resumes partial downloads automatically by piece-hashing existing files on disk.
 pub async fn download_client_torrent<F>(
     client_dir: &Path,
     keep_seeding: bool,
@@ -71,7 +68,6 @@ where
     .await
 }
 
-/// Downloads or verifies a client into `client_dir` from an arbitrary `.torrent` URL.
 pub async fn download_torrent_url<F>(
     client_dir: &Path,
     torrent_url: &str,
@@ -152,9 +148,6 @@ where
     Ok((done_bytes, total_bytes))
 }
 
-/// Starts BitTorrent seeding for `client_dir` only if local files already match the torrent.
-///
-/// Returns `Ok(true)` if seeding started, or `Ok(false)` if skipped (already running, mismatch, or stopped).
 pub async fn start_seeding(client_dir: &Path) -> Result<bool> {
     {
         let guard = session_lock().lock().await;
@@ -258,7 +251,6 @@ pub async fn start_seeding(client_dir: &Path) -> Result<bool> {
     }
 }
 
-/// Stops the active `librqbit` seeding session.
 pub async fn stop_seeding() {
     let mut guard = session_lock().lock().await;
     if let Some(session) = guard.take() {

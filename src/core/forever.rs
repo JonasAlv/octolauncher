@@ -287,9 +287,6 @@ async fn download_piece_files(
     Ok(downloaded)
 }
 
-/// Imports an existing Battle.net `World of Warcraft` (`_forever_`) install into `dest_dir`.
-/// Prefers CoW reflinks on Linux (`cp --reflink=always`, isolating Blizzard's copy) then
-/// hardlinks / regular copy. Returns `NeedsDiffSync` if `svptr-install.exe` reports a build mismatch.
 pub async fn import_bnet_forever(bnet_path: &Path, dest_dir: &Path) -> Result<ImportOutcome> {
     let (bnet_root, bnet_game) = {
         let direct_exe = resolve_path_ci(bnet_path, &["Wow.exe"]);

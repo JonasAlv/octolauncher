@@ -2,8 +2,7 @@ use egui::{Align, Layout, RichText, ScrollArea, Ui, Vec2};
 
 use crate::core::addons::AddonInfo;
 use crate::ui::app::{AddonTab, Message, OctoApp};
-use crate::ui::theme::{Palette, icons};
-use crate::ui::tokens;
+use crate::ui::theme::{self, Palette, icons};
 use crate::ui::widgets::{
     accent_link, ghost_icon_button, icon_text, outlined_button, sub_tabs_bar, subtle_rule,
 };
@@ -41,7 +40,7 @@ pub fn ui(app: &mut OctoApp, ui: &mut Ui, p: Palette) {
                             if ghost_icon_button(
                                 ui,
                                 icons::REFRESH,
-                                tokens::ICON_SM,
+                                theme::ICON_SM,
                                 p.text_secondary,
                                 p,
                             )
@@ -53,7 +52,7 @@ pub fn ui(app: &mut OctoApp, ui: &mut Ui, p: Palette) {
                                 ui,
                                 Some(icons::ADD),
                                 "Add custom",
-                                tokens::FONT_CAPTION,
+                                theme::FONT_CAPTION,
                                 p,
                             )
                             .clicked()
@@ -70,11 +69,11 @@ pub fn ui(app: &mut OctoApp, ui: &mut Ui, p: Palette) {
                             {
                                 app.addon_page = 0;
                             }
-                            ui.label(icon_text(icons::SEARCH, tokens::ICON_SM, p.text_secondary));
+                            ui.label(icon_text(icons::SEARCH, theme::ICON_SM, p.text_secondary));
                         });
                     });
 
-                    ui.add_space(tokens::SPACE_SM);
+                    ui.add_space(theme::SPACE_SM);
 
                     if app.show_custom_addon {
                         subtle_rule(ui, p);
@@ -149,7 +148,7 @@ pub fn ui(app: &mut OctoApp, ui: &mut Ui, p: Palette) {
                                     .show(ui, |ui| {
                                         ui.label(
                                             RichText::new(msg)
-                                                .size(tokens::FONT_BODY)
+                                                .size(theme::FONT_BODY)
                                                 .color(p.text_muted),
                                         );
                                     });
@@ -168,7 +167,7 @@ pub fn ui(app: &mut OctoApp, ui: &mut Ui, p: Palette) {
                     ui.horizontal(|ui| {
                         ui.label(
                             RichText::new(format!("{visible_count} addons"))
-                                .size(tokens::FONT_CAPTION)
+                                .size(theme::FONT_CAPTION)
                                 .color(p.text_muted),
                         );
                         if app.addon_tab == AddonTab::Available {
@@ -182,7 +181,7 @@ pub fn ui(app: &mut OctoApp, ui: &mut Ui, p: Palette) {
                                 }
                                 ui.label(
                                     RichText::new(format!("Page {} of {}", page + 1, total_pages))
-                                        .size(tokens::FONT_CAPTION)
+                                        .size(theme::FONT_CAPTION)
                                         .color(p.text_muted),
                                 );
                             });
@@ -193,8 +192,8 @@ pub fn ui(app: &mut OctoApp, ui: &mut Ui, p: Palette) {
         crate::ui::widgets::draw_forged_frame(
             ui.painter(),
             frame_resp.response.rect,
-            tokens::FORGED_OUTER,
-            tokens::FORGED_INNER_BRONZE,
+            theme::FORGED_OUTER,
+            theme::FORGED_INNER_BRONZE,
             true,
             false,
         );
@@ -211,7 +210,7 @@ fn addon_row(app: &OctoApp, ui: &mut Ui, addon: &AddonInfo, recommended: bool, p
                     ui.spacing_mut().item_spacing.x = 6.0;
                     if !addon.missing_deps.is_empty() {
                         let tip = format!("Missing required: {}", addon.missing_deps.join(", "));
-                        ui.label(icon_text(icons::WARNING, tokens::ICON_LG, p.warning))
+                        ui.label(icon_text(icons::WARNING, theme::ICON_LG, p.warning))
                             .on_hover_text(tip);
                     }
 
@@ -226,16 +225,16 @@ fn addon_row(app: &OctoApp, ui: &mut Ui, addon: &AddonInfo, recommended: bool, p
                         ui.add(
                             egui::Label::new(
                                 RichText::new(&addon.display_title)
-                                    .size(tokens::FONT_HEADING)
+                                    .size(theme::FONT_HEADING)
                                     .color(title_color),
                             )
                             .truncate(),
                         );
                     });
                     if recommended {
-                        ui.label(icon_text(icons::STAR, tokens::ICON_XS, p.accent_fg));
+                        ui.label(icon_text(icons::STAR, theme::ICON_XS, p.accent_fg));
                     }
-                    if ghost_icon_button(ui, icons::GIT_FORK, tokens::ICON_SM, p.text_muted, p)
+                    if ghost_icon_button(ui, icons::GIT_FORK, theme::ICON_SM, p.text_muted, p)
                         .clicked()
                     {
                         app.emit(Message::OpenUrl(addon.git_url.clone()));
@@ -243,7 +242,7 @@ fn addon_row(app: &OctoApp, ui: &mut Ui, addon: &AddonInfo, recommended: bool, p
 
                     ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                         if addon.installed {
-                            if ghost_icon_button(ui, icons::TRASH, tokens::ICON_LG, p.danger, p)
+                            if ghost_icon_button(ui, icons::TRASH, theme::ICON_LG, p.danger, p)
                                 .clicked()
                             {
                                 app.emit(Message::RemoveAddon(addon.name.clone()));
@@ -262,7 +261,7 @@ fn addon_row(app: &OctoApp, ui: &mut Ui, addon: &AddonInfo, recommended: bool, p
                             if ghost_icon_button(
                                 ui,
                                 icons::REFRESH,
-                                tokens::ICON_LG,
+                                theme::ICON_LG,
                                 update_color,
                                 p,
                             )
@@ -278,7 +277,7 @@ fn addon_row(app: &OctoApp, ui: &mut Ui, addon: &AddonInfo, recommended: bool, p
                         } else if ghost_icon_button(
                             ui,
                             icons::CLOUD_DOWNLOAD,
-                            tokens::ICON_LG,
+                            theme::ICON_LG,
                             p.accent_fg,
                             p,
                         )

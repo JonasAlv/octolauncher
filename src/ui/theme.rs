@@ -8,49 +8,106 @@ const SURFACE_TINT_STRENGTH: f32 = 0.10;
 const ACCENT: Color32 = Color32::from_rgb(0xE2, 0x9F, 0x17);
 const CTA_BORDER: Color32 = Color32::from_rgb(0xF6, 0xD8, 0x11);
 const CTA_HOVER: Color32 = Color32::from_rgb(0xF1, 0xB8, 0x2A);
-const PANEL: Color32 = Color32::from_rgb(0x14, 0x11, 0x0F);
 const CARD: Color32 = Color32::from_rgb(0x1C, 0x18, 0x15);
 const ELEVATED: Color32 = Color32::from_rgb(0x27, 0x22, 0x1D);
-const PANEL_ALPHA: f32 = 0.78;
 const CARD_ALPHA: f32 = 0.80;
 const ELEVATED_ALPHA: f32 = 0.86;
 const GOLD_BORDER_RGB: (u8, u8, u8) = (0xB7, 0x94, 0x43);
 const DIVIDER_ALPHA: u8 = 0x3D;
 const CARD_BORDER_ALPHA: u8 = 0x5A;
-const WINDOW_BORDER_ALPHA: u8 = 0x66;
 const TEXT_PRIMARY: Color32 = Color32::from_rgb(0xF0, 0xEC, 0xE1);
 const TEXT_SECONDARY: Color32 = Color32::from_rgb(0xAD, 0xAB, 0xA8);
 const TEXT_MUTED: Color32 = Color32::from_rgb(0x7A, 0x78, 0x77);
 const WARNING: Color32 = Color32::from_rgb(0xD6, 0xB2, 0x66);
 const DANGER: Color32 = Color32::from_rgb(0xDB, 0x57, 0x57);
 
-pub const TABLER_FONT_NAME: &str = "tabler-icons";
+pub const FONT_MICRO: f32 = 11.0;
+pub const FONT_CAPTION: f32 = 12.0;
+pub const FONT_BODY: f32 = 13.0;
+pub const FONT_HEADING: f32 = 14.0;
+pub const FONT_NAV_TAB: f32 = 18.0;
+pub const FONT_SECTION: f32 = 16.0;
+pub const FONT_CTA: f32 = 17.0;
+pub const FONT_MODAL_TITLE: f32 = 19.0;
+pub const ICON_XS: f32 = 12.0;
+pub const ICON_SM: f32 = 13.0;
+pub const ICON_MD: f32 = 14.0;
+pub const ICON_LG: f32 = 15.0;
+pub const SPACE_XS: f32 = 4.0;
+pub const SPACE_SM: f32 = 8.0;
+pub const SPACE_MD: f32 = 12.0;
+pub const SPACE_LG: f32 = 16.0;
+pub const DEFAULT_WINDOW_WIDTH: f32 = 1000.0;
+pub const DEFAULT_WINDOW_HEIGHT: f32 = 700.0;
+pub const RESIZE_EDGE: f32 = 8.0;
+pub const INPUT_NUMERIC_WIDTH: f32 = 80.0;
+pub const NAV_UNDERLINE_WIDTH: f32 = 28.0;
+pub const NAV_UNDERLINE_HEIGHT: f32 = 2.0;
+pub const HEADER_HEIGHT: f32 = 44.0;
+pub const FOOTER_HEIGHT: f32 = 54.0;
+pub const FORGED_OUTER: Color32 = Color32::from_rgb(0x6B, 0x67, 0x5E);
+pub const PANEL_SURFACE: Color32 = Color32::from_rgb(0x16, 0x11, 0x0E);
+pub const FORGED_OUTER_SUBTLE: Color32 = Color32::from_rgb(0x5B, 0x56, 0x4E);
+pub const FORGED_OUTER_HOVER: Color32 = Color32::from_rgb(0x8E, 0x86, 0x76);
+pub const FORGED_OUTER_ACTIVE: Color32 = Color32::from_rgb(0x8C, 0x73, 0x3A);
+pub const FORGED_GROOVE: Color32 = Color32::from_rgb(0x0F, 0x0C, 0x0A);
+pub const FORGED_RIVET_FILL: Color32 = Color32::from_rgb(0x2B, 0x28, 0x24);
+pub const FORGED_INNER_GOLD: Color32 = Color32::from_rgb(0x9E, 0x7B, 0x36);
+pub const FORGED_INNER_BRONZE: Color32 = Color32::from_rgb(0x52, 0x45, 0x32);
+pub const FORGED_INNER_DIM: Color32 = Color32::from_rgb(0x46, 0x3C, 0x2E);
+pub const FORGED_INNER_HOVER: Color32 = Color32::from_rgb(0xC9, 0x94, 0x33);
+pub const FORGED_INNER_BRIGHT: Color32 = Color32::from_rgb(0xE2, 0x9F, 0x17);
+pub const BTN_IRON_TOP: Color32 = Color32::from_rgb(0x28, 0x20, 0x1A);
+pub const BTN_IRON_BOT: Color32 = Color32::from_rgb(0x17, 0x12, 0x0E);
+pub const BTN_IRON_HOVER_TOP: Color32 = Color32::from_rgb(0x36, 0x2A, 0x20);
+pub const BTN_IRON_HOVER_BOT: Color32 = Color32::from_rgb(0x1E, 0x17, 0x11);
+pub const BTN_IRON_ACTIVE_TOP: Color32 = Color32::from_rgb(0x1A, 0x14, 0x10);
+pub const BTN_IRON_ACTIVE_BOT: Color32 = Color32::from_rgb(0x2A, 0x1E, 0x14);
+pub const BTN_IRON_DISABLED_TOP: Color32 = Color32::from_rgb(0x1E, 0x1A, 0x17);
+pub const BTN_IRON_DISABLED_BOT: Color32 = Color32::from_rgb(0x14, 0x11, 0x0F);
+pub const BTN_IRON_DISABLED_INNER: Color32 = Color32::from_rgb(0x2E, 0x29, 0x24);
+pub const CTA_BRONZE_TOP: Color32 = Color32::from_rgb(0x46, 0x23, 0x0E);
+pub const CTA_BRONZE_MID: Color32 = Color32::from_rgb(0x78, 0x3B, 0x14);
+pub const CTA_BRONZE_BOT: Color32 = Color32::from_rgb(0x29, 0x13, 0x07);
+pub const CTA_BRONZE_HOVER_TOP: Color32 = Color32::from_rgb(0x61, 0x30, 0x12);
+pub const CTA_BRONZE_HOVER_MID: Color32 = Color32::from_rgb(0xA6, 0x54, 0x1A);
+pub const CTA_BRONZE_HOVER_BOT: Color32 = Color32::from_rgb(0x3D, 0x1D, 0x0A);
+pub const CTA_BRONZE_HOVER_OUTER: Color32 = Color32::from_rgb(0x9E, 0x96, 0x82);
+pub const CTA_BRONZE_ACTIVE_TOP: Color32 = Color32::from_rgb(0x2E, 0x16, 0x09);
+pub const CTA_BRONZE_ACTIVE_MID: Color32 = Color32::from_rgb(0x5E, 0x2F, 0x10);
+pub const CTA_BRONZE_ACTIVE_BOT: Color32 = Color32::from_rgb(0x3B, 0x1D, 0x0A);
+pub const CTA_DISABLED_TOP: Color32 = Color32::from_rgb(0x2A, 0x26, 0x22);
+pub const CTA_DISABLED_MID: Color32 = Color32::from_rgb(0x32, 0x2E, 0x29);
+pub const CTA_DISABLED_BOT: Color32 = Color32::from_rgb(0x1E, 0x1B, 0x18);
+pub const CTA_DISABLED_INNER: Color32 = Color32::from_rgb(0x3D, 0x38, 0x32);
+
+pub const CODICON_FONT_NAME: &str = "codicon";
 pub const WOW_FONT_NAME: &str = "Goodmountain";
 
 pub mod icons {
-    pub const ADD: &str = "\u{eb0b}";
-    pub const WARNING: &str = "\u{ea06}";
-    pub const SEARCH: &str = "\u{eb1c}";
-    pub const TRASH: &str = "\u{eb41}";
-    pub const CLOSE: &str = "\u{eb55}";
-    pub const MAXIMIZE: &str = "\u{eb2c}";
-    pub const MINIMIZE: &str = "\u{eaf2}";
-    pub const RESTORE: &str = "\u{ea7a}";
-    pub const CLOUD_DOWNLOAD: &str = "\u{ea71}";
-    pub const GEAR: &str = "\u{eb20}";
-    pub const LINK_EXTERNAL: &str = "\u{ea99}";
-    pub const REFRESH: &str = "\u{eb13}";
-    pub const GIT_FORK: &str = "\u{eb8f}";
-    pub const STAR: &str = "\u{eb2e}";
+    pub const ADD: &str = "\u{ea60}";
+    pub const WARNING: &str = "\u{ea6c}";
+    pub const SEARCH: &str = "\u{ea6d}";
+    pub const TRASH: &str = "\u{ea81}";
+    pub const CLOSE: &str = "\u{eab8}";
+    pub const MAXIMIZE: &str = "\u{eab9}";
+    pub const MINIMIZE: &str = "\u{eaba}";
+    pub const RESTORE: &str = "\u{eabb}";
+    pub const CLOUD_DOWNLOAD: &str = "\u{eac2}";
+    pub const GEAR: &str = "\u{eb51}";
+    pub const LINK_EXTERNAL: &str = "\u{eb14}";
+    pub const REFRESH: &str = "\u{eb37}";
+    pub const GIT_FORK: &str = "\u{ea84}";
+    pub const STAR: &str = "\u{ea6a}";
 }
 
 pub fn install_fonts(ctx: &egui::Context) {
     let mut fonts = FontDefinitions::default();
 
     fonts.font_data.insert(
-        TABLER_FONT_NAME.to_owned(),
+        CODICON_FONT_NAME.to_owned(),
         Arc::new(FontData::from_static(include_bytes!(
-            "../../assets/fonts/tabler-icons.ttf"
+            "../../assets/fonts/codicon.ttf"
         ))),
     );
     fonts.font_data.insert(
@@ -62,9 +119,9 @@ pub fn install_fonts(ctx: &egui::Context) {
 
     fonts
         .families
-        .entry(FontFamily::Name(TABLER_FONT_NAME.into()))
+        .entry(FontFamily::Name(CODICON_FONT_NAME.into()))
         .or_default()
-        .push(TABLER_FONT_NAME.to_owned());
+        .push(CODICON_FONT_NAME.to_owned());
 
     let first_prop = fonts
         .families
@@ -84,12 +141,10 @@ pub fn install_fonts(ctx: &egui::Context) {
 pub struct Palette {
     pub cta_border: Color32,
     pub cta_hover: Color32,
-    pub panel: Color32,
     pub card: Color32,
     pub elevated: Color32,
     pub divider: Color32,
     pub card_border: Color32,
-    pub window_border: Color32,
     pub text_primary: Color32,
     pub text_secondary: Color32,
     pub text_muted: Color32,
@@ -189,8 +244,8 @@ impl Palette {
         FontId::monospace(size)
     }
 
-    pub fn tabler_font_id(size: f32) -> FontId {
-        FontId::new(size, FontFamily::Name(TABLER_FONT_NAME.into()))
+    pub fn icon_font_id(size: f32) -> FontId {
+        FontId::new(size, FontFamily::Name(CODICON_FONT_NAME.into()))
     }
 
     pub const fn heading_color(self) -> Color32 {
@@ -203,24 +258,20 @@ impl Palette {
         let strength = SURFACE_TINT_STRENGTH;
         let tint = bg_accent.map(|(r, g, b)| rgba_f32_to_color32(r, g, b, 1.0));
 
-        let panel = with_alpha(apply_tint(PANEL, tint, strength), PANEL_ALPHA);
         let card = with_alpha(apply_tint(CARD, tint, strength), CARD_ALPHA);
         let elevated = with_alpha(apply_tint(ELEVATED, tint, strength), ELEVATED_ALPHA);
 
         let (br, bg, bb) = GOLD_BORDER_RGB;
         let divider = Color32::from_rgba_unmultiplied(br, bg, bb, DIVIDER_ALPHA);
         let card_border = Color32::from_rgba_unmultiplied(br, bg, bb, CARD_BORDER_ALPHA);
-        let window_border = Color32::from_rgba_unmultiplied(0xFF, 0xFF, 0xFF, WINDOW_BORDER_ALPHA);
 
         Self {
             cta_border: CTA_BORDER,
             cta_hover: CTA_HOVER,
-            panel,
             card,
             elevated,
             divider: apply_tint(divider, tint, strength),
             card_border: apply_tint(card_border, tint, strength),
-            window_border: apply_tint(window_border, tint, strength),
             text_primary: TEXT_PRIMARY,
             text_secondary: TEXT_SECONDARY,
             text_muted: TEXT_MUTED,
@@ -235,35 +286,42 @@ impl Palette {
     pub fn apply_visuals(self, ctx: &egui::Context) {
         let mut visuals = Visuals::dark();
         visuals.panel_fill = Color32::TRANSPARENT;
-        visuals.window_fill = self.panel;
-        visuals.window_stroke = Stroke::new(1.0, self.window_border);
+        visuals.window_fill = PANEL_SURFACE;
+        visuals.window_stroke = Stroke::new(1.0, FORGED_OUTER_SUBTLE);
         visuals.window_corner_radius = CornerRadius::ZERO;
-        visuals.extreme_bg_color = self.card;
+        visuals.menu_corner_radius = CornerRadius::ZERO;
+        visuals.extreme_bg_color = PANEL_SURFACE;
         visuals.faint_bg_color = self.elevated;
         visuals.override_text_color = Some(self.text_primary);
-        visuals.selection.bg_fill = self.accent;
-        visuals.selection.stroke = Stroke::new(1.0, self.accent_text);
-        visuals.widgets.noninteractive.bg_fill = self.panel;
+        visuals.selection.bg_fill = CTA_BRONZE_MID;
+        visuals.selection.stroke = Stroke::new(1.0, FORGED_INNER_BRIGHT);
+        visuals.widgets.noninteractive.bg_fill = PANEL_SURFACE;
         visuals.widgets.noninteractive.bg_stroke = Stroke::new(1.0, self.divider);
         visuals.widgets.noninteractive.fg_stroke = Stroke::new(1.0, self.text_primary);
         visuals.widgets.noninteractive.corner_radius = CornerRadius::ZERO;
 
-        visuals.widgets.inactive.bg_fill = self.card;
-        visuals.widgets.inactive.weak_bg_fill = self.card;
-        visuals.widgets.inactive.bg_stroke = Stroke::new(1.0, self.card_border);
+        visuals.widgets.inactive.bg_fill = PANEL_SURFACE;
+        visuals.widgets.inactive.weak_bg_fill = PANEL_SURFACE;
+        visuals.widgets.inactive.bg_stroke = Stroke::new(1.0, FORGED_OUTER_SUBTLE);
         visuals.widgets.inactive.fg_stroke = Stroke::new(1.0, self.text_primary);
         visuals.widgets.inactive.corner_radius = CornerRadius::ZERO;
 
-        visuals.widgets.hovered.bg_fill = self.elevated;
-        visuals.widgets.hovered.weak_bg_fill = self.elevated;
-        visuals.widgets.hovered.bg_stroke = Stroke::new(1.0, self.accent_fg);
+        visuals.widgets.hovered.bg_fill = BTN_IRON_HOVER_TOP;
+        visuals.widgets.hovered.weak_bg_fill = BTN_IRON_HOVER_TOP;
+        visuals.widgets.hovered.bg_stroke = Stroke::new(1.0, FORGED_INNER_HOVER);
         visuals.widgets.hovered.fg_stroke = Stroke::new(1.0, self.accent_fg);
         visuals.widgets.hovered.corner_radius = CornerRadius::ZERO;
 
-        visuals.widgets.active.bg_fill = self.accent;
-        visuals.widgets.active.weak_bg_fill = self.accent;
-        visuals.widgets.active.bg_stroke = Stroke::new(1.0, self.accent);
-        visuals.widgets.active.fg_stroke = Stroke::new(1.0, self.accent_text);
+        visuals.widgets.open.bg_fill = BTN_IRON_ACTIVE_TOP;
+        visuals.widgets.open.weak_bg_fill = BTN_IRON_ACTIVE_TOP;
+        visuals.widgets.open.bg_stroke = Stroke::new(1.0, FORGED_INNER_GOLD);
+        visuals.widgets.open.fg_stroke = Stroke::new(1.0, self.accent_fg);
+        visuals.widgets.open.corner_radius = CornerRadius::ZERO;
+
+        visuals.widgets.active.bg_fill = CTA_BRONZE_ACTIVE_MID;
+        visuals.widgets.active.weak_bg_fill = CTA_BRONZE_ACTIVE_MID;
+        visuals.widgets.active.bg_stroke = Stroke::new(1.0, FORGED_INNER_BRIGHT);
+        visuals.widgets.active.fg_stroke = Stroke::new(1.0, self.text_primary);
         visuals.widgets.active.corner_radius = CornerRadius::ZERO;
 
         visuals.popup_shadow = Shadow::NONE;
@@ -274,9 +332,9 @@ impl Palette {
     pub fn panel_frame(self) -> egui::Frame {
         egui::Frame::new()
             .fill(Color32::from_rgba_unmultiplied(
-                crate::ui::tokens::PANEL_SURFACE.r(),
-                crate::ui::tokens::PANEL_SURFACE.g(),
-                crate::ui::tokens::PANEL_SURFACE.b(),
+                PANEL_SURFACE.r(),
+                PANEL_SURFACE.g(),
+                PANEL_SURFACE.b(),
                 238,
             ))
             .corner_radius(CornerRadius::ZERO)
@@ -284,27 +342,26 @@ impl Palette {
 
     pub fn modal_frame(self) -> egui::Frame {
         egui::Frame::new()
-            .fill(crate::ui::tokens::PANEL_SURFACE)
-            .stroke(Stroke::new(1.5, crate::ui::tokens::FORGED_OUTER))
+            .fill(PANEL_SURFACE)
             .corner_radius(CornerRadius::ZERO)
     }
 
     pub fn grouped_card_frame(self) -> egui::Frame {
         egui::Frame::new()
             .fill(Color32::from_rgba_unmultiplied(
-                crate::ui::tokens::PANEL_SURFACE.r(),
-                crate::ui::tokens::PANEL_SURFACE.g(),
-                crate::ui::tokens::PANEL_SURFACE.b(),
+                PANEL_SURFACE.r(),
+                PANEL_SURFACE.g(),
+                PANEL_SURFACE.b(),
                 242,
             ))
-            .stroke(Stroke::new(1.0, crate::ui::tokens::FORGED_OUTER))
+            .stroke(Stroke::new(1.0, FORGED_OUTER))
             .corner_radius(CornerRadius::ZERO)
     }
 
     pub fn segmented_bar_frame(self) -> egui::Frame {
         egui::Frame::new()
-            .fill(self.panel)
-            .stroke(Stroke::new(1.0, self.divider))
+            .fill(PANEL_SURFACE)
+            .stroke(Stroke::new(1.0, FORGED_OUTER_SUBTLE))
             .corner_radius(CornerRadius::ZERO)
             .inner_margin(egui::Margin::same(4))
     }

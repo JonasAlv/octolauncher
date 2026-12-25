@@ -54,8 +54,6 @@ pub fn old_backup_path(bin_path: &Path) -> PathBuf {
     PathBuf::from(os)
 }
 
-/// Removes a leftover `<binary>_old` file after a self-update restart.
-/// Retries briefly so Windows has time to release the exiting old process lock.
 pub fn cleanup_old_binary() {
     let Ok(bin_path) = current_binary_path() else {
         return;

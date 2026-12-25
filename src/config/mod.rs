@@ -113,9 +113,6 @@ pub fn save_preferences(prefs: &Preferences) -> Result<()> {
     save_toml_atomic(&path, prefs)
 }
 
-/// Resolves a relative path case-insensitively on Linux (ext4/btrfs) when an existing
-/// directory/file has different casing (e.g. `wow.exe` or `interface/addons`), falling
-/// back to the canonical casing if it doesn't exist yet.
 pub fn resolve_path_ci(base: &Path, parts: &[&str]) -> PathBuf {
     let mut cur = base.to_path_buf();
     for part in parts {

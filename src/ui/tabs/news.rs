@@ -2,9 +2,10 @@ use egui::{Align, Color32, Layout, Rect, RichText, Sense, Ui, Vec2, pos2};
 
 use crate::core::news::NewsItem;
 use crate::ui::app::{Message, OctoApp};
-use crate::ui::theme::{Palette, icons};
-use crate::ui::tokens;
-use crate::ui::widgets::{accent_link, draw_cover_image, draw_forged_frame, ghost_icon_button};
+use crate::ui::theme::{self, Palette, icons};
+use crate::ui::widgets::{
+    accent_link, draw_cover_image, draw_forged_frame, ghost_icon_button, paint_galley,
+};
 
 const HERO_TITLE: &str = "Mysteries of Azeroth";
 const HERO_BODY: &str = "A fan-made expansion story for Vanilla World of Warcraft that delves deeper into exploring the original lore of the game. Following the lore of Warcraft III and Vanilla WoW, Mysteries of Azeroth enhances the game by adding content that matches the spirit of the original Warcraft Universe.";
@@ -13,7 +14,7 @@ pub fn ui(app: &mut OctoApp, ui: &mut Ui, p: Palette) {
     ui.spacing_mut().item_spacing.y = 0.0;
     let total_w = ui.available_width();
     let total_h = ui.available_height();
-    let gap = tokens::SPACE_MD;
+    let gap = theme::SPACE_MD;
     let bottom_h = (total_h * 0.30).clamp(155.0, 210.0);
     let banner_h = (total_h - bottom_h - gap - 4.0).max(210.0);
 
@@ -21,9 +22,9 @@ pub fn ui(app: &mut OctoApp, ui: &mut Ui, p: Palette) {
 
     ui.add_space(gap);
 
-    let col_w = ((total_w - tokens::SPACE_LG) * 0.5).max(160.0);
+    let col_w = ((total_w - theme::SPACE_LG) * 0.5).max(160.0);
     ui.horizontal_top(|ui| {
-        ui.spacing_mut().item_spacing.x = tokens::SPACE_LG;
+        ui.spacing_mut().item_spacing.x = theme::SPACE_LG;
         latest_card(
             app,
             ui,
@@ -68,8 +69,8 @@ fn draw_banner(app: &OctoApp, ui: &mut Ui, size: Vec2, p: Palette) {
     draw_forged_frame(
         ui.painter(),
         rect,
-        tokens::FORGED_OUTER,
-        tokens::FORGED_INNER_GOLD,
+        theme::FORGED_OUTER,
+        theme::FORGED_INNER_GOLD,
         true,
         true,
     );
@@ -84,14 +85,16 @@ fn draw_banner(app: &OctoApp, ui: &mut Ui, size: Vec2, p: Palette) {
         p.heading_color(),
     );
     let title_h = title_galley.size().y;
-    ui.painter().galley(
+    paint_galley(
+        ui.painter(),
         pos2(rect.left() + left_pad, top_y),
         title_galley,
         p.heading_color(),
+        p,
     );
 
     let body_area = Rect::from_min_max(
-        pos2(rect.left() + left_pad, top_y + title_h + tokens::SPACE_LG),
+        pos2(rect.left() + left_pad, top_y + title_h + theme::SPACE_LG),
         pos2(
             (rect.left() + rect.width() * 0.52).min(rect.right() - left_pad),
             rect.bottom() - 28.0,
@@ -129,17 +132,19 @@ fn latest_card(
                 let header_h = 36.0;
                 let (hrect, _) = ui
                     .allocate_exact_size(Vec2::new(ui.available_width(), header_h), Sense::hover());
-                let title_font = p.display_font_id(tokens::FONT_SECTION);
+                let title_font = p.display_font_id(theme::FONT_SECTION);
                 let galley =
                     ui.painter()
                         .layout_no_wrap(heading.to_owned(), title_font, p.heading_color());
-                ui.painter().galley(
+                paint_galley(
+                    ui.painter(),
                     pos2(
                         hrect.left() + 16.0,
                         hrect.center().y - galley.size().y * 0.5,
                     ),
                     galley,
                     p.heading_color(),
+                    p,
                 );
 
                 let btn_rect = Rect::from_center_size(
@@ -154,7 +159,7 @@ fn latest_card(
                 if ghost_icon_button(
                     &mut btn_ui,
                     icons::REFRESH,
-                    tokens::ICON_MD,
+                    theme::ICON_MD,
                     p.text_secondary,
                     p,
                 )
@@ -175,7 +180,7 @@ fn latest_card(
                             };
                             ui.label(
                                 RichText::new(label)
-                                    .size(tokens::FONT_BODY)
+                                    .size(theme::FONT_BODY)
                                     .color(p.text_muted),
                             );
                         }
@@ -190,7 +195,7 @@ fn latest_card(
                                     Vec2::new(ui.available_width(), body_h),
                                     Layout::top_down(Align::LEFT),
                                     |ui| {
-                                        ui.spacing_mut().item_spacing.y = tokens::SPACE_XS;
+                                        ui.spacing_mut().item_spacing.y = theme::SPACE_XS;
                                         ui.horizontal(|ui| {
                                             let title_w = (ui.available_width() - 96.0).max(80.0);
                                             ui.allocate_ui_with_layout(
@@ -201,7 +206,7 @@ fn latest_card(
                                                     ui.add(
                                                         egui::Label::new(
                                                             RichText::new(&item.title)
-                                                                .size(tokens::FONT_HEADING)
+                                                                .size(theme::FONT_HEADING)
                                                                 .color(p.text_primary),
                                                         )
                                                         .truncate(),
@@ -215,7 +220,7 @@ fn latest_card(
                                                         RichText::new(format_simple_date(
                                                             &item.date,
                                                         ))
-                                                        .font(p.mono_font_id(tokens::FONT_CAPTION))
+                                                        .font(p.mono_font_id(theme::FONT_CAPTION))
                                                         .color(p.text_muted),
                                                     );
                                                 },
@@ -224,7 +229,7 @@ fn latest_card(
                                         if let Some(author) = &item.author {
                                             ui.label(
                                                 RichText::new(format!("by {author}"))
-                                                    .size(tokens::FONT_CAPTION)
+                                                    .size(theme::FONT_CAPTION)
                                                     .color(p.text_muted),
                                             );
                                         }
@@ -243,7 +248,7 @@ fn latest_card(
                                                             ui.add(
                                                                 egui::Label::new(
                                                                     RichText::new(excerpt)
-                                                                        .size(tokens::FONT_BODY)
+                                                                        .size(theme::FONT_BODY)
                                                                         .color(p.text_secondary),
                                                                 )
                                                                 .wrap(),
@@ -260,7 +265,7 @@ fn latest_card(
                                         ui,
                                         Some(icons::LINK_EXTERNAL),
                                         "Read more",
-                                        tokens::FONT_CAPTION,
+                                        theme::FONT_CAPTION,
                                         p,
                                     )
                                     .clicked()
@@ -276,8 +281,8 @@ fn latest_card(
         draw_forged_frame(
             ui.painter(),
             frame_resp.response.rect,
-            tokens::FORGED_OUTER,
-            tokens::FORGED_INNER_BRONZE,
+            theme::FORGED_OUTER,
+            theme::FORGED_INNER_BRONZE,
             true,
             false,
         );

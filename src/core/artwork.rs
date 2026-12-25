@@ -458,7 +458,6 @@ fn save_accent_cache(cache: &AccentCache) {
     let _ = crate::config::save_toml_atomic(&path, cache);
 }
 
-/// Returns the cached dominant accent for `id` from `artworks/accents.toml`, or computes and caches it once.
 pub fn get_or_extract_artwork_accent(id: &str, path: &std::path::Path) -> Option<(f32, f32, f32)> {
     let mut cache = load_accent_cache();
     if let Some(&[r, g, b]) = cache.accents.get(id) {
@@ -470,13 +469,11 @@ pub fn get_or_extract_artwork_accent(id: &str, path: &std::path::Path) -> Option
     Some((r, g, b))
 }
 
-/// Extracts a vibrant dominant accent color `(r, g, b)` in `0.0..=1.0` from a cached artwork file.
 pub fn extract_dominant_accent(path: &std::path::Path) -> Option<(f32, f32, f32)> {
     let img = image::open(path).ok()?;
     extract_dominant_accent_from_image(img)
 }
 
-/// Extracts a vibrant dominant accent color `(r, g, b)` in `0.0..=1.0` from encoded image bytes.
 pub fn extract_dominant_accent_from_bytes(bytes: &[u8]) -> Option<(f32, f32, f32)> {
     let img = image::load_from_memory(bytes).ok()?;
     extract_dominant_accent_from_image(img)

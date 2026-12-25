@@ -2,8 +2,7 @@ use egui::{Align, Color32, Layout, RichText, ScrollArea};
 
 use crate::config::ServerKind;
 use crate::ui::app::{Message, OctoApp};
-use crate::ui::theme::{Palette, icons};
-use crate::ui::tokens;
+use crate::ui::theme::{self, Palette, icons};
 use crate::ui::widgets::{
     ghost_icon_button, outlined_button, pill_tab_button, subtle_rule, toggle_switch,
 };
@@ -38,11 +37,11 @@ pub fn ui(app: &mut OctoApp, ctx: &egui::Context, p: Palette) {
             ui.horizontal(|ui| {
                 ui.label(
                     RichText::new("Settings")
-                        .font(p.display_font_id(tokens::FONT_MODAL_TITLE))
+                        .font(p.display_font_id(theme::FONT_MODAL_TITLE))
                         .color(p.heading_color()),
                 );
                 ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                    if ghost_icon_button(ui, icons::CLOSE, tokens::ICON_SM, p.text_secondary, p)
+                    if ghost_icon_button(ui, icons::CLOSE, theme::ICON_SM, p.text_secondary, p)
                         .clicked()
                     {
                         app.show_settings = false;
@@ -348,10 +347,18 @@ pub fn ui(app: &mut OctoApp, ctx: &egui::Context, p: Palette) {
                     );
                 });
         });
-    if let Some(ir) = modal_resp
-        && !egui::Popup::is_any_open(ctx)
-    {
-        ctx.move_to_top(ir.response.layer_id);
+    if let Some(ir) = modal_resp {
+        crate::ui::widgets::draw_forged_frame(
+            &ctx.layer_painter(ir.response.layer_id),
+            ir.response.rect,
+            theme::FORGED_OUTER,
+            theme::FORGED_INNER_GOLD,
+            true,
+            false,
+        );
+        if !egui::Popup::is_any_open(ctx) {
+            ctx.move_to_top(ir.response.layer_id);
+        }
     }
     if close {
         app.show_settings = false;

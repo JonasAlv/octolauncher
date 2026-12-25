@@ -5,7 +5,6 @@ pub mod modals;
 pub mod tabs;
 pub mod task;
 pub mod theme;
-pub mod tokens;
 pub mod tray;
 pub mod update;
 pub mod widgets;
