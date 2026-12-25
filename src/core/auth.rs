@@ -289,7 +289,6 @@ pub async fn refresh_priority_address(auth: &mut AuthState, timeout: Duration) -
     auth.expires_at = Some(now_epoch_secs().saturating_add(ttl));
     save_auth_state(auth)?;
 
-    // Keep the priority address itself out of log files.
     tracing::info!(
         "Priority login address refreshed (eligible={})",
         auth.eligible

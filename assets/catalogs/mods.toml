@@ -1,3 +1,25 @@
+# Custom or extra DLL mods can be added here or in custom_mods.toml using [[mods]]:
+# [[mods]]
+# id = "myMod"                                                       # (required) Unique mod identifier
+# name = "My Mod"                                                    # (required) Display name
+# download_url = "https://github.com/user/myMod/releases/download/v1.0.0/myMod.dll" # (required) Direct URL
+# version = "v1.0.0"                                                 # (optional) Version label
+# description = "Short description of the mod."                      # (optional) Description shown in the list
+# recommended = false                                                # (optional) Mark with star (default: false)
+# default_enabled = false                                            # (optional) Enable on fresh setup (default: false)
+# repo_url = "https://github.com/user/myMod"                         # (optional) Repository link icon URL
+# dll_name = "myMod.dll"                                             # (optional) DLL filename in dlls.txt
+# archive_kind = "direct_dll"                                        # (optional) "direct_dll" (default), "zip", or "tar_gz"
+# extract_files = [["", "myMod.dll"]]                                # (optional) [archive_path, dest_name] pairs
+# sha256 = ""                                                        # (optional) Expected SHA-256 hex digest
+# hidden = false                                                     # (optional) Set true to hide from the launcher (default: false)
+#
+# [mods.companion_addon]                                             # (optional) Bundled WoW addon
+# name = "MyModSettings"                                             # (required if table present) Addon folder name
+# git_url = "https://github.com/user/MyModSettings.git"              # (optional) Git repo URL
+# branch = "main"                                                    # (optional) Git branch
+# zip_url = ""                                                       # (optional) Direct zip URL alternative
+
 [[mods]]
 id = "vanillaLoader"
 name = "VanillaLoader"
@@ -99,7 +121,7 @@ id = "vanillaHelpers"
 name = "vanillaHelpers"
 version = "v1.1.2"
 description = "Utility library that might be required by other patches and addons."
-recommended = false
+recommended = true
 repo_url = "https://github.com/isfir/VanillaHelpers"
 dll_name = "VanillaHelpers.dll"
 download_url = "https://github.com/isfir/VanillaHelpers/releases/download/v1.1.2/VanillaHelpers.dll"

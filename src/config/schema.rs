@@ -186,7 +186,7 @@ pub struct Preferences {
     pub background_artwork: Option<String>,
     #[serde(default)]
     pub launch_args: String,
-    #[serde(default = "default_true")]
+    #[serde(default)]
     pub share_downloads: bool,
     #[serde(default)]
     pub use_torrent_download: bool,
@@ -249,5 +249,5 @@ fn default_frill_distance() -> f32 {
     70.0
 }
 fn default_camera_distance() -> f32 {
-    50.0
+    100.0
 }

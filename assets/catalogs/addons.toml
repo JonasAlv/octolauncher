@@ -8,13 +8,14 @@ recommended = [
     "TurtleMail",
 ]
 
-# Custom or extra Git addons can be added in custom_addons.toml using [[addons]]:
+# Custom or extra Git addons can be added here or in custom_addons.toml using [[addons]]:
 # [[addons]]
-# name = "MyAddon"
-# git_url = "https://github.com/user/MyAddon.git"
-# branch = "main"
-# owner = "user"
-# description = "Optional description"
+# name = "MyAddon"                                  # (required) Folder / display name
+# git_url = "https://github.com/user/MyAddon.git"   # (required) Git repository URL
+# branch = "main"                                   # (optional) Git branch (defaults to repo default)
+# owner = "user"                                    # (optional) Owner label
+# description = "Short description of the addon."   # (optional) Description shown in the list
+# hidden = false                                    # (optional) Set true to hide from the launcher (default: false)
 [[addons]]
 name = "CleanBars"
 git_url = "https://github.com/JonasAlv/CleanBars.git"

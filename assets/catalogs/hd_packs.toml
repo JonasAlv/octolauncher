@@ -1,3 +1,23 @@
+# Custom or extra HD packs can be added here or in custom_hd_packs.toml using [[packs]]:
+# [[packs]]
+# id = "my-hd-pack"                                                  # (required) Unique pack identifier
+# name = "My HD Pack"                                                # (required) Display name
+# version = "v1.0.0"                                                 # (optional) Version label
+# size_label = "1 file · 100 MB"                                     # (optional) Human-readable total size
+# description = "Short description of the pack."                     # (optional) Description shown in the list
+# recommended = false                                                # (optional) Mark with star (default: false)
+# includes_hd_switch = false                                         # (optional) Bundle HDSwitch toggle (default: false)
+# requires_vanilla_helpers = false                                   # (optional) Require VanillaHelpers (default: false)
+# replaces = ["other-pack-id"]                                       # (optional) Pack IDs replaced when enabled
+# hidden = false                                                     # (optional) Set true to hide from the launcher (default: false)
+#
+# [[packs.files]]                                                    # (optional) One or more MPQ files
+# label = "Textures"                                                 # (required) File label
+# install_as = "patch-X.mpq"                                         # (required) Filename written under Data/
+# url = "https://example.com/patch-X.mpq"                            # (required) Direct download URL
+# size_label = "100 MB"                                              # (optional) Human-readable file size
+# sha256 = ""                                                        # (optional) Expected SHA-256 hex digest
+
 [[packs]]
 id = "octowow-hd-core"
 name = "OctoWoW HD Core (Characters & Creatures)"
