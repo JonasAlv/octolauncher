@@ -16,7 +16,6 @@ const CARD_ALPHA: f32 = 0.80;
 const ELEVATED_ALPHA: f32 = 0.86;
 const GOLD_BORDER_RGB: (u8, u8, u8) = (0xB7, 0x94, 0x43);
 const DIVIDER_ALPHA: u8 = 0x3D;
-const FRAME_BORDER_ALPHA: u8 = 0x47;
 const CARD_BORDER_ALPHA: u8 = 0x5A;
 const WINDOW_BORDER_ALPHA: u8 = 0x66;
 const TEXT_PRIMARY: Color32 = Color32::from_rgb(0xF0, 0xEC, 0xE1);
@@ -41,7 +40,6 @@ pub mod icons {
     pub const GEAR: &str = "\u{eb20}";
     pub const LINK_EXTERNAL: &str = "\u{ea99}";
     pub const REFRESH: &str = "\u{eb13}";
-    pub const HELP_CIRCLE: &str = "\u{f91d}";
     pub const GIT_FORK: &str = "\u{eb8f}";
     pub const STAR: &str = "\u{eb2e}";
 }
@@ -90,7 +88,6 @@ pub struct Palette {
     pub card: Color32,
     pub elevated: Color32,
     pub divider: Color32,
-    pub frame_border: Color32,
     pub card_border: Color32,
     pub window_border: Color32,
     pub text_primary: Color32,
@@ -212,7 +209,6 @@ impl Palette {
 
         let (br, bg, bb) = GOLD_BORDER_RGB;
         let divider = Color32::from_rgba_unmultiplied(br, bg, bb, DIVIDER_ALPHA);
-        let frame_border = Color32::from_rgba_unmultiplied(br, bg, bb, FRAME_BORDER_ALPHA);
         let card_border = Color32::from_rgba_unmultiplied(br, bg, bb, CARD_BORDER_ALPHA);
         let window_border = Color32::from_rgba_unmultiplied(0xFF, 0xFF, 0xFF, WINDOW_BORDER_ALPHA);
 
@@ -223,7 +219,6 @@ impl Palette {
             card,
             elevated,
             divider: apply_tint(divider, tint, strength),
-            frame_border: apply_tint(frame_border, tint, strength),
             card_border: apply_tint(card_border, tint, strength),
             window_border: apply_tint(window_border, tint, strength),
             text_primary: TEXT_PRIMARY,
@@ -278,22 +273,31 @@ impl Palette {
 
     pub fn panel_frame(self) -> egui::Frame {
         egui::Frame::new()
-            .fill(self.panel)
-            .stroke(Stroke::new(1.0, self.frame_border))
+            .fill(Color32::from_rgba_unmultiplied(
+                crate::ui::tokens::PANEL_SURFACE.r(),
+                crate::ui::tokens::PANEL_SURFACE.g(),
+                crate::ui::tokens::PANEL_SURFACE.b(),
+                238,
+            ))
             .corner_radius(CornerRadius::ZERO)
     }
 
     pub fn modal_frame(self) -> egui::Frame {
         egui::Frame::new()
-            .fill(self.panel.to_opaque())
-            .stroke(Stroke::new(1.0, self.window_border))
+            .fill(crate::ui::tokens::PANEL_SURFACE)
+            .stroke(Stroke::new(1.5, crate::ui::tokens::FORGED_OUTER))
             .corner_radius(CornerRadius::ZERO)
     }
 
     pub fn grouped_card_frame(self) -> egui::Frame {
         egui::Frame::new()
-            .fill(self.card)
-            .stroke(Stroke::new(1.0, self.card_border))
+            .fill(Color32::from_rgba_unmultiplied(
+                crate::ui::tokens::PANEL_SURFACE.r(),
+                crate::ui::tokens::PANEL_SURFACE.g(),
+                crate::ui::tokens::PANEL_SURFACE.b(),
+                242,
+            ))
+            .stroke(Stroke::new(1.0, crate::ui::tokens::FORGED_OUTER))
             .corner_radius(CornerRadius::ZERO)
     }
 

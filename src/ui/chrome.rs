@@ -213,7 +213,23 @@ pub fn header(
     });
     if on_empty_header && ctx.input(|i| i.pointer.button_pressed(egui::PointerButton::Primary)) {
         ctx.send_viewport_cmd(ViewportCommand::StartDrag);
+        release_compositor_grab(ctx);
     }
+}
+
+fn release_compositor_grab(ctx: &egui::Context) {
+    ctx.set_cursor_icon(egui::CursorIcon::Default);
+    ctx.input_mut(|i| {
+        if let Some(pos) = i.pointer.interact_pos() {
+            i.events.push(egui::Event::PointerButton {
+                pos,
+                button: egui::PointerButton::Primary,
+                pressed: false,
+                modifiers: i.modifiers,
+            });
+        }
+    });
+    ctx.request_repaint();
 }
 
 pub fn footer_height(app: &OctoApp) -> f32 {
@@ -456,6 +472,7 @@ pub fn draw_resize_handles(ctx: &egui::Context) {
                     .on_hover_cursor(cursor);
                 if resp.drag_started_by(egui::PointerButton::Primary) {
                     ctx.send_viewport_cmd(ViewportCommand::BeginResize(dir));
+                    release_compositor_grab(ctx);
                 }
             }
         });

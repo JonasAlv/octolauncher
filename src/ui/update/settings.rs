@@ -7,7 +7,7 @@ use crate::platform;
 use crate::ui::app::{Message, OctoApp};
 
 impl OctoApp {
-    fn sync_artwork_page_thumbs(&mut self) -> Task<Message> {
+    pub(in crate::ui) fn sync_artwork_page_thumbs(&mut self) -> Task<Message> {
         let filtered = crate::ui::tabs::artworks::filtered_artworks(self);
         let total_pages = filtered
             .len()

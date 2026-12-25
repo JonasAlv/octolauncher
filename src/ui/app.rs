@@ -5,10 +5,7 @@ use std::sync::atomic::AtomicBool;
 use std::sync::mpsc::{Receiver, Sender, channel};
 use std::time::{Duration, Instant};
 
-use egui::{
-    Align, Color32, ColorImage, CornerRadius, Layout, Sense, Stroke, TextureHandle, TextureOptions,
-    Vec2,
-};
+use egui::{Align, Color32, ColorImage, Layout, Sense, TextureHandle, TextureOptions, Vec2};
 
 use crate::config::{ClientBranch, Preferences, is_valid_client_dir, save_preferences};
 use crate::core::addons::AddonInfo;
@@ -174,7 +171,6 @@ pub struct OctoApp {
     pub(super) addons: Vec<AddonInfo>,
     pub(super) addon_updates: HashSet<String>,
     pub(super) recommended_addons: Vec<String>,
-    pub(super) selected_addon: Option<AddonInfo>,
     pub(super) addon_search: String,
     pub(super) addon_tab: AddonTab,
     pub(super) addon_page: usize,
@@ -339,7 +335,6 @@ impl OctoApp {
             addons: Vec::new(),
             addon_updates: HashSet::new(),
             recommended_addons: addons_catalog.recommended,
-            selected_addon: None,
             addon_search: String::new(),
             addon_tab: AddonTab::Recommended,
             addon_page: 0,
@@ -498,10 +493,14 @@ impl OctoApp {
     }
 
     pub(in crate::ui) fn select_tab(&mut self, tab: Tab) {
+        if self.active_tab == Tab::Artworks && tab != Tab::Artworks {
+            self.artwork_thumbs.clear();
+        }
         self.active_tab = tab;
         let task = match tab {
             Tab::Addons if self.addons.is_empty() => Task::done(Message::LoadAddons),
             Tab::Artworks if self.artworks.is_empty() => Task::done(Message::LoadArtworks),
+            Tab::Artworks => self.sync_artwork_page_thumbs(),
             Tab::Mods if self.mod_releases.is_empty() || self.hd_release.is_none() => {
                 Task::done(Message::LoadModMetadata)
             }
@@ -558,11 +557,13 @@ impl eframe::App for OctoApp {
             .as_ref()
             .unwrap_or(&self.default_background_tex);
         draw_cover_image(ui.painter(), full_rect, bg.id(), bg.resolution_vec2());
-        ui.painter().rect_stroke(
+        crate::ui::widgets::draw_forged_frame(
+            ui.painter(),
             full_rect,
-            CornerRadius::ZERO,
-            Stroke::new(1.0, p.window_border),
-            egui::StrokeKind::Inside,
+            crate::ui::tokens::FORGED_OUTER,
+            crate::ui::tokens::FORGED_INNER_BRONZE,
+            false,
+            false,
         );
 
         let inner = full_rect.shrink2(Vec2::new(22.0, 10.0));
@@ -606,8 +607,6 @@ impl eframe::App for OctoApp {
             modals::settings::ui(self, &ctx, p);
         } else if self.show_hd_pack_config {
             modals::hd_packs::ui(self, &ctx, p);
-        } else if let Some(addon) = self.selected_addon.clone() {
-            modals::addon_detail::ui(self, &ctx, &addon, p);
         }
     }
 }

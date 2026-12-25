@@ -8,17 +8,13 @@ use serde::Deserialize;
 #[serde(rename_all = "PascalCase")]
 pub struct TocData {
     pub title: Option<String>,
-    pub author: Option<String>,
     pub notes: Option<String>,
-    pub version: Option<String>,
     pub dependencies: Option<String>,
-    pub optional_deps: Option<String>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
 pub struct RemoteAddon {
     pub name: String,
-    pub owner: String,
     pub git: String,
     pub branch: Option<String>,
     pub toc: Option<TocData>,
@@ -30,15 +26,10 @@ pub struct RemoteAddon {
 pub struct AddonInfo {
     pub name: String,
     pub display_title: String,
-    pub owner: String,
     pub git_url: String,
     pub branch: Option<String>,
     pub installed: bool,
-    pub version: Option<String>,
-    pub author: Option<String>,
     pub description: Option<String>,
-    pub required_deps: Vec<String>,
-    pub optional_deps: Vec<String>,
     pub missing_deps: Vec<String>,
 }
 
@@ -59,8 +50,20 @@ pub fn strip_wow_colors(input: &str) -> String {
                 i += 2;
                 continue;
             }
+            if i + 1 < bytes.len() && bytes[i + 1] == b'n' {
+                out.push(' ');
+                i += 2;
+                continue;
+            }
             if i + 1 < bytes.len() && bytes[i + 1] == b'c' && i + 10 <= bytes.len() {
                 i += 10;
+                continue;
+            }
+            if i + 1 < bytes.len()
+                && bytes[i + 1] == b'T'
+                && let Some(rel_end) = input[i + 2..].find("|t")
+            {
+                i += 2 + rel_end + 2;
                 continue;
             }
         }
@@ -71,6 +74,11 @@ pub fn strip_wow_colors(input: &str) -> String {
         i += ch.len_utf8();
     }
     out.trim().to_string()
+}
+
+pub fn normalize_description(input: &str) -> String {
+    let cleaned = strip_wow_colors(input);
+    cleaned.split_whitespace().collect::<Vec<_>>().join(" ")
 }
 
 fn split_dep_list(raw: Option<&str>) -> Vec<String> {
@@ -100,11 +108,8 @@ pub fn parse_toc_metadata(addon_dir: &Path) -> TocData {
                     let val = v.trim().to_string();
                     match k.trim() {
                         "Title" => toc.title = Some(val),
-                        "Author" => toc.author = Some(val),
                         "Notes" => toc.notes = Some(val),
-                        "Version" => toc.version = Some(val),
                         "Dependencies" | "RequiredDeps" => toc.dependencies = Some(val),
-                        "OptionalDeps" => toc.optional_deps = Some(val),
                         _ => {}
                     }
                 }
@@ -147,7 +152,6 @@ pub async fn fetch_addon_catalog(client_dir: Option<&Path>) -> Result<Vec<AddonI
     for custom in catalog.custom_addons {
         let remote = RemoteAddon {
             name: custom.name.clone(),
-            owner: custom.owner.unwrap_or_else(|| "Custom".to_string()),
             git: custom.git_url,
             branch: custom.branch,
             toc: None,
@@ -199,13 +203,11 @@ pub async fn fetch_addon_catalog(client_dir: Option<&Path>) -> Result<Vec<AddonI
                 .filter(|t| !t.is_empty())
                 .unwrap_or_else(|| a.name.clone());
 
-            let version = local_toc.version.or(remote_toc.version);
-            let author = local_toc.author.or(remote_toc.author);
             let description = local_toc
                 .notes
                 .or(remote_toc.notes)
                 .or(a.description)
-                .map(|d| strip_wow_colors(&d))
+                .map(|d| normalize_description(&d))
                 .filter(|d| !d.is_empty());
 
             let mut required_deps = a.dependencies.unwrap_or_default();
@@ -217,12 +219,6 @@ pub async fn fetch_addon_catalog(client_dir: Option<&Path>) -> Result<Vec<AddonI
                         .or(remote_toc.dependencies.as_deref()),
                 );
             }
-            let optional_deps = split_dep_list(
-                local_toc
-                    .optional_deps
-                    .as_deref()
-                    .or(remote_toc.optional_deps.as_deref()),
-            );
 
             let missing_deps = required_deps
                 .iter()
@@ -233,15 +229,10 @@ pub async fn fetch_addon_catalog(client_dir: Option<&Path>) -> Result<Vec<AddonI
             AddonInfo {
                 name: a.name,
                 display_title,
-                owner: a.owner,
                 git_url: a.git,
                 branch: a.branch,
                 installed,
-                version,
-                author,
                 description,
-                required_deps,
-                optional_deps,
                 missing_deps,
             }
         })
@@ -359,4 +350,16 @@ pub async fn check_addon_updates(client_dir: &Path, addons: &[AddonInfo]) -> Vec
     })
     .await
     .unwrap_or_default()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn normalize_description_strips_wow_codes_and_collapses_whitespace() {
+        let raw =
+            "  |cff33ff99Shows|r   action\n\tbars|nwith |TInterface\\Icons\\INV_Misc:16|t icons  ";
+        assert_eq!(normalize_description(raw), "Shows action bars with icons");
+    }
 }

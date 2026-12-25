@@ -26,7 +26,7 @@ pub fn filtered_artworks(app: &OctoApp) -> Vec<&ArtworkItem> {
 pub fn ui(app: &mut OctoApp, ui: &mut Ui, p: Palette) {
     let size = ui.available_size();
     ui.allocate_ui_with_layout(size, Layout::top_down(Align::LEFT), |ui| {
-        p.panel_frame().show(ui, |ui| {
+        let frame_resp = p.panel_frame().show(ui, |ui| {
             ui.set_min_size(size - Vec2::splat(2.0));
             ui.set_max_size(size - Vec2::splat(2.0));
             egui::Frame::new()
@@ -154,6 +154,14 @@ pub fn ui(app: &mut OctoApp, ui: &mut Ui, p: Palette) {
                     });
                 });
         });
+        crate::ui::widgets::draw_forged_frame(
+            ui.painter(),
+            frame_resp.response.rect,
+            tokens::FORGED_OUTER,
+            tokens::FORGED_INNER_BRONZE,
+            true,
+            false,
+        );
     });
 }
 

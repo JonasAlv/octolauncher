@@ -12,7 +12,7 @@ use crate::ui::widgets::{
 pub fn ui(app: &mut OctoApp, ui: &mut Ui, p: Palette) {
     let size = ui.available_size();
     ui.allocate_ui(size, |ui| {
-        p.panel_frame().show(ui, |ui| {
+        let frame_resp = p.panel_frame().show(ui, |ui| {
             ui.set_min_size(size - Vec2::splat(2.0));
             egui::Frame::new()
                 .inner_margin(egui::Margin::symmetric(20, 12))
@@ -117,6 +117,14 @@ pub fn ui(app: &mut OctoApp, ui: &mut Ui, p: Palette) {
                         });
                 });
         });
+        crate::ui::widgets::draw_forged_frame(
+            ui.painter(),
+            frame_resp.response.rect,
+            tokens::FORGED_OUTER,
+            tokens::FORGED_INNER_BRONZE,
+            true,
+            false,
+        );
     });
 }
 
@@ -151,17 +159,6 @@ fn mods_list(app: &mut OctoApp, ui: &mut Ui, p: Palette) {
         ui.add_space(tokens::SPACE_SM);
     }
 
-    ui.horizontal(|ui| {
-        ui.spacing_mut().item_spacing.x = 6.0;
-        ui.label(icon_text(icons::WARNING, tokens::ICON_SM, p.text_secondary));
-        ui.label(
-            RichText::new("Enabling custom mods may cause instability depending on your system.")
-                .size(tokens::FONT_CAPTION)
-                .color(p.text_secondary),
-        );
-    });
-    ui.add_space(tokens::SPACE_SM);
-
     let catalog = app.mods_catalog.clone();
     subtle_rule(ui, p);
     for (idx, m) in catalog.iter().enumerate() {
@@ -189,62 +186,56 @@ fn mods_list(app: &mut OctoApp, ui: &mut Ui, p: Palette) {
         let mut val = enabled;
 
         egui::Frame::new()
-            .inner_margin(egui::Margin::symmetric(16, 11))
+            .inner_margin(egui::Margin::symmetric(16, 10))
             .show(ui, |ui| {
-                ui.horizontal(|ui| {
-                    ui.vertical(|ui| {
-                        ui.set_max_width((ui.available_width() - 90.0).max(160.0));
-                        ui.horizontal(|ui| {
-                            ui.spacing_mut().item_spacing.x = 6.0;
-                            if enabled {
-                                accent_label(ui, &m.name, tokens::FONT_HEADING, p);
-                            } else {
-                                ui.label(
-                                    RichText::new(&m.name)
-                                        .size(tokens::FONT_HEADING)
-                                        .color(p.text_primary),
-                                );
-                            }
+                ui.vertical(|ui| {
+                    ui.spacing_mut().item_spacing.y = 4.0;
+                    ui.horizontal(|ui| {
+                        ui.spacing_mut().item_spacing.x = 6.0;
+                        if enabled {
+                            accent_label(ui, &m.name, tokens::FONT_HEADING, p);
+                        } else {
                             ui.label(
-                                RichText::new(display_version)
-                                    .font(p.mono_font_id(tokens::FONT_CAPTION))
-                                    .color(p.text_muted),
+                                RichText::new(&m.name)
+                                    .size(tokens::FONT_HEADING)
+                                    .color(p.text_primary),
                             );
-                            if m.recommended {
-                                ui.label(icon_text(icons::STAR, tokens::ICON_XS, p.accent_fg));
+                        }
+                        ui.label(
+                            RichText::new(display_version)
+                                .font(p.mono_font_id(tokens::FONT_CAPTION))
+                                .color(p.text_muted),
+                        );
+                        if m.recommended {
+                            ui.label(icon_text(icons::STAR, tokens::ICON_XS, p.accent_fg));
+                        }
+                        if m.is_custom {
+                            ui.label(
+                                RichText::new("Custom")
+                                    .size(tokens::FONT_CAPTION)
+                                    .color(p.accent_fg),
+                            );
+                        }
+                        ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                            ui.spacing_mut().item_spacing.x = 8.0;
+                            if toggle_switch(ui, &mut val, p).changed() {
+                                app.emit(Message::ToggleMod(m.id.clone(), val));
                             }
-                            if m.is_custom {
-                                ui.label(
-                                    RichText::new("Custom")
-                                        .size(tokens::FONT_CAPTION)
-                                        .color(p.accent_fg),
-                                );
+                            if !m.repo_url.is_empty()
+                                && ghost_icon_button(
+                                    ui,
+                                    icons::LINK_EXTERNAL,
+                                    tokens::ICON_SM,
+                                    p.text_secondary,
+                                    p,
+                                )
+                                .clicked()
+                            {
+                                app.emit(Message::OpenUrl(m.repo_url.clone()));
                             }
                         });
-                        ui.label(
-                            RichText::new(&m.description)
-                                .size(tokens::FONT_CAPTION)
-                                .color(p.text_secondary),
-                        );
                     });
-                    ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                        ui.spacing_mut().item_spacing.x = 8.0;
-                        if toggle_switch(ui, &mut val, p).changed() {
-                            app.emit(Message::ToggleMod(m.id.clone(), val));
-                        }
-                        if !m.repo_url.is_empty()
-                            && ghost_icon_button(
-                                ui,
-                                icons::LINK_EXTERNAL,
-                                tokens::ICON_SM,
-                                p.text_secondary,
-                                p,
-                            )
-                            .clicked()
-                        {
-                            app.emit(Message::OpenUrl(m.repo_url.clone()));
-                        }
-                    });
+                    crate::ui::widgets::wrapped_description(ui, &m.description, p);
                 });
             });
     }
@@ -263,19 +254,6 @@ fn mods_list(app: &mut OctoApp, ui: &mut Ui, p: Palette) {
 }
 
 fn hd_packs_ui(app: &OctoApp, ui: &mut Ui, p: Palette) {
-    ui.horizontal(|ui| {
-        ui.spacing_mut().item_spacing.x = 6.0;
-        ui.label(icon_text(icons::WARNING, tokens::ICON_SM, p.text_secondary));
-        ui.label(
-            RichText::new(
-                "Toggling off keeps .mpq.disabled on disk; use Trash icon to delete files. Each file is SHA-256 verified.",
-            )
-            .size(tokens::FONT_CAPTION)
-            .color(p.text_secondary),
-        );
-    });
-    ui.add_space(tokens::SPACE_SM);
-
     subtle_rule(ui, p);
     for (idx, pack) in app.hd_packs_catalog.iter().enumerate() {
         if idx > 0 {
@@ -287,56 +265,50 @@ fn hd_packs_ui(app: &OctoApp, ui: &mut Ui, p: Palette) {
         let mut val = installed;
 
         egui::Frame::new()
-            .inner_margin(egui::Margin::symmetric(16, 11))
+            .inner_margin(egui::Margin::symmetric(16, 10))
             .show(ui, |ui| {
-                ui.horizontal(|ui| {
-                    ui.vertical(|ui| {
-                        ui.set_max_width((ui.available_width() - 90.0).max(160.0));
-                        ui.horizontal(|ui| {
-                            ui.spacing_mut().item_spacing.x = 6.0;
-                            if installed {
-                                accent_label(ui, &pack.name, tokens::FONT_HEADING, p);
-                            } else {
-                                ui.label(
-                                    RichText::new(&pack.name)
-                                        .size(tokens::FONT_HEADING)
-                                        .color(p.text_primary),
-                                );
-                            }
+                ui.vertical(|ui| {
+                    ui.spacing_mut().item_spacing.y = 4.0;
+                    ui.horizontal(|ui| {
+                        ui.spacing_mut().item_spacing.x = 6.0;
+                        if installed {
+                            accent_label(ui, &pack.name, tokens::FONT_HEADING, p);
+                        } else {
                             ui.label(
-                                RichText::new(format!("{} · {}", pack_version, pack.size_label))
-                                    .font(p.mono_font_id(tokens::FONT_CAPTION))
-                                    .color(p.text_muted),
+                                RichText::new(&pack.name)
+                                    .size(tokens::FONT_HEADING)
+                                    .color(p.text_primary),
                             );
-                            if pack.recommended {
-                                ui.label(icon_text(icons::STAR, tokens::ICON_XS, p.accent_fg));
+                        }
+                        ui.label(
+                            RichText::new(format!("{} · {}", pack_version, pack.size_label))
+                                .font(p.mono_font_id(tokens::FONT_CAPTION))
+                                .color(p.text_muted),
+                        );
+                        if pack.recommended {
+                            ui.label(icon_text(icons::STAR, tokens::ICON_XS, p.accent_fg));
+                        }
+                        if pack.is_custom {
+                            ui.label(
+                                RichText::new("Custom")
+                                    .size(tokens::FONT_CAPTION)
+                                    .color(p.accent_fg),
+                            );
+                        }
+                        ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                            ui.spacing_mut().item_spacing.x = 8.0;
+                            if toggle_switch(ui, &mut val, p).changed() {
+                                app.emit(Message::ToggleHdPack(pack.id.clone(), val));
                             }
-                            if pack.is_custom {
-                                ui.label(
-                                    RichText::new("Custom")
-                                        .size(tokens::FONT_CAPTION)
-                                        .color(p.accent_fg),
-                                );
+                            if on_disk
+                                && ghost_icon_button(ui, icons::TRASH, tokens::ICON_SM, p.danger, p)
+                                    .clicked()
+                            {
+                                app.emit(Message::DeleteHdPack(pack.id.clone()));
                             }
                         });
-                        ui.label(
-                            RichText::new(&pack.description)
-                                .size(tokens::FONT_CAPTION)
-                                .color(p.text_secondary),
-                        );
                     });
-                    ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                        ui.spacing_mut().item_spacing.x = 8.0;
-                        if toggle_switch(ui, &mut val, p).changed() {
-                            app.emit(Message::ToggleHdPack(pack.id.clone(), val));
-                        }
-                        if on_disk
-                            && ghost_icon_button(ui, icons::TRASH, tokens::ICON_SM, p.danger, p)
-                                .clicked()
-                        {
-                            app.emit(Message::DeleteHdPack(pack.id.clone()));
-                        }
-                    });
+                    crate::ui::widgets::wrapped_description(ui, &pack.description, p);
                 });
             });
     }

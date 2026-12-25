@@ -13,7 +13,7 @@ const ADDONS_PER_PAGE: usize = 8;
 pub fn ui(app: &mut OctoApp, ui: &mut Ui, p: Palette) {
     let size = ui.available_size();
     ui.allocate_ui(size, |ui| {
-        p.panel_frame().show(ui, |ui| {
+        let frame_resp = p.panel_frame().show(ui, |ui| {
             ui.set_min_size(size - Vec2::splat(2.0));
             egui::Frame::new()
                 .inner_margin(egui::Margin::symmetric(20, 12))
@@ -131,7 +131,6 @@ pub fn ui(app: &mut OctoApp, ui: &mut Ui, p: Palette) {
                     };
 
                     let list_h = (ui.available_height() - 34.0).max(100.0);
-                    let mut select_detail = None;
                     ScrollArea::vertical()
                         .id_salt("addons_scroll")
                         .max_height(list_h)
@@ -160,15 +159,10 @@ pub fn ui(app: &mut OctoApp, ui: &mut Ui, p: Palette) {
                                         subtle_rule(ui, p);
                                     }
                                     let rec = is_rec(addon);
-                                    if addon_row(app, ui, addon, rec, p) {
-                                        select_detail = Some(addon.clone());
-                                    }
+                                    addon_row(app, ui, addon, rec, p);
                                 }
                             }
                         });
-                    if let Some(detail) = select_detail {
-                        app.selected_addon = Some(detail);
-                    }
 
                     ui.add_space(6.0);
                     ui.horizontal(|ui| {
@@ -196,97 +190,99 @@ pub fn ui(app: &mut OctoApp, ui: &mut Ui, p: Palette) {
                     });
                 });
         });
+        crate::ui::widgets::draw_forged_frame(
+            ui.painter(),
+            frame_resp.response.rect,
+            tokens::FORGED_OUTER,
+            tokens::FORGED_INNER_BRONZE,
+            true,
+            false,
+        );
     });
 }
 
-fn addon_row(app: &OctoApp, ui: &mut Ui, addon: &AddonInfo, recommended: bool, p: Palette) -> bool {
-    let mut open_detail = false;
+fn addon_row(app: &OctoApp, ui: &mut Ui, addon: &AddonInfo, recommended: bool, p: Palette) {
     egui::Frame::new()
         .inner_margin(egui::Margin::symmetric(16, 10))
         .show(ui, |ui| {
-            ui.horizontal(|ui| {
-                ui.spacing_mut().item_spacing.x = 8.0;
-                let info_glyph = if !addon.missing_deps.is_empty() {
-                    (icons::WARNING, p.warning)
-                } else {
-                    (icons::HELP_CIRCLE, p.text_muted)
-                };
-                if ghost_icon_button(ui, info_glyph.0, tokens::ICON_LG, info_glyph.1, p).clicked() {
-                    open_detail = true;
-                }
+            ui.vertical(|ui| {
+                ui.spacing_mut().item_spacing.y = 4.0;
+                ui.horizontal(|ui| {
+                    ui.spacing_mut().item_spacing.x = 6.0;
+                    if !addon.missing_deps.is_empty() {
+                        let tip = format!("Missing required: {}", addon.missing_deps.join(", "));
+                        ui.label(icon_text(icons::WARNING, tokens::ICON_LG, p.warning))
+                            .on_hover_text(tip);
+                    }
 
-                ui.allocate_ui_with_layout(
-                    Vec2::new(280.0, 24.0),
-                    Layout::left_to_right(Align::Center),
-                    |ui| {
-                        ui.set_min_width(280.0);
-                        ui.set_max_width(280.0);
-                        ui.spacing_mut().item_spacing.x = 5.0;
-                        let title_color = if addon.installed {
-                            p.accent_fg
-                        } else {
-                            p.text_primary
-                        };
-                        ui.scope(|ui| {
-                            ui.set_max_width(232.0);
-                            ui.add(
-                                egui::Label::new(
-                                    RichText::new(&addon.display_title)
-                                        .size(tokens::FONT_HEADING)
-                                        .color(title_color),
-                                )
-                                .truncate(),
-                            );
-                        });
-                        if recommended {
-                            ui.label(icon_text(icons::STAR, tokens::ICON_XS, p.accent_fg));
-                        }
-                        if ghost_icon_button(ui, icons::GIT_FORK, tokens::ICON_SM, p.text_muted, p)
-                            .clicked()
-                        {
-                            app.emit(Message::OpenUrl(addon.git_url.clone()));
-                        }
-                    },
-                );
-
-                let desc_w = (ui.available_width() - 60.0).max(80.0);
-                ui.allocate_ui_with_layout(
-                    Vec2::new(desc_w, 20.0),
-                    Layout::left_to_right(Align::Center),
-                    |ui| {
-                        ui.set_max_width(desc_w);
+                    let title_color = if addon.installed {
+                        p.accent_fg
+                    } else {
+                        p.text_primary
+                    };
+                    let title_max = (ui.available_width() - 120.0).max(120.0);
+                    ui.scope(|ui| {
+                        ui.set_max_width(title_max);
                         ui.add(
                             egui::Label::new(
-                                RichText::new(addon.description.as_deref().unwrap_or(""))
-                                    .size(tokens::FONT_CAPTION)
-                                    .color(p.text_secondary),
+                                RichText::new(&addon.display_title)
+                                    .size(tokens::FONT_HEADING)
+                                    .color(title_color),
                             )
                             .truncate(),
                         );
-                    },
-                );
+                    });
+                    if recommended {
+                        ui.label(icon_text(icons::STAR, tokens::ICON_XS, p.accent_fg));
+                    }
+                    if ghost_icon_button(ui, icons::GIT_FORK, tokens::ICON_SM, p.text_muted, p)
+                        .clicked()
+                    {
+                        app.emit(Message::OpenUrl(addon.git_url.clone()));
+                    }
 
-                ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                    if addon.installed {
-                        if ghost_icon_button(ui, icons::TRASH, tokens::ICON_LG, p.danger, p)
-                            .clicked()
-                        {
-                            app.emit(Message::RemoveAddon(addon.name.clone()));
-                        }
-                        let has_update = app.addon_updates.contains(&addon.name);
-                        let update_color = if has_update {
-                            p.accent_fg
-                        } else {
-                            p.text_muted
-                        };
-                        let update_tip = if has_update {
-                            "Update available — click to update"
-                        } else {
-                            "Reinstall / check update"
-                        };
-                        if ghost_icon_button(ui, icons::REFRESH, tokens::ICON_LG, update_color, p)
+                    ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                        if addon.installed {
+                            if ghost_icon_button(ui, icons::TRASH, tokens::ICON_LG, p.danger, p)
+                                .clicked()
+                            {
+                                app.emit(Message::RemoveAddon(addon.name.clone()));
+                            }
+                            let has_update = app.addon_updates.contains(&addon.name);
+                            let update_color = if has_update {
+                                p.accent_fg
+                            } else {
+                                p.text_muted
+                            };
+                            let update_tip = if has_update {
+                                "Update available — click to update"
+                            } else {
+                                "Reinstall / check update"
+                            };
+                            if ghost_icon_button(
+                                ui,
+                                icons::REFRESH,
+                                tokens::ICON_LG,
+                                update_color,
+                                p,
+                            )
                             .on_hover_text(update_tip)
                             .clicked()
+                            {
+                                app.emit(Message::InstallAddon(
+                                    addon.name.clone(),
+                                    addon.git_url.clone(),
+                                    addon.branch.clone(),
+                                ));
+                            }
+                        } else if ghost_icon_button(
+                            ui,
+                            icons::CLOUD_DOWNLOAD,
+                            tokens::ICON_LG,
+                            p.accent_fg,
+                            p,
+                        )
+                        .clicked()
                         {
                             app.emit(Message::InstallAddon(
                                 addon.name.clone(),
@@ -294,23 +290,12 @@ fn addon_row(app: &OctoApp, ui: &mut Ui, addon: &AddonInfo, recommended: bool, p
                                 addon.branch.clone(),
                             ));
                         }
-                    } else if ghost_icon_button(
-                        ui,
-                        icons::CLOUD_DOWNLOAD,
-                        tokens::ICON_LG,
-                        p.accent_fg,
-                        p,
-                    )
-                    .clicked()
-                    {
-                        app.emit(Message::InstallAddon(
-                            addon.name.clone(),
-                            addon.git_url.clone(),
-                            addon.branch.clone(),
-                        ));
-                    }
+                    });
                 });
+
+                if let Some(desc) = addon.description.as_deref() {
+                    crate::ui::widgets::wrapped_description(ui, desc, p);
+                }
             });
         });
-    open_detail
 }

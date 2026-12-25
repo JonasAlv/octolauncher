@@ -1,6 +1,6 @@
 ### OctoWoW Launcher
 
-A fast, native, cross-platform Rust launcher for **OctoWoW (Mysteries of Azeroth)** targeting **Linux** (Wayland/X11 + UMU/Proton/Wine) and **Windows**.
+cross-platform launcher for **OctoWoW (Mysteries of Azeroth)** targeting **Linux** and **Windows**.
 
 #### Downloads
 
@@ -10,12 +10,6 @@ A fast, native, cross-platform Rust launcher for **OctoWoW (Mysteries of Azeroth
 - [![Download for Linux](https://img.shields.io/badge/Linux-AppImage-1f6feb?style=for-the-badge&logo=linux&logoColor=white)](https://github.com/JonasAlv/octolauncher/releases/latest) — Download `octolauncher-<version>-x86_64.AppImage`, make executable (`chmod +x`), and run.
   - Requires `fuse3` on Linux (most modern distros include it; if unavailable, run with `--appimage-extract-and-run`).
 - [![Download for Windows](https://img.shields.io/badge/Windows-.exe-0078d4?style=for-the-badge&logo=data%3Aimage%2Fsvg%2Bxml%3Bbase64%2CPHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0id2hpdGUiPjxwYXRoIGQ9Ik0wIDMuNEw5LjggMi4xdjkuNEgwVjMuNHptMTAuOS0xLjVMMjQgMHYxMS41SDEwLjlWMS45ek0wIDEyLjVoOS44djkuNEwwIDIwLjZ2LTguMXptMTAuOSAwSDI0VjI0bC0xMy4xLTEuOXYtOS42eiIvPjwvc3ZnPg%3D%3D)](https://github.com/JonasAlv/octolauncher/releases/latest) — Download `octolauncher-<version>-x86_64.exe` and run.
-
-#### Inspiration
-
-- Built with **Rust**, **`egui` / `eframe` (`glow`)**, and **`tokio`** using immediate-mode UI state with async background tasks.
-- Designed for low memory usage, local TOML caching, modular DLL/HD mod management, and one-click self-updating.
-
 
 #### Development Environment & Dependencies
 

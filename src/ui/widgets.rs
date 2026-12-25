@@ -288,24 +288,153 @@ pub fn ghost_button(
     ui.add(btn).on_hover_cursor(CursorIcon::PointingHand)
 }
 
+pub fn draw_forged_frame(
+    painter: &egui::Painter,
+    rect: Rect,
+    outer_col: Color32,
+    inner_col: Color32,
+    corner_rivets: bool,
+    side_caps: bool,
+) {
+    painter.rect_stroke(
+        rect,
+        CornerRadius::ZERO,
+        Stroke::new(1.5, outer_col),
+        egui::StrokeKind::Inside,
+    );
+    painter.rect_stroke(
+        rect.shrink(2.0),
+        CornerRadius::ZERO,
+        Stroke::new(1.0, tokens::FORGED_GROOVE),
+        egui::StrokeKind::Inside,
+    );
+    painter.rect_stroke(
+        rect.shrink(3.0),
+        CornerRadius::ZERO,
+        Stroke::new(1.0, inner_col),
+        egui::StrokeKind::Inside,
+    );
+
+    if corner_rivets {
+        let r = 3.5;
+        let offset = 6.0;
+        for (cx, cy) in [
+            (rect.left() + offset, rect.top() + offset),
+            (rect.right() - offset, rect.top() + offset),
+            (rect.left() + offset, rect.bottom() - offset),
+            (rect.right() - offset, rect.bottom() - offset),
+        ] {
+            let pts = vec![
+                pos2(cx, cy - r),
+                pos2(cx + r, cy),
+                pos2(cx, cy + r),
+                pos2(cx - r, cy),
+            ];
+            painter.add(egui::Shape::convex_polygon(
+                pts,
+                tokens::FORGED_RIVET_FILL,
+                Stroke::new(1.0, outer_col),
+            ));
+            let ir = 1.4;
+            let ipts = vec![
+                pos2(cx, cy - ir),
+                pos2(cx + ir, cy),
+                pos2(cx, cy + ir),
+                pos2(cx - ir, cy),
+            ];
+            painter.add(egui::Shape::convex_polygon(ipts, inner_col, Stroke::NONE));
+        }
+    }
+
+    if side_caps {
+        let cap_r = 4.5;
+        for cx in [rect.left(), rect.right()] {
+            let cy = rect.center().y;
+            let pts = vec![
+                pos2(cx, cy - cap_r),
+                pos2(cx + cap_r, cy),
+                pos2(cx, cy + cap_r),
+                pos2(cx - cap_r, cy),
+            ];
+            painter.add(egui::Shape::convex_polygon(
+                pts,
+                tokens::FORGED_RIVET_FILL,
+                Stroke::new(1.0, outer_col),
+            ));
+            let inner_r = 2.0;
+            let ipts = vec![
+                pos2(cx, cy - inner_r),
+                pos2(cx + inner_r, cy),
+                pos2(cx, cy + inner_r),
+                pos2(cx - inner_r, cy),
+            ];
+            painter.add(egui::Shape::convex_polygon(ipts, inner_col, Stroke::NONE));
+        }
+    }
+}
+
 pub fn outlined_button(ui: &mut Ui, label: &str, p: Palette, enabled: bool) -> Response {
-    let btn = egui::Button::new(
-        RichText::new(label)
-            .size(tokens::FONT_BODY)
-            .color(if enabled {
-                p.text_primary
-            } else {
-                p.text_muted
-            }),
-    )
-    .fill(if enabled { p.card } else { p.panel })
-    .stroke(Stroke::new(
-        1.0,
-        if enabled { p.card_border } else { p.divider },
-    ))
-    .corner_radius(CornerRadius::ZERO)
-    .min_size(Vec2::new(0.0, 34.0));
-    let resp = ui.add_enabled(enabled, btn);
+    let font = egui::FontId::proportional(tokens::FONT_BODY);
+    let galley = ui
+        .painter()
+        .layout_no_wrap(label.to_owned(), font.clone(), p.text_primary);
+    let size = Vec2::new((galley.size().x + 26.0).max(58.0), 34.0);
+    let sense = if enabled {
+        Sense::click()
+    } else {
+        Sense::hover()
+    };
+    let (rect, resp) = ui.allocate_exact_size(size, sense);
+    let painter = ui.painter();
+
+    let (top_col, bot_col, outer_col, inner_col, fg) = if !enabled {
+        (
+            tokens::BTN_IRON_DISABLED_TOP,
+            tokens::BTN_IRON_DISABLED_BOT,
+            p.divider,
+            tokens::BTN_IRON_DISABLED_INNER,
+            p.text_muted,
+        )
+    } else if resp.is_pointer_button_down_on() {
+        (
+            tokens::BTN_IRON_ACTIVE_TOP,
+            tokens::BTN_IRON_ACTIVE_BOT,
+            tokens::FORGED_OUTER_ACTIVE,
+            tokens::FORGED_INNER_HOVER,
+            p.accent_fg,
+        )
+    } else if resp.hovered() {
+        (
+            tokens::BTN_IRON_HOVER_TOP,
+            tokens::BTN_IRON_HOVER_BOT,
+            tokens::FORGED_OUTER_HOVER,
+            tokens::FORGED_INNER_HOVER,
+            p.accent_fg,
+        )
+    } else {
+        (
+            tokens::BTN_IRON_TOP,
+            tokens::BTN_IRON_BOT,
+            tokens::FORGED_OUTER_SUBTLE,
+            tokens::FORGED_INNER_DIM,
+            p.text_primary,
+        )
+    };
+
+    let mut mesh = egui::Mesh::default();
+    mesh.colored_vertex(rect.left_top(), top_col);
+    mesh.colored_vertex(rect.right_top(), top_col);
+    mesh.colored_vertex(rect.right_bottom(), bot_col);
+    mesh.colored_vertex(rect.left_bottom(), bot_col);
+    mesh.add_triangle(0, 1, 2);
+    mesh.add_triangle(0, 2, 3);
+    painter.add(mesh);
+
+    draw_forged_frame(painter, rect, outer_col, inner_col, false, false);
+
+    let fg_galley = painter.layout_no_wrap(label.to_owned(), font, fg);
+    painter.galley(rect.center() - fg_galley.size() * 0.5, fg_galley, fg);
+
     if enabled {
         resp.on_hover_cursor(CursorIcon::PointingHand)
     } else {
@@ -341,38 +470,38 @@ pub fn primary_cta_button(ui: &mut Ui, label: &str, p: Palette, enabled: bool) -
     let painter = ui.painter();
     let (top_col, mid_col, bot_col, outer_col, inner_col, fg) = if !enabled {
         (
-            Color32::from_rgb(0x2A, 0x26, 0x22),
-            Color32::from_rgb(0x32, 0x2E, 0x29),
-            Color32::from_rgb(0x1E, 0x1B, 0x18),
+            tokens::CTA_DISABLED_TOP,
+            tokens::CTA_DISABLED_MID,
+            tokens::CTA_DISABLED_BOT,
             p.divider,
-            Color32::from_rgb(0x3D, 0x38, 0x32),
+            tokens::CTA_DISABLED_INNER,
             p.text_muted,
         )
     } else if resp.is_pointer_button_down_on() {
         (
-            Color32::from_rgb(0x2E, 0x16, 0x09),
-            Color32::from_rgb(0x5E, 0x2F, 0x10),
-            Color32::from_rgb(0x3B, 0x1D, 0x0A),
-            Color32::from_rgb(0x8C, 0x73, 0x3A),
-            Color32::from_rgb(0xE2, 0x9F, 0x17),
+            tokens::CTA_BRONZE_ACTIVE_TOP,
+            tokens::CTA_BRONZE_ACTIVE_MID,
+            tokens::CTA_BRONZE_ACTIVE_BOT,
+            tokens::FORGED_OUTER_ACTIVE,
+            tokens::FORGED_INNER_BRIGHT,
             p.cta_border,
         )
     } else if resp.hovered() {
         (
-            Color32::from_rgb(0x61, 0x30, 0x12),
-            Color32::from_rgb(0xA6, 0x54, 0x1A),
-            Color32::from_rgb(0x3D, 0x1D, 0x0A),
-            Color32::from_rgb(0x9E, 0x96, 0x82),
-            Color32::from_rgb(0xE2, 0x9F, 0x17),
+            tokens::CTA_BRONZE_HOVER_TOP,
+            tokens::CTA_BRONZE_HOVER_MID,
+            tokens::CTA_BRONZE_HOVER_BOT,
+            tokens::CTA_BRONZE_HOVER_OUTER,
+            tokens::FORGED_INNER_BRIGHT,
             p.cta_border,
         )
     } else {
         (
-            Color32::from_rgb(0x46, 0x23, 0x0E),
-            Color32::from_rgb(0x78, 0x3B, 0x14),
-            Color32::from_rgb(0x29, 0x13, 0x07),
-            Color32::from_rgb(0x6B, 0x67, 0x5E),
-            Color32::from_rgb(0x9E, 0x7B, 0x36),
+            tokens::CTA_BRONZE_TOP,
+            tokens::CTA_BRONZE_MID,
+            tokens::CTA_BRONZE_BOT,
+            tokens::FORGED_OUTER,
+            tokens::FORGED_INNER_GOLD,
             p.text_primary,
         )
     };
@@ -391,48 +520,7 @@ pub fn primary_cta_button(ui: &mut Ui, label: &str, p: Palette, enabled: bool) -
     mesh.add_triangle(3, 4, 5);
     painter.add(mesh);
 
-    painter.rect_stroke(
-        rect,
-        CornerRadius::ZERO,
-        Stroke::new(1.5, outer_col),
-        egui::StrokeKind::Inside,
-    );
-    painter.rect_stroke(
-        rect.shrink(2.0),
-        CornerRadius::ZERO,
-        Stroke::new(1.0, Color32::from_rgb(0x0F, 0x0C, 0x0A)),
-        egui::StrokeKind::Inside,
-    );
-    painter.rect_stroke(
-        rect.shrink(3.0),
-        CornerRadius::ZERO,
-        Stroke::new(1.0, inner_col),
-        egui::StrokeKind::Inside,
-    );
-
-    let cap_r = 4.5;
-    for cx in [rect.left(), rect.right()] {
-        let cy = rect.center().y;
-        let pts = vec![
-            pos2(cx, cy - cap_r),
-            pos2(cx + cap_r, cy),
-            pos2(cx, cy + cap_r),
-            pos2(cx - cap_r, cy),
-        ];
-        painter.add(egui::Shape::convex_polygon(
-            pts,
-            Color32::from_rgb(0x2B, 0x28, 0x24),
-            Stroke::new(1.0, outer_col),
-        ));
-        let inner_r = 2.0;
-        let ipts = vec![
-            pos2(cx, cy - inner_r),
-            pos2(cx + inner_r, cy),
-            pos2(cx, cy + inner_r),
-            pos2(cx - inner_r, cy),
-        ];
-        painter.add(egui::Shape::convex_polygon(ipts, inner_col, Stroke::NONE));
-    }
+    draw_forged_frame(painter, rect, outer_col, inner_col, false, true);
 
     let fg_galley = painter.layout_no_wrap(label.to_owned(), font, fg);
     let text_pos = rect.center() - fg_galley.size() * 0.5;
@@ -473,6 +561,33 @@ pub fn toggle_switch(ui: &mut Ui, on: &mut bool, p: Palette) -> Response {
     response.on_hover_cursor(CursorIcon::PointingHand)
 }
 
+pub fn wrapped_description(ui: &mut Ui, desc: &str, p: Palette) {
+    if desc.is_empty() {
+        return;
+    }
+    let desc_w = (ui.available_width() - 120.0).clamp(160.0, 560.0);
+    let max_h = tokens::FONT_CAPTION * 1.4 * 4.0;
+    ui.allocate_ui_with_layout(
+        Vec2::new(desc_w, 0.0),
+        Layout::top_down(Align::LEFT),
+        |ui| {
+            ui.set_max_width(desc_w);
+            ui.set_max_height(max_h);
+            let resp = ui.add(
+                egui::Label::new(
+                    RichText::new(desc)
+                        .size(tokens::FONT_CAPTION)
+                        .color(p.text_secondary),
+                )
+                .wrap(),
+            );
+            if desc.len() > 260 {
+                resp.on_hover_text(desc);
+            }
+        },
+    );
+}
+
 pub fn toggle_row(
     ui: &mut Ui,
     label: &str,
@@ -484,37 +599,31 @@ pub fn toggle_row(
     let mut val = checked;
     let mut changed = None;
     egui::Frame::new()
-        .inner_margin(egui::Margin::symmetric(16, 11))
+        .inner_margin(egui::Margin::symmetric(16, 10))
         .show(ui, |ui| {
-            ui.horizontal(|ui| {
-                ui.vertical(|ui| {
-                    ui.set_max_width((ui.available_width() - 54.0).max(120.0));
-                    ui.horizontal(|ui| {
-                        ui.spacing_mut().item_spacing.x = 6.0;
-                        if val {
-                            accent_label(ui, label, tokens::FONT_BODY, p);
-                        } else {
-                            ui.label(
-                                RichText::new(label)
-                                    .size(tokens::FONT_BODY)
-                                    .color(p.text_primary),
-                            );
-                        }
-                        if recommended {
-                            ui.label(icon_text(icons::STAR, tokens::ICON_XS, p.accent_fg));
+            ui.vertical(|ui| {
+                ui.spacing_mut().item_spacing.y = 4.0;
+                ui.horizontal(|ui| {
+                    ui.spacing_mut().item_spacing.x = 6.0;
+                    if val {
+                        accent_label(ui, label, tokens::FONT_HEADING, p);
+                    } else {
+                        ui.label(
+                            RichText::new(label)
+                                .size(tokens::FONT_HEADING)
+                                .color(p.text_primary),
+                        );
+                    }
+                    if recommended {
+                        ui.label(icon_text(icons::STAR, tokens::ICON_XS, p.accent_fg));
+                    }
+                    ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                        if toggle_switch(ui, &mut val, p).changed() {
+                            changed = Some(val);
                         }
                     });
-                    ui.label(
-                        RichText::new(desc)
-                            .size(tokens::FONT_CAPTION)
-                            .color(p.text_secondary),
-                    );
                 });
-                ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                    if toggle_switch(ui, &mut val, p).changed() {
-                        changed = Some(val);
-                    }
-                });
+                wrapped_description(ui, desc, p);
             });
         });
     changed
@@ -530,40 +639,32 @@ pub fn input_row(
 ) -> bool {
     let mut changed = false;
     egui::Frame::new()
-        .inner_margin(egui::Margin::symmetric(16, 11))
+        .inner_margin(egui::Margin::symmetric(16, 10))
         .show(ui, |ui| {
-            ui.horizontal(|ui| {
-                ui.vertical(|ui| {
-                    ui.set_max_width(
-                        (ui.available_width() - tokens::INPUT_NUMERIC_WIDTH - 24.0).max(120.0),
+            ui.vertical(|ui| {
+                ui.spacing_mut().item_spacing.y = 4.0;
+                ui.horizontal(|ui| {
+                    ui.spacing_mut().item_spacing.x = 6.0;
+                    ui.label(
+                        RichText::new(label)
+                            .size(tokens::FONT_HEADING)
+                            .color(p.text_primary),
                     );
-                    ui.horizontal(|ui| {
-                        ui.spacing_mut().item_spacing.x = 6.0;
-                        ui.label(
-                            RichText::new(label)
-                                .size(tokens::FONT_BODY)
-                                .color(p.text_primary),
+                    if recommended {
+                        ui.label(icon_text(icons::STAR, tokens::ICON_XS, p.accent_fg));
+                    }
+                    ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                        let resp = ui.add(
+                            egui::TextEdit::singleline(value)
+                                .font(p.mono_font_id(tokens::FONT_BODY))
+                                .desired_width(tokens::INPUT_NUMERIC_WIDTH),
                         );
-                        if recommended {
-                            ui.label(icon_text(icons::STAR, tokens::ICON_XS, p.accent_fg));
+                        if resp.changed() {
+                            changed = true;
                         }
                     });
-                    ui.label(
-                        RichText::new(desc)
-                            .size(tokens::FONT_CAPTION)
-                            .color(p.text_secondary),
-                    );
                 });
-                ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                    let resp = ui.add(
-                        egui::TextEdit::singleline(value)
-                            .font(p.mono_font_id(tokens::FONT_BODY))
-                            .desired_width(tokens::INPUT_NUMERIC_WIDTH),
-                    );
-                    if resp.changed() {
-                        changed = true;
-                    }
-                });
+                wrapped_description(ui, desc, p);
             });
         });
     changed

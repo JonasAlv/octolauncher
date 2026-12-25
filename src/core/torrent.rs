@@ -169,6 +169,34 @@ pub async fn start_seeding(client_dir: &Path) -> Result<bool> {
     );
     let session = create_session(client_dir).await?;
 
+    let list_resp = session
+        .add_torrent(
+            AddTorrent::from_url(&SERVER.endpoints.torrent_url),
+            Some(AddTorrentOptions {
+                list_only: true,
+                ..Default::default()
+            }),
+        )
+        .await
+        .context("Failed to inspect OctoWoW client torrent metadata")?;
+    if let AddTorrentResponse::ListOnly(info) = list_resp {
+        for detail in info.info.iter_file_details() {
+            let rel = detail.filename.to_pathbuf();
+            let full = client_dir.join(&rel);
+            let actual = std::fs::metadata(&full).map(|m| m.len()).ok();
+            if actual != Some(detail.len) {
+                tracing::warn!(
+                    "Skipping P2P seeding before touching disk: {} size mismatch (disk={:?}, torrent={})",
+                    rel.display(),
+                    actual,
+                    detail.len
+                );
+                session.stop().await;
+                return Ok(false);
+            }
+        }
+    }
+
     let handle = match session
         .add_torrent(
             AddTorrent::from_url(&SERVER.endpoints.torrent_url),
