@@ -326,7 +326,9 @@ impl Palette {
 
         visuals.popup_shadow = Shadow::NONE;
         visuals.interact_cursor = Some(egui::CursorIcon::PointingHand);
-        ctx.set_visuals(visuals);
+        ctx.set_theme(egui::Theme::Dark);
+        ctx.set_visuals_of(egui::Theme::Dark, visuals.clone());
+        ctx.set_visuals_of(egui::Theme::Light, visuals);
     }
 
     pub fn panel_frame(self) -> egui::Frame {

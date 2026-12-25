@@ -211,18 +211,23 @@ pub fn header(
 }
 
 fn release_compositor_grab(ctx: &egui::Context) {
-    ctx.set_cursor_icon(egui::CursorIcon::Default);
-    ctx.input_mut(|i| {
-        if let Some(pos) = i.pointer.interact_pos() {
-            i.events.push(egui::Event::PointerButton {
-                pos,
-                button: egui::PointerButton::Primary,
-                pressed: false,
-                modifiers: i.modifiers,
-            });
-        }
-    });
-    ctx.request_repaint();
+    #[cfg(target_os = "linux")]
+    {
+        ctx.set_cursor_icon(egui::CursorIcon::Default);
+        ctx.input_mut(|i| {
+            if let Some(pos) = i.pointer.interact_pos() {
+                i.events.push(egui::Event::PointerButton {
+                    pos,
+                    button: egui::PointerButton::Primary,
+                    pressed: false,
+                    modifiers: i.modifiers,
+                });
+            }
+        });
+        ctx.request_repaint();
+    }
+    #[cfg(not(target_os = "linux"))]
+    let _ = ctx;
 }
 
 pub fn footer(app: &mut OctoApp, shell_ui: &mut Ui, p: Palette) {
