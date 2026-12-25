@@ -551,6 +551,18 @@ impl eframe::App for OctoApp {
         let ctx = ui.ctx().clone();
         let full_rect = ui.max_rect();
 
+        if !self.is_maximized {
+            let size = full_rect.size();
+            if size.x + 1.0 < theme::DEFAULT_WINDOW_WIDTH
+                || size.y + 1.0 < theme::DEFAULT_WINDOW_HEIGHT
+            {
+                ctx.send_viewport_cmd(egui::ViewportCommand::InnerSize(Vec2::new(
+                    size.x.max(theme::DEFAULT_WINDOW_WIDTH),
+                    size.y.max(theme::DEFAULT_WINDOW_HEIGHT),
+                )));
+            }
+        }
+
         let bg = self
             .background_tex
             .as_ref()
