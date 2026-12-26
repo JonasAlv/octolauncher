@@ -15,6 +15,10 @@ pub fn app_config_dir() -> Result<PathBuf> {
     Ok(base.config_dir().join("octolauncher"))
 }
 
+pub fn app_cache_dir() -> Result<PathBuf> {
+    Ok(app_config_dir()?.join("cache"))
+}
+
 pub fn hex_lower(bytes: &[u8]) -> String {
     use std::fmt::Write;
     let mut out = String::with_capacity(bytes.len() * 2);

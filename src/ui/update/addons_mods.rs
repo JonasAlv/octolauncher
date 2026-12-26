@@ -45,6 +45,41 @@ impl OctoApp {
                     Ok(list) => {
                         self.status_line = format!("Loaded {} addons.", list.len());
                         self.addons = list;
+                        if let Some(dir) = self.prefs.client_dir.as_deref()
+                            && !self.busy
+                        {
+                            let custom = catalogs::load_addons_catalog().custom_addons;
+                            for entry in custom {
+                                let Some(want) = entry.installed else {
+                                    continue;
+                                };
+                                let is_installed = self
+                                    .addons
+                                    .iter()
+                                    .find(|a| a.name.eq_ignore_ascii_case(&entry.name))
+                                    .is_some_and(|a| a.installed);
+                                if want && !is_installed {
+                                    return Some(Task::done(Message::InstallAddon(
+                                        entry.name,
+                                        entry.git_url,
+                                        entry.branch,
+                                    )));
+                                }
+                                if !want && is_installed {
+                                    let _ = addons::remove_addon(
+                                        std::path::Path::new(dir),
+                                        &entry.name,
+                                    );
+                                    if let Some(a) = self
+                                        .addons
+                                        .iter_mut()
+                                        .find(|a| a.name.eq_ignore_ascii_case(&entry.name))
+                                    {
+                                        a.installed = false;
+                                    }
+                                }
+                            }
+                        }
                         return Some(Task::done(Message::CheckAddonUpdates));
                     }
                     Err(err) => self.status_line = format!("Failed to load addons: {err}"),
@@ -72,19 +107,39 @@ impl OctoApp {
                 Some(Task::none())
             }
             Message::SubmitCustomAddon => {
-                let name = self.custom_addon_name.trim().to_string();
                 let url = self.custom_addon_url.trim().to_string();
+                let raw_name = self.custom_addon_name.trim().to_string();
+                let name = if raw_name.is_empty() {
+                    url.trim_end_matches('/')
+                        .rsplit('/')
+                        .next()
+                        .unwrap_or("")
+                        .trim_end_matches(".git")
+                        .to_string()
+                } else {
+                    raw_name
+                };
                 if name.is_empty() || url.is_empty() {
-                    self.status_line = "Enter both addon folder name and git URL.".to_string();
+                    self.status_line = "Enter a valid git URL.".to_string();
                     return Some(Task::none());
                 }
+                let branch = {
+                    let b = self.custom_addon_branch.trim();
+                    (!b.is_empty()).then(|| b.to_string())
+                };
+                let description = {
+                    let d = self.custom_addon_desc.trim();
+                    (!d.is_empty()).then(|| d.to_string())
+                };
                 let entry = AddonCatalogEntry {
                     name: name.clone(),
                     git_url: url.clone(),
-                    branch: None,
+                    branch: branch.clone(),
                     owner: Some("Custom".to_string()),
-                    description: None,
+                    description,
+                    recommended: false,
                     hidden: false,
+                    installed: Some(true),
                 };
                 if let Err(err) = catalogs::append_custom_addon(entry) {
                     self.status_line = format!("Failed saving custom_addons.toml: {err}");
@@ -93,13 +148,16 @@ impl OctoApp {
                 self.show_custom_addon = false;
                 self.custom_addon_name.clear();
                 self.custom_addon_url.clear();
-                Some(Task::done(Message::InstallAddon(name, url, None)))
+                self.custom_addon_branch.clear();
+                self.custom_addon_desc.clear();
+                Some(Task::done(Message::InstallAddon(name, url, branch)))
             }
             Message::InstallAddon(name, url, branch) => {
                 let Some(dir) = self.prefs.client_dir.clone() else {
                     self.status_line = "Set a client directory first.".to_string();
                     return Some(Task::none());
                 };
+                let _ = catalogs::set_custom_addon_installed(&name, true);
                 self.busy = true;
                 self.addon_updates.remove(&name);
                 self.status_line = format!("Cloning {name} via gix...");
@@ -124,6 +182,7 @@ impl OctoApp {
                 };
                 match addons::remove_addon(std::path::Path::new(dir), &name) {
                     Ok(()) => {
+                        let _ = catalogs::set_custom_addon_installed(&name, false);
                         self.status_line = format!("Removed addon {name}.");
                         return Some(Task::done(Message::LoadAddons));
                     }
@@ -152,6 +211,7 @@ impl OctoApp {
                 };
                 let state = self.prefs.mods.entry(id.clone()).or_default();
                 state.enabled = enable;
+                let _ = catalogs::set_custom_mod_installed(&id, enable);
                 if id == "vanillaLoader" {
                     self.prefs.use_vanillaloader = enable;
                     if enable {
@@ -297,6 +357,7 @@ impl OctoApp {
                     sha256: None,
                     companion_addon: None,
                     hidden: false,
+                    installed: Some(false),
                     is_custom: true,
                 };
                 if let Err(err) = catalogs::append_custom_mod(entry) {
@@ -381,6 +442,7 @@ impl OctoApp {
                 let Some(pack) = self.hd_packs_catalog.iter().find(|p| p.id == id).cloned() else {
                     return Some(Task::none());
                 };
+                let _ = catalogs::set_custom_hd_pack_installed(&id, enable);
                 if !enable {
                     match hd_packs::disable_pack(std::path::Path::new(&dir), &pack) {
                         Ok(()) => {

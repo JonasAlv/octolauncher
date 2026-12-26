@@ -53,7 +53,7 @@ struct RemoteManifest {
 }
 
 fn hd_cache_path() -> Result<PathBuf> {
-    Ok(crate::config::app_config_dir()?.join("hd_packs_cache.toml"))
+    Ok(crate::config::app_cache_dir()?.join("hd_packs_cache.toml"))
 }
 
 fn load_hd_cache_file() -> HdManifestCache {
@@ -165,6 +165,8 @@ pub struct HdPackDef {
     pub files: Vec<HdPackFile>,
     #[serde(default)]
     pub hidden: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub installed: Option<bool>,
     #[serde(skip)]
     pub is_custom: bool,
 }

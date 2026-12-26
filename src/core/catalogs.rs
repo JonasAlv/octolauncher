@@ -4,53 +4,61 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use anyhow::{Context, Result, bail};
 use serde::{Deserialize, Serialize};
 
-use crate::config::{SERVER, app_config_dir};
+use crate::config::{SERVER, app_cache_dir, app_config_dir};
 
 pub const BUILTIN_ADDONS_TOML: &str = include_str!("../../assets/catalogs/addons.toml");
 pub const BUILTIN_MODS_TOML: &str = include_str!("../../assets/catalogs/mods.toml");
 pub const BUILTIN_HD_PACKS_TOML: &str = include_str!("../../assets/catalogs/hd_packs.toml");
 const CATALOG_CACHE_TTL_SECS: u64 = 6 * 3600;
 
-const REFERENCE_HEADER: &str = "# Read-only reference — overwritten automatically when the launcher updates.\n# To add new entries or override built-in ones by id, edit the matching custom_*.toml file.\n\n";
-
 const CUSTOM_ADDONS_TEMPLATE: &str = "# Custom Git addons merged into the Addons catalog.\n\
-# Entries added via the launcher UI ('Add custom git addon') are saved here automatically.\n\n\
-# recommended = [\"MyFavoriteAddon\"]\n\n\
+# Entries added via the launcher UI ('Add custom git addon') are saved here automatically.\n\
+# Matching an existing addon name overrides it; set `hidden = true` to hide one.\n\n\
 # [[addons]]\n\
-# name = \"MyAddon\"\n\
-# git_url = \"https://github.com/user/MyAddon.git\"\n\
-# branch = \"main\"\n\
-# owner = \"user\"\n\
-# description = \"Optional description\"\n";
+# name = \"MyAddon\"                                  # (required) Folder / display name\n\
+# git_url = \"https://github.com/user/MyAddon.git\"   # (required) Git repository URL\n\
+# branch = \"main\"                                   # (optional) Git branch (defaults to repo default)\n\
+# owner = \"user\"                                    # (optional) Owner label\n\
+# description = \"Short description of the addon.\"   # (optional) Description shown in the list\n\
+# installed = true                                  # (optional) Desired state: true installs, false removes\n\
+# hidden = false                                    # (optional) Set true to hide from the launcher (default: false)\n";
 
 const CUSTOM_MODS_TEMPLATE: &str = "# Custom DLL / archive mods merged into the Mods catalog.\n\
 # Entries added via the launcher UI ('Add custom mod') are saved here automatically.\n\
-# Matching an existing `id` from builtin_mods.toml overrides it; set `hidden = true` to hide one.\n\n\
+# Matching an existing `id` overrides it; set `hidden = true` to hide one.\n\n\
 # [[mods]]\n\
-# id = \"myCustomMod\"\n\
-# name = \"MyCustomMod\"\n\
-# version = \"v1.0\"\n\
-# description = \"Custom dlls.txt mod\"\n\
-# repo_url = \"https://github.com/user/MyCustomMod\"\n\
-# dll_name = \"MyCustomMod.dll\"\n\
-# download_url = \"https://github.com/user/MyCustomMod/releases/latest/download/MyCustomMod.dll\"\n\
-# archive_kind = \"direct_dll\"\n\
-# extract_files = [[\"\", \"MyCustomMod.dll\"]]\n";
+# id = \"myCustomMod\"                                # (required) Unique mod identifier\n\
+# name = \"MyCustomMod\"                              # (required) Display name\n\
+# download_url = \"https://github.com/user/myMod/releases/latest/download/myMod.dll\" # (required) Direct URL\n\
+# version = \"v1.0\"                                  # (optional) Version label\n\
+# description = \"Custom dlls.txt mod\"               # (optional) Description shown in the list\n\
+# repo_url = \"https://github.com/user/MyCustomMod\"  # (optional) Repository link icon URL\n\
+# dll_name = \"MyCustomMod.dll\"                      # (optional) DLL filename in dlls.txt\n\
+# archive_kind = \"direct_dll\"                       # (optional) \"direct_dll\" (default), \"zip\", or \"tar_gz\"\n\
+# extract_files = [[\"\", \"MyCustomMod.dll\"]]         # (optional) [archive_path, dest_name] pairs\n\
+# sha256 = \"\"                                       # (optional) Expected SHA-256 hex digest\n\
+# installed = true                                  # (optional) Desired state: true installs, false removes\n\
+# hidden = false                                    # (optional) Set true to hide from the launcher (default: false)\n";
 
 const CUSTOM_HD_PACKS_TEMPLATE: &str = "# Custom MPQ packs merged into the HD Mod Packs catalog.\n\
-# Matching an existing `id` from builtin_hd_packs.toml overrides it; set `hidden = true` to hide one.\n\n\
+# Matching an existing `id` overrides it; set `hidden = true` to hide one.\n\n\
 # [[packs]]\n\
-# id = \"my-custom-mpq\"\n\
-# name = \"My Custom MPQ\"\n\
-# version = \"v1.0\"\n\
-# size_label = \"1 file · 12 MB\"\n\
-# description = \"Custom Data/patch-K.mpq pack\"\n\
-# [[packs.files]]\n\
-# label = \"Custom Patch K\"\n\
-# install_as = \"patch-K.mpq\"\n\
-# size_label = \"12 MB\"\n\
-# url = \"https://example.com/patch-K.mpq\"\n\
-# sha256 = \"0000000000000000000000000000000000000000000000000000000000000000\"\n";
+# id = \"my-custom-mpq\"                              # (required) Unique pack identifier\n\
+# name = \"My Custom MPQ\"                            # (required) Display name\n\
+# version = \"v1.0\"                                  # (optional) Version label\n\
+# size_label = \"1 file · 12 MB\"                     # (optional) Human-readable total size\n\
+# description = \"Custom Data/patch-K.mpq pack\"      # (optional) Description shown in the list\n\
+# includes_hd_switch = false                        # (optional) Bundle HDSwitch toggle (default: false)\n\
+# requires_vanilla_helpers = false                  # (optional) Require VanillaHelpers (default: false)\n\
+# replaces = [\"other-pack-id\"]                      # (optional) Pack IDs replaced when enabled\n\
+# installed = true                                  # (optional) Desired state: true installs, false removes\n\
+# hidden = false                                    # (optional) Set true to hide from the launcher (default: false)\n\
+# [[packs.files]]                                   # (optional) One or more MPQ files\n\
+# label = \"Custom Patch K\"                          # (required) File label\n\
+# install_as = \"patch-K.mpq\"                        # (required) Filename written under Data/\n\
+# url = \"https://example.com/patch-K.mpq\"           # (required) Direct download URL\n\
+# size_label = \"12 MB\"                              # (optional) Human-readable file size\n\
+# sha256 = \"\"                                       # (optional) Expected SHA-256 hex digest\n";
 
 pub fn catalogs_dir() -> Result<PathBuf> {
     Ok(app_config_dir()?.join("catalogs"))
@@ -87,34 +95,32 @@ fn read_validated_base<T: serde::de::DeserializeOwned>(
 
 pub fn ensure_catalog_files() -> Result<PathBuf> {
     let dir = catalogs_dir()?;
+    let cache = app_cache_dir()?;
     std::fs::create_dir_all(&dir)?;
+    std::fs::create_dir_all(&cache)?;
 
-    let addons_base = read_validated_base::<AddonsCatalogFile>(
-        &dir,
+    for stale in [
+        "builtin_addons.toml",
+        "builtin_mods.toml",
+        "builtin_hd_packs.toml",
         "remote_addons.toml",
-        BUILTIN_ADDONS_TOML,
-        |_| true,
-    );
-    let mods_base =
-        read_validated_base::<ModsCatalogFile>(&dir, "remote_mods.toml", BUILTIN_MODS_TOML, |f| {
-            !f.mods.is_empty()
-        });
-    let hd_base = read_validated_base::<HdPacksCatalogFile>(
-        &dir,
+        "remote_mods.toml",
         "remote_hd_packs.toml",
-        BUILTIN_HD_PACKS_TOML,
-        |f| !f.packs.is_empty(),
-    );
-
-    for (name, body) in [
-        ("builtin_addons.toml", addons_base),
-        ("builtin_mods.toml", mods_base),
-        ("builtin_hd_packs.toml", hd_base),
+        "remote_cache_meta.toml",
     ] {
-        let path = dir.join(name);
-        let content = format!("{REFERENCE_HEADER}{body}");
-        if std::fs::read_to_string(&path).ok().as_deref() != Some(content.as_str()) {
-            let _ = std::fs::write(&path, content);
+        let _ = std::fs::remove_file(dir.join(stale));
+    }
+    for stale in [
+        "remote_addons.toml",
+        "remote_mods.toml",
+        "remote_hd_packs.toml",
+        "remote_cache_meta.toml",
+    ] {
+        let _ = std::fs::remove_file(cache.join(stale));
+    }
+    if let Ok(root) = app_config_dir() {
+        for stale in ["hd_packs_cache.toml", "mods_cache.toml", "news_cache.toml"] {
+            let _ = std::fs::remove_file(root.join(stale));
         }
     }
 
@@ -152,10 +158,13 @@ pub async fn sync_remote_catalogs(force: bool) -> bool {
     if base_url.is_empty() {
         return false;
     }
-    let Ok(dir) = ensure_catalog_files() else {
+    let Ok(_dir) = ensure_catalog_files() else {
         return false;
     };
-    let meta_path = dir.join("remote_cache_meta.toml");
+    let Ok(cache_dir) = app_cache_dir() else {
+        return false;
+    };
+    let meta_path = cache_dir.join("catalogs_meta.toml");
     let now = now_unix_secs();
     if !force
         && let Ok(raw) = std::fs::read_to_string(&meta_path)
@@ -185,13 +194,13 @@ pub async fn sync_remote_catalogs(force: bool) -> bool {
     );
 
     let mut updated = false;
-    for (remote_name, maybe_body) in [
-        ("remote_addons.toml", addons_raw),
-        ("remote_mods.toml", mods_raw),
-        ("remote_hd_packs.toml", hd_raw),
+    for (cache_name, maybe_body) in [
+        ("addons.toml", addons_raw),
+        ("mods.toml", mods_raw),
+        ("hd_packs.toml", hd_raw),
     ] {
         if let Some(body) = maybe_body {
-            let dest = dir.join(remote_name);
+            let dest = cache_dir.join(cache_name);
             if std::fs::read_to_string(&dest).ok().as_deref() != Some(body.as_str()) {
                 let _ = std::fs::write(&dest, body);
                 updated = true;
@@ -220,7 +229,11 @@ pub struct AddonCatalogEntry {
     #[serde(default)]
     pub description: Option<String>,
     #[serde(default)]
+    pub recommended: bool,
+    #[serde(default)]
     pub hidden: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub installed: Option<bool>,
 }
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -239,35 +252,40 @@ pub struct LoadedAddonsCatalog {
 
 pub fn load_addons_catalog() -> LoadedAddonsCatalog {
     let dir = ensure_catalog_files().ok();
-    let base_raw = dir
+    let cache = app_cache_dir().ok();
+    let base_raw = cache
         .as_deref()
         .map(|d| {
-            read_validated_base::<AddonsCatalogFile>(
-                d,
-                "remote_addons.toml",
-                BUILTIN_ADDONS_TOML,
-                |_| true,
-            )
+            read_validated_base::<AddonsCatalogFile>(d, "addons.toml", BUILTIN_ADDONS_TOML, |_| {
+                true
+            })
         })
         .unwrap_or_else(|| BUILTIN_ADDONS_TOML.to_string());
     let builtin: AddonsCatalogFile = toml::from_str(&base_raw).unwrap_or_default();
     let mut recommended = builtin.recommended;
+    for entry in &builtin.addons {
+        if entry.recommended
+            && !recommended
+                .iter()
+                .any(|r| r.eq_ignore_ascii_case(&entry.name))
+        {
+            recommended.push(entry.name.clone());
+        }
+    }
     let mut merged = builtin.addons;
 
     if let Some(ref d) = dir
         && let Ok(raw) = std::fs::read_to_string(d.join("custom_addons.toml"))
         && let Ok(custom) = toml::from_str::<AddonsCatalogFile>(&raw)
     {
-        for rec in custom.recommended {
-            if !recommended.iter().any(|r| r.eq_ignore_ascii_case(&rec)) {
-                recommended.push(rec);
-            }
-        }
-        for entry in custom.addons {
+        for mut entry in custom.addons {
+            entry.recommended = false;
             if let Some(pos) = merged
                 .iter()
                 .position(|e| e.name.eq_ignore_ascii_case(&entry.name))
             {
+                let was_recommended = merged[pos].recommended;
+                entry.recommended = was_recommended;
                 merged[pos] = entry;
             } else {
                 merged.push(entry);
@@ -316,10 +334,11 @@ pub struct ModsCatalogFile {
 
 pub fn load_mods_catalog() -> Vec<crate::core::mods::ModDefinition> {
     let dir = ensure_catalog_files().ok();
-    let base_raw = dir
+    let cache = app_cache_dir().ok();
+    let base_raw = cache
         .as_deref()
         .map(|d| {
-            read_validated_base::<ModsCatalogFile>(d, "remote_mods.toml", BUILTIN_MODS_TOML, |f| {
+            read_validated_base::<ModsCatalogFile>(d, "mods.toml", BUILTIN_MODS_TOML, |f| {
                 !f.mods.is_empty()
             })
         })
@@ -388,12 +407,13 @@ pub struct HdPacksCatalogFile {
 
 pub fn load_hd_packs_catalog() -> Vec<crate::core::hd_packs::HdPackDef> {
     let dir = ensure_catalog_files().ok();
-    let base_raw = dir
+    let cache = app_cache_dir().ok();
+    let base_raw = cache
         .as_deref()
         .map(|d| {
             read_validated_base::<HdPacksCatalogFile>(
                 d,
-                "remote_hd_packs.toml",
+                "hd_packs.toml",
                 BUILTIN_HD_PACKS_TOML,
                 |f| !f.packs.is_empty(),
             )
@@ -419,6 +439,77 @@ pub fn load_hd_packs_catalog() -> Vec<crate::core::hd_packs::HdPackDef> {
         |p| p.hidden,
         |p| p.is_custom = true,
     )
+}
+
+pub fn set_custom_addon_installed(name: &str, installed: bool) -> Result<()> {
+    let dir = ensure_catalog_files()?;
+    let path = dir.join("custom_addons.toml");
+    let Ok(raw) = std::fs::read_to_string(&path) else {
+        return Ok(());
+    };
+    let Ok(mut file) = toml::from_str::<AddonsCatalogFile>(&raw) else {
+        return Ok(());
+    };
+    let Some(entry) = file
+        .addons
+        .iter_mut()
+        .find(|e| e.name.eq_ignore_ascii_case(name))
+    else {
+        return Ok(());
+    };
+    if entry.installed == Some(installed) {
+        return Ok(());
+    }
+    entry.installed = Some(installed);
+    let body = toml::to_string_pretty(&file).context("Failed to serialize custom_addons.toml")?;
+    std::fs::write(&path, format!("{CUSTOM_ADDONS_TEMPLATE}\n{body}"))?;
+    Ok(())
+}
+
+pub fn set_custom_mod_installed(id: &str, installed: bool) -> Result<()> {
+    let dir = ensure_catalog_files()?;
+    let path = dir.join("custom_mods.toml");
+    let Ok(raw) = std::fs::read_to_string(&path) else {
+        return Ok(());
+    };
+    let Ok(mut file) = toml::from_str::<ModsCatalogFile>(&raw) else {
+        return Ok(());
+    };
+    let Some(entry) = file.mods.iter_mut().find(|m| m.id.eq_ignore_ascii_case(id)) else {
+        return Ok(());
+    };
+    if entry.installed == Some(installed) {
+        return Ok(());
+    }
+    entry.installed = Some(installed);
+    let body = toml::to_string_pretty(&file).context("Failed to serialize custom_mods.toml")?;
+    std::fs::write(&path, format!("{CUSTOM_MODS_TEMPLATE}\n{body}"))?;
+    Ok(())
+}
+
+pub fn set_custom_hd_pack_installed(id: &str, installed: bool) -> Result<()> {
+    let dir = ensure_catalog_files()?;
+    let path = dir.join("custom_hd_packs.toml");
+    let Ok(raw) = std::fs::read_to_string(&path) else {
+        return Ok(());
+    };
+    let Ok(mut file) = toml::from_str::<HdPacksCatalogFile>(&raw) else {
+        return Ok(());
+    };
+    let Some(entry) = file
+        .packs
+        .iter_mut()
+        .find(|p| p.id.eq_ignore_ascii_case(id))
+    else {
+        return Ok(());
+    };
+    if entry.installed == Some(installed) {
+        return Ok(());
+    }
+    entry.installed = Some(installed);
+    let body = toml::to_string_pretty(&file).context("Failed to serialize custom_hd_packs.toml")?;
+    std::fs::write(&path, format!("{CUSTOM_HD_PACKS_TEMPLATE}\n{body}"))?;
+    Ok(())
 }
 
 fn merge_catalog_items<T>(

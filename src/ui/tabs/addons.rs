@@ -80,20 +80,57 @@ pub fn ui(app: &mut OctoApp, ui: &mut Ui, p: Palette) {
                         egui::Frame::new()
                             .inner_margin(egui::Margin::symmetric(0, 10))
                             .show(ui, |ui| {
+                                ui.spacing_mut().item_spacing.y = theme::SPACE_SM;
+                                ui.label(
+                                    RichText::new(
+                                        "Add custom Git addon (saved to catalogs/custom_addons.toml)",
+                                    )
+                                    .size(theme::FONT_CAPTION)
+                                    .strong()
+                                    .color(p.text_primary),
+                                );
                                 ui.horizontal(|ui| {
-                                    ui.add(
-                                        egui::TextEdit::singleline(&mut app.custom_addon_name)
-                                            .hint_text("Folder name (e.g. MyAddon)")
-                                            .desired_width(180.0),
-                                    );
-                                    let url_w = (ui.available_width() - 120.0).max(160.0);
+                                    ui.spacing_mut().item_spacing.x = theme::SPACE_SM;
+                                    let name_w = 180.0;
+                                    let branch_w = 135.0;
+                                    let url_w = (ui.available_width()
+                                        - name_w
+                                        - branch_w
+                                        - theme::SPACE_SM * 2.0)
+                                        .max(180.0);
                                     ui.add(
                                         egui::TextEdit::singleline(&mut app.custom_addon_url)
-                                            .hint_text("Git URL (https://...)")
+                                            .hint_text("https://github.com/user/MyAddon.git")
                                             .desired_width(url_w),
                                     );
-                                    if outlined_button(ui, "Clone", p, true).clicked() {
+                                    ui.add(
+                                        egui::TextEdit::singleline(&mut app.custom_addon_name)
+                                            .hint_text("Folder / name (optional)")
+                                            .desired_width(name_w),
+                                    );
+                                    ui.add(
+                                        egui::TextEdit::singleline(&mut app.custom_addon_branch)
+                                            .hint_text("Branch (optional)")
+                                            .desired_width(branch_w),
+                                    );
+                                });
+                                ui.horizontal(|ui| {
+                                    ui.spacing_mut().item_spacing.x = theme::SPACE_SM;
+                                    let desc_w = (ui.available_width() - 140.0).max(180.0);
+                                    ui.add(
+                                        egui::TextEdit::singleline(&mut app.custom_addon_desc)
+                                            .hint_text("Short description (optional)")
+                                            .desired_width(desc_w),
+                                    );
+                                    if outlined_button(ui, "Add", p, true).clicked() {
                                         app.emit(Message::SubmitCustomAddon);
+                                    }
+                                    if outlined_button(ui, "Cancel", p, true).clicked() {
+                                        app.show_custom_addon = false;
+                                        app.custom_addon_name.clear();
+                                        app.custom_addon_url.clear();
+                                        app.custom_addon_branch.clear();
+                                        app.custom_addon_desc.clear();
                                     }
                                 });
                             });

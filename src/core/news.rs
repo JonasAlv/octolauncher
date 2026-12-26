@@ -24,7 +24,7 @@ struct NewsCache {
 }
 
 fn news_cache_path() -> Result<PathBuf> {
-    Ok(crate::config::app_config_dir()?.join("news_cache.toml"))
+    Ok(crate::config::app_cache_dir()?.join("news_cache.toml"))
 }
 
 pub fn load_cached_news() -> Option<(Vec<NewsItem>, Vec<NewsItem>)> {

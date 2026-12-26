@@ -46,6 +46,8 @@ pub struct ModDefinition {
     pub companion_addon: Option<CompanionAddon>,
     #[serde(default)]
     pub hidden: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub installed: Option<bool>,
     #[serde(skip)]
     pub is_custom: bool,
 }
@@ -306,7 +308,7 @@ fn now_unix_secs() -> u64 {
 }
 
 fn mods_cache_path() -> Result<PathBuf> {
-    Ok(crate::config::app_config_dir()?.join("mods_cache.toml"))
+    Ok(crate::config::app_cache_dir()?.join("mods_cache.toml"))
 }
 
 fn load_mods_cache_file() -> ModReleaseCache {
