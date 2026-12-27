@@ -521,8 +521,7 @@ impl OctoApp {
                 if self.busy && self.active_mod_task.as_ref() == Some(&item) {
                     self.cancel_flag
                         .store(true, std::sync::atomic::Ordering::Relaxed);
-                    self.status_line =
-                        format!("Cancelling {} before deleting...", pack.name);
+                    self.status_line = format!("Cancelling {} before deleting...", pack.name);
                     return Some(Task::none());
                 }
                 match hd_packs::delete_pack(std::path::Path::new(&dir), pack) {
@@ -553,8 +552,7 @@ impl OctoApp {
                         return Some(Task::none());
                     }
                     if was_queued {
-                        self.status_line =
-                            format!("Removed {} from queue.", file_def.install_as);
+                        self.status_line = format!("Removed {} from queue.", file_def.install_as);
                         return Some(Task::none());
                     }
                     match hd_packs::disable_single_file(
