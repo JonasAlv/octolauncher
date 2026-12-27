@@ -614,13 +614,32 @@ fn restore_original_if_present(client_dir: &Path, data_dir: &Path, install_as: &
     Ok(())
 }
 
+fn is_hd_core_active(client_dir: &Path) -> bool {
+    is_file_active(client_dir, "patch-C.mpq")
+        || is_file_active(client_dir, "Patch-H.mpq")
+        || is_file_active(client_dir, "patch-Z.mpq")
+}
+
 pub fn disable_single_file(client_dir: &Path, install_as: &str) -> Result<()> {
     let data_dir = resolve_path_ci(client_dir, &["Data"]);
     let active = resolve_path_ci(client_dir, &["Data", install_as]);
     if active.is_file() {
         let disabled_name = format!("{install_as}.disabled");
-        let parent = active.parent().unwrap_or(&data_dir);
-        std::fs::rename(&active, parent.join(disabled_name))?;
+        let parked = resolve_path_ci(client_dir, &["Data", &disabled_name]);
+        if parked.is_file() && parked != active {
+            let active_len = std::fs::metadata(&active).map(|m| m.len()).unwrap_or(0);
+            let parked_len = std::fs::metadata(&parked).map(|m| m.len()).unwrap_or(0);
+            if parked_len > active_len {
+                std::fs::remove_file(&active)?;
+            } else {
+                std::fs::remove_file(&parked)?;
+                let parent = active.parent().unwrap_or(&data_dir);
+                std::fs::rename(&active, parent.join(disabled_name))?;
+            }
+        } else {
+            let parent = active.parent().unwrap_or(&data_dir);
+            std::fs::rename(&active, parent.join(disabled_name))?;
+        }
     }
     restore_original_if_present(client_dir, &data_dir, install_as)?;
     Ok(())
@@ -706,10 +725,14 @@ pub fn disable_pack(client_dir: &Path, pack: &HdPackDef) -> Result<()> {
         let active_t = resolve_path_ci(client_dir, &["Data", "patch-T.mpq"]);
         let data_dir = resolve_path_ci(client_dir, &["Data"]);
         if active_t.is_file() {
-            std::fs::rename(&active_t, data_dir.join(PATCH_T_ULTRA_BACKUP))?;
+            let backup_ultra = data_dir.join(PATCH_T_ULTRA_BACKUP);
+            if backup_ultra.is_file() {
+                let _ = std::fs::remove_file(&backup_ultra);
+            }
+            std::fs::rename(&active_t, backup_ultra)?;
         }
         let parked_std = resolve_path_ci(client_dir, &["Data", PATCH_T_STANDARD_BACKUP]);
-        if parked_std.is_file() {
+        if parked_std.is_file() && is_hd_core_active(client_dir) {
             std::fs::rename(&parked_std, data_dir.join("patch-T.mpq"))?;
         }
         return Ok(());
@@ -742,7 +765,7 @@ pub fn delete_pack(client_dir: &Path, pack: &HdPackDef) -> Result<()> {
         let active_t = resolve_path_ci(client_dir, &["Data", "patch-T.mpq"]);
         let parked_std = resolve_path_ci(client_dir, &["Data", PATCH_T_STANDARD_BACKUP]);
         let data_dir = resolve_path_ci(client_dir, &["Data"]);
-        if parked_std.is_file() {
+        if parked_std.is_file() && is_hd_core_active(client_dir) {
             if active_t.is_file() {
                 std::fs::remove_file(&active_t)?;
             }

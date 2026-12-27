@@ -444,6 +444,19 @@ impl OctoApp {
                 };
                 let _ = catalogs::set_custom_hd_pack_installed(&id, enable);
                 if !enable {
+                    let item = ModQueueItem::HdPack(id.clone());
+                    let was_queued = self.mod_download_queue.iter().any(|q| q == &item);
+                    self.mod_download_queue.retain(|q| q != &item);
+                    if self.busy && self.active_mod_task.as_ref() == Some(&item) {
+                        self.cancel_flag
+                            .store(true, std::sync::atomic::Ordering::Relaxed);
+                        self.status_line = format!("Cancelling {}...", pack.name);
+                        return Some(Task::none());
+                    }
+                    if was_queued {
+                        self.status_line = format!("Removed {} from queue.", pack.name);
+                        return Some(Task::none());
+                    }
                     match hd_packs::disable_pack(std::path::Path::new(&dir), &pack) {
                         Ok(()) => {
                             self.status_line =
@@ -469,6 +482,7 @@ impl OctoApp {
                     return Some(Task::none());
                 }
                 self.busy = true;
+                self.active_mod_task = Some(ModQueueItem::HdPack(id));
                 self.progress = Some(0.0);
                 self.cancel_flag
                     .store(false, std::sync::atomic::Ordering::Relaxed);
@@ -502,6 +516,15 @@ impl OctoApp {
                 let Some(pack) = self.hd_packs_catalog.iter().find(|p| p.id == id) else {
                     return Some(Task::none());
                 };
+                let item = ModQueueItem::HdPack(id.clone());
+                self.mod_download_queue.retain(|q| q != &item);
+                if self.busy && self.active_mod_task.as_ref() == Some(&item) {
+                    self.cancel_flag
+                        .store(true, std::sync::atomic::Ordering::Relaxed);
+                    self.status_line =
+                        format!("Cancelling {} before deleting...", pack.name);
+                    return Some(Task::none());
+                }
                 match hd_packs::delete_pack(std::path::Path::new(&dir), pack) {
                     Ok(()) => self.status_line = format!("Deleted {} from disk.", pack.name),
                     Err(err) => {
@@ -520,6 +543,20 @@ impl OctoApp {
                     return Some(Task::none());
                 };
                 if !enable {
+                    let item = ModQueueItem::HdFile(idx);
+                    let was_queued = self.mod_download_queue.iter().any(|q| q == &item);
+                    self.mod_download_queue.retain(|q| q != &item);
+                    if self.busy && self.active_mod_task.as_ref() == Some(&item) {
+                        self.cancel_flag
+                            .store(true, std::sync::atomic::Ordering::Relaxed);
+                        self.status_line = format!("Cancelling {}...", file_def.install_as);
+                        return Some(Task::none());
+                    }
+                    if was_queued {
+                        self.status_line =
+                            format!("Removed {} from queue.", file_def.install_as);
+                        return Some(Task::none());
+                    }
                     match hd_packs::disable_single_file(
                         std::path::Path::new(&dir),
                         &file_def.install_as,
@@ -548,6 +585,7 @@ impl OctoApp {
                     return Some(Task::none());
                 }
                 self.busy = true;
+                self.active_mod_task = Some(ModQueueItem::HdFile(idx));
                 self.progress = Some(0.0);
                 self.cancel_flag
                     .store(false, std::sync::atomic::Ordering::Relaxed);
@@ -581,6 +619,15 @@ impl OctoApp {
                 let Some(file_def) = self.hd_files_catalog.get(idx) else {
                     return Some(Task::none());
                 };
+                let item = ModQueueItem::HdFile(idx);
+                self.mod_download_queue.retain(|q| q != &item);
+                if self.busy && self.active_mod_task.as_ref() == Some(&item) {
+                    self.cancel_flag
+                        .store(true, std::sync::atomic::Ordering::Relaxed);
+                    self.status_line =
+                        format!("Cancelling {} before deleting...", file_def.install_as);
+                    return Some(Task::none());
+                }
                 match hd_packs::delete_single_file(std::path::Path::new(&dir), &file_def.install_as)
                 {
                     Ok(()) => self.status_line = format!("Deleted {}.", file_def.install_as),
@@ -606,6 +653,7 @@ impl OctoApp {
             }
             Message::HdPackDone(res) => {
                 self.busy = false;
+                self.active_mod_task = None;
                 self.progress = None;
                 self.refresh_mod_disk_state();
                 if res.is_ok()
