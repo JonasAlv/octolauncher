@@ -138,20 +138,26 @@ pub fn ui(app: &mut OctoApp, ui: &mut Ui, p: Palette) {
                     subtle_rule(ui, p);
 
                     let q = app.addon_search.trim().to_ascii_lowercase();
-                    let is_rec =
-                        |a: &AddonInfo| app.recommended_addons.iter().any(|r| a.name.contains(r));
-                    let visible: Vec<&AddonInfo> = app
+                    let rec_pos = |a: &AddonInfo| {
+                        app.recommended_addons
+                            .iter()
+                            .position(|r| a.name.contains(r))
+                    };
+                    let mut visible: Vec<&AddonInfo> = app
                         .addons
                         .iter()
                         .filter(|a| {
                             let in_tab = match app.addon_tab {
-                                AddonTab::Recommended => is_rec(a),
-                                AddonTab::Available => !a.installed && !is_rec(a),
+                                AddonTab::Recommended => rec_pos(a).is_some(),
+                                AddonTab::Available => !a.installed && rec_pos(a).is_none(),
                                 AddonTab::Installed => a.installed,
                             };
                             in_tab && (q.is_empty() || a.name.to_ascii_lowercase().contains(&q))
                         })
                         .collect();
+                    if app.addon_tab == AddonTab::Recommended {
+                        visible.sort_by_key(|a| rec_pos(a).unwrap_or(usize::MAX));
+                    }
                     let visible_count = visible.len();
                     let total_pages = visible_count.div_ceil(ADDONS_PER_PAGE).max(1);
                     let page = app.addon_page.min(total_pages - 1);
@@ -194,7 +200,7 @@ pub fn ui(app: &mut OctoApp, ui: &mut Ui, p: Palette) {
                                     if idx > 0 {
                                         subtle_rule(ui, p);
                                     }
-                                    let rec = is_rec(addon);
+                                    let rec = rec_pos(addon).is_some();
                                     addon_row(app, ui, addon, rec, p);
                                 }
                             }

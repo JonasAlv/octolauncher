@@ -1,4 +1,5 @@
 recommended = [
+    "UpsiUI",
     "AtlasLoot",
     "pfExtend",
     "pfQuest",
