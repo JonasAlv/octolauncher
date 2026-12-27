@@ -271,8 +271,6 @@ pub fn remove_mod(client_dir: &Path, def: &ModDefinition) -> Result<()> {
     Ok(())
 }
 
-const MODS_CACHE_TTL_SECS: u64 = 6 * 3600;
-
 #[derive(Debug, Clone, Serialize, Deserialize)]
 struct CachedModRelease {
     version: String,
@@ -296,6 +294,8 @@ struct ReleaseAsset {
 #[derive(Debug, Deserialize)]
 struct LatestReleaseResp {
     tag_name: String,
+    #[serde(default)]
+    name: String,
     #[serde(default)]
     assets: Vec<ReleaseAsset>,
 }
@@ -380,19 +380,9 @@ fn pick_matching_asset(def: &ModDefinition, assets: &[ReleaseAsset]) -> Option<S
         .map(|a| a.browser_download_url.clone())
 }
 
-pub async fn fetch_latest_mod_releases(force: bool) -> HashMap<String, (String, String)> {
+pub async fn fetch_latest_mod_releases(_force: bool) -> HashMap<String, (String, String)> {
     let cached = load_mods_cache_file();
     let now = now_unix_secs();
-    if !force
-        && !cached.releases.is_empty()
-        && now.saturating_sub(cached.fetched_at_unix) < MODS_CACHE_TTL_SECS
-    {
-        return cached
-            .releases
-            .into_iter()
-            .map(|(k, v)| (k, (v.version, v.download_url)))
-            .collect();
-    }
 
     let Ok(client) = crate::core::transfer::http_client_builder()
         .timeout(std::time::Duration::from_secs(10))
@@ -413,10 +403,18 @@ pub async fn fetch_latest_mod_releases(force: bool) -> HashMap<String, (String, 
             let rel: LatestReleaseResp = resp.json().await.ok()?;
             let dl =
                 pick_matching_asset(def, &rel.assets).unwrap_or_else(|| def.download_url.clone());
+            let version = if (rel.tag_name.eq_ignore_ascii_case("release")
+                || rel.tag_name.eq_ignore_ascii_case("latest"))
+                && !rel.name.trim().is_empty()
+            {
+                rel.name.trim().to_string()
+            } else {
+                rel.tag_name
+            };
             Some((
                 def.id.clone(),
                 CachedModRelease {
-                    version: rel.tag_name,
+                    version,
                     download_url: dl,
                 },
             ))
