@@ -294,7 +294,7 @@ impl OctoApp {
             }
             Message::ReloadCatalogs => {
                 self.status_line = "Syncing remote catalogs...".to_string();
-                Some(Task::perform(catalogs::sync_remote_catalogs(true), |_| {
+                Some(Task::perform(catalogs::sync_remote_catalogs(), |_| {
                     Message::RemoteCatalogsSynced(true)
                 }))
             }

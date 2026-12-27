@@ -1,4 +1,4 @@
-# Custom or extra HD packs can be added here or in custom_hd_packs.toml using [[packs]]:
+# Internal built-in HD packs catalog. Add entries using [[packs]]:
 # [[packs]]
 # id = "my-hd-pack"                                                  # (required) Unique pack identifier
 # name = "My HD Pack"                                                # (required) Display name

@@ -1,4 +1,4 @@
-# Custom or extra DLL mods can be added here or in custom_mods.toml using [[mods]]:
+# Internal built-in DLL mods catalog. Add entries using [[mods]]:
 # [[mods]]
 # id = "myMod"                                                       # (required) Unique mod identifier
 # name = "My Mod"                                                    # (required) Display name

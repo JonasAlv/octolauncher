@@ -11,8 +11,6 @@ use serde::{Deserialize, Serialize};
 use crate::config::{SERVER, resolve_path_ci};
 use crate::core::transfer::{self, DownloadOptions, HashAlgo, HashSpec};
 
-const HD_CACHE_TTL_SECS: u64 = 6 * 3600;
-
 #[derive(Debug, Clone, Serialize, Deserialize)]
 struct CachedHdFile {
     url: String,
@@ -78,18 +76,12 @@ pub fn load_cached_hd_release() -> Option<String> {
     (!r.is_empty()).then_some(r)
 }
 
-pub async fn fetch_latest_hd_manifest(force: bool) -> Option<String> {
+pub async fn fetch_latest_hd_manifest(_force: bool) -> Option<String> {
     let cached = load_hd_cache_file();
     let now = SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .map(|d| d.as_secs())
         .unwrap_or(0);
-    if !force
-        && !cached.release.is_empty()
-        && now.saturating_sub(cached.fetched_at_unix) < HD_CACHE_TTL_SECS
-    {
-        return Some(cached.release);
-    }
 
     let client = crate::core::transfer::http_client_builder()
         .timeout(Duration::from_secs(10))

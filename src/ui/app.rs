@@ -375,7 +375,7 @@ impl OctoApp {
         let mut tasks = vec![
             Task::done(Message::LoadNews),
             Task::perform(
-                crate::core::catalogs::sync_remote_catalogs(false),
+                crate::core::catalogs::sync_remote_catalogs(),
                 Message::RemoteCatalogsSynced,
             ),
             Task::perform(
