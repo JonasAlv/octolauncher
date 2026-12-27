@@ -39,7 +39,7 @@ pub async fn start_game(prefs: &Preferences) -> Result<()> {
         if let Some(dll) = m.dll_name.as_deref()
             && prefs.mods.get(&m.id).is_some_and(|s| s.enabled)
         {
-            let dll_missing = !resolve_path_ci(client_dir, &[dll]).is_file();
+            let dll_missing = !mods::resolve_rel_path_ci(client_dir, dll).is_file();
             let addon_missing = m.companion_addon.as_ref().is_some_and(|a| {
                 !crate::core::addons::addons_dir(client_dir)
                     .join(&a.name)

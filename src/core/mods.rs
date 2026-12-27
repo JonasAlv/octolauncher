@@ -66,6 +66,15 @@ pub enum ArchiveKind {
 
 use crate::config::resolve_path_ci;
 
+pub fn resolve_rel_path_ci(base: &Path, rel: &str) -> PathBuf {
+    let parts: Vec<&str> = rel.split(['/', '\\']).filter(|s| !s.is_empty()).collect();
+    if parts.is_empty() {
+        base.to_path_buf()
+    } else {
+        resolve_path_ci(base, &parts)
+    }
+}
+
 pub fn list_dlls_txt(client_dir: &Path) -> Vec<String> {
     let path = resolve_path_ci(client_dir, &["dlls.txt"]);
     let Ok(raw) = std::fs::read_to_string(path) else {
@@ -146,10 +155,17 @@ pub async fn install_mod_with_url(
 
     match def.archive_kind {
         ArchiveKind::DirectDll => {
-            if let Some((_, dest_name)) = def.extract_files.first() {
-                tokio::fs::write(client_dir.join(dest_name), &bytes).await?;
-            } else if let Some(dll) = def.dll_name.as_deref() {
-                tokio::fs::write(client_dir.join(dll), &bytes).await?;
+            let dest = def
+                .extract_files
+                .first()
+                .map(|(_, d)| d.as_str())
+                .or(def.dll_name.as_deref());
+            if let Some(dest_name) = dest {
+                let target = client_dir.join(dest_name);
+                if let Some(parent) = target.parent() {
+                    tokio::fs::create_dir_all(parent).await?;
+                }
+                tokio::fs::write(&target, &bytes).await?;
             }
         }
         ArchiveKind::TarGz => {
@@ -161,7 +177,11 @@ pub async fn install_mod_with_url(
                 if let Some((_, dest_name)) =
                     def.extract_files.iter().find(|(inner, _)| inner == &path)
                 {
-                    let mut out = std::fs::File::create(client_dir.join(dest_name))?;
+                    let target = client_dir.join(dest_name);
+                    if let Some(parent) = target.parent() {
+                        std::fs::create_dir_all(parent)?;
+                    }
+                    let mut out = std::fs::File::create(&target)?;
                     std::io::copy(&mut entry, &mut out)?;
                 }
             }
@@ -171,7 +191,11 @@ pub async fn install_mod_with_url(
                 zip::ZipArchive::new(Cursor::new(&bytes)).context("Failed to open zip archive")?;
             for (inner_path, dest_name) in &def.extract_files {
                 let mut file = archive.by_name(inner_path)?;
-                let mut out = std::fs::File::create(client_dir.join(dest_name))?;
+                let target = client_dir.join(dest_name);
+                if let Some(parent) = target.parent() {
+                    std::fs::create_dir_all(parent)?;
+                }
+                let mut out = std::fs::File::create(&target)?;
                 std::io::copy(&mut file, &mut out)?;
             }
         }
@@ -260,7 +284,7 @@ pub fn remove_mod(client_dir: &Path, def: &ModDefinition) -> Result<()> {
         set_dll_enabled(client_dir, dll, false)?;
     }
     for (_, dest_name) in &def.extract_files {
-        let target = resolve_path_ci(client_dir, &[dest_name]);
+        let target = resolve_rel_path_ci(client_dir, dest_name);
         if target.is_file() {
             std::fs::remove_file(target)?;
         }
