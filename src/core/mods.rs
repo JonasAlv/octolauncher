@@ -391,31 +391,62 @@ pub async fn fetch_latest_mod_releases(_force: bool) -> HashMap<String, (String,
         return load_cached_mod_releases();
     };
 
+    let no_redirect_client = crate::core::transfer::http_client_builder()
+        .redirect(reqwest::redirect::Policy::none())
+        .timeout(std::time::Duration::from_secs(10))
+        .build()
+        .ok();
+
     let catalog = crate::core::catalogs::load_mods_catalog();
     let futs = catalog.iter().map(|def| {
         let client = client.clone();
+        let no_redirect_client = no_redirect_client.clone();
         async move {
             let api_url = release_api_url(&def.repo_url)?;
-            let resp = client.get(&api_url).send().await.ok()?;
-            if !resp.status().is_success() {
+            if let Ok(resp) = client.get(&api_url).send().await
+                && resp.status().is_success()
+                && let Ok(rel) = resp.json::<LatestReleaseResp>().await
+            {
+                let dl = pick_matching_asset(def, &rel.assets)
+                    .unwrap_or_else(|| def.download_url.clone());
+                let version = if (rel.tag_name.eq_ignore_ascii_case("release")
+                    || rel.tag_name.eq_ignore_ascii_case("latest"))
+                    && !rel.name.trim().is_empty()
+                {
+                    rel.name.trim().to_string()
+                } else {
+                    rel.tag_name
+                };
+                return Some((
+                    def.id.clone(),
+                    CachedModRelease {
+                        version,
+                        download_url: dl,
+                    },
+                ));
+            }
+
+            let redirect_client = no_redirect_client?;
+            let repo_path = def
+                .repo_url
+                .trim_end_matches('/')
+                .strip_prefix("https://github.com/")?;
+            let redirect_url = format!("https://github.com/{repo_path}/releases/latest");
+            let resp = redirect_client.head(&redirect_url).send().await.ok()?;
+            let loc = resp
+                .headers()
+                .get(reqwest::header::LOCATION)?
+                .to_str()
+                .ok()?;
+            let tag = loc.rsplit('/').next().filter(|s| !s.is_empty())?;
+            if tag.eq_ignore_ascii_case("release") || tag.eq_ignore_ascii_case("latest") {
                 return None;
             }
-            let rel: LatestReleaseResp = resp.json().await.ok()?;
-            let dl =
-                pick_matching_asset(def, &rel.assets).unwrap_or_else(|| def.download_url.clone());
-            let version = if (rel.tag_name.eq_ignore_ascii_case("release")
-                || rel.tag_name.eq_ignore_ascii_case("latest"))
-                && !rel.name.trim().is_empty()
-            {
-                rel.name.trim().to_string()
-            } else {
-                rel.tag_name
-            };
             Some((
                 def.id.clone(),
                 CachedModRelease {
-                    version,
-                    download_url: dl,
+                    version: tag.to_string(),
+                    download_url: def.download_url.clone(),
                 },
             ))
         }
