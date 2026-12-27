@@ -46,20 +46,15 @@ extract_files = [["dxvk-2.7.1/x32/d3d9.dll", "d3d9.dll"]]
 [[mods]]
 id = "nampower"
 name = "nampower"
-version = "v4.6.2"
-description = "A client modification that minimizes your input lag if you have higher latency (includes NampowerSettings addon)."
+version = "v5.0.3"
+description = "A client modification that minimizes your input lag if you have higher latency (nampower 5 with built-in NampowerSettings)."
 recommended = true
 default_enabled = true
-repo_url = "https://github.com/Emyrk/nampower"
+repo_url = "https://github.com/brues-code/nampower"
 dll_name = "nampower.dll"
-download_url = "https://github.com/Emyrk/nampower/releases/download/v4.6.2/nampower.dll"
+download_url = "https://github.com/brues-code/nampower/releases/download/v5.0.3/nampower.dll"
 archive_kind = "direct_dll"
 extract_files = [["", "nampower.dll"]]
-
-[mods.companion_addon]
-name = "NampowerSettings"
-git_url = "https://git.octowow.st/git/shaga/NampowerSettings.git"
-branch = "master"
 
 [[mods]]
 id = "multiMonitorFix"
