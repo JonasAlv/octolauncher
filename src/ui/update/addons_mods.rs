@@ -138,6 +138,8 @@ impl OctoApp {
                     owner: Some("Custom".to_string()),
                     description,
                     recommended: false,
+                    enables_mods: Vec::new(),
+                    replaces_addons: Vec::new(),
                     hidden: false,
                     installed: Some(true),
                 };
@@ -158,6 +160,23 @@ impl OctoApp {
                     return Some(Task::none());
                 };
                 let _ = catalogs::set_custom_addon_installed(&name, true);
+                let catalog_entry = catalogs::load_addons_catalog()
+                    .custom_addons
+                    .into_iter()
+                    .find(|e| e.name.eq_ignore_ascii_case(&name));
+                if let Some(entry) = catalog_entry {
+                    for replaced in &entry.replaces_addons {
+                        let _ = addons::remove_addon(std::path::Path::new(&dir), replaced);
+                    }
+                    for mod_id in &entry.enables_mods {
+                        if self.mods_catalog.iter().any(|m| m.id == *mod_id) {
+                            let item = ModQueueItem::Mod(mod_id.clone());
+                            if !self.mod_download_queue.contains(&item) {
+                                self.mod_download_queue.push_back(item);
+                            }
+                        }
+                    }
+                }
                 self.busy = true;
                 self.addon_updates.remove(&name);
                 self.status_line = format!("Cloning {name} via gix...");
@@ -192,14 +211,15 @@ impl OctoApp {
             }
             Message::AddonActionDone(res) => {
                 self.busy = false;
+                let drain_task = self.drain_mod_download_queue();
                 match res {
                     Ok(msg) => {
                         self.status_line = msg;
-                        return Some(Task::done(Message::LoadAddons));
+                        return Some(Task::batch([Task::done(Message::LoadAddons), drain_task]));
                     }
                     Err(err) => self.status_line = format!("Addon failed: {err}"),
                 }
-                Some(Task::none())
+                Some(drain_task)
             }
             Message::ToggleMod(id, enable) => {
                 let Some(dir) = self.prefs.client_dir.clone() else {

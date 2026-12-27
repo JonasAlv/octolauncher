@@ -106,6 +106,19 @@ git_url = "https://git.octowow.st/git/shaga/UnitXP_SP3_Addon.git"
 branch = "main"
 
 [[mods]]
+id = "superWow"
+name = "SuperWoW"
+version = "2.2"
+description = "Extends Vanilla 1.12.1 with GUID focus, mouseover casting, enemy cast bars, and combat data."
+recommended = true
+default_enabled = true
+repo_url = "https://github.com/balakethelock/SuperWoW"
+dll_name = "SuperWoWhook.dll"
+download_url = "https://github.com/balakethelock/SuperWoW/releases/download/Release/SuperWoW.release.2.2.zip"
+archive_kind = "zip"
+extract_files = [["SuperWoWhook.dll", "SuperWoWhook.dll"]]
+
+[[mods]]
 id = "vanillaFixes"
 name = "vanillaFixes"
 version = "v1.5.3"

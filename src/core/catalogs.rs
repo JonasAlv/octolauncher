@@ -154,6 +154,10 @@ pub struct AddonCatalogEntry {
     #[serde(default)]
     pub recommended: bool,
     #[serde(default)]
+    pub enables_mods: Vec<String>,
+    #[serde(default)]
+    pub replaces_addons: Vec<String>,
+    #[serde(default)]
     pub hidden: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub installed: Option<bool>,
