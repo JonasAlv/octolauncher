@@ -30,9 +30,9 @@ enables_mods = ["classicApi"]
 name = "UpsiUI"
 git_url = "https://github.com/bdot89/UpsiUI.git"
 owner = "bdot89"
-description = "All-in-one UI suite for OctoWoW. Auto-enables ClassicAPI, nampower, UnitXP_SP3, and SuperWoW; removes replaced addons (leaves pfUI so settings migrate on first login)."
+description = "All-in-one UI suite for OctoWoW. Auto-enables DucielPerf, ClassicAPI, nampower, UnitXP_SP3, and SuperWoW; removes replaced addons (leaves pfUI so settings migrate on first login)."
 recommended = true
-enables_mods = ["classicApi", "nampower", "unitXp", "superWow"]
+enables_mods = ["ducielPerf", "classicApi", "nampower", "unitXp", "superWow"]
 replaces_addons = [
     "_LazyPig",
     "AutoAreaLoot",

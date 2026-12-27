@@ -83,17 +83,31 @@ extract_files = [["", "ClassicAPI.dll"]]
 sha256 = "e34886fb9725b9059375a5c37bff81ce220633c4e2c39719ef3223a6b8fc703d"
 
 [[mods]]
-id = "unitXp"
-name = "unitXp"
-version = "v89"
-description = "An attempt to make Vanilla 1.12 modern (includes UnitXP_SP3_Addon)."
+id = "ducielPerf"
+name = "DucielPerf"
+version = "v1.4"
+description = "Speed and crash-fix DLL for OctoWoW (faster loading/panels/nameplates, BigWigs ground danger areas, and world markers)."
 recommended = true
 default_enabled = true
-repo_url = "https://codeberg.org/konaka/UnitXP_SP3"
+repo_url = "https://git.duciel.dev/duciel/DucielPerf"
+dll_name = "dll/ducielperf.dll"
+download_url = "https://git.duciel.dev/duciel/DucielPerf/releases/download/v1.4/ducielperf.dll"
+archive_kind = "direct_dll"
+extract_files = [["", "dll/ducielperf.dll"]]
+sha256 = "51ff3dd084006088a5e834762e4bb805d15c9ecd4e41f51b30c572850607f795"
+
+[[mods]]
+id = "unitXp"
+name = "unitXp"
+version = "v96"
+description = "An attempt to make Vanilla 1.12 modern (brues-code fork; includes UnitXP_SP3_Addon)."
+recommended = true
+default_enabled = true
+repo_url = "https://github.com/brues-code/UnitXP_SP3"
 dll_name = "UnitXP_SP3.dll"
-download_url = "https://codeberg.org/konaka/UnitXP_SP3/releases/download/v89/UnitXP_SP3%20v89.zip"
-archive_kind = "zip"
-extract_files = [["UnitXP_SP3.dll", "UnitXP_SP3.dll"]]
+download_url = "https://github.com/brues-code/UnitXP_SP3/releases/download/v96/UnitXP_SP3.dll"
+archive_kind = "direct_dll"
+extract_files = [["", "UnitXP_SP3.dll"]]
 
 [mods.companion_addon]
 name = "UnitXP_SP3_Addon"

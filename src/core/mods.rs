@@ -349,6 +349,12 @@ fn release_api_url(repo_url: &str) -> Option<String> {
             slug.trim_end_matches('/')
         ));
     }
+    if let Some(slug) = repo_url.strip_prefix("https://git.duciel.dev/") {
+        return Some(format!(
+            "https://git.duciel.dev/api/v1/repos/{}/releases/latest",
+            slug.trim_end_matches('/')
+        ));
+    }
     None
 }
 
