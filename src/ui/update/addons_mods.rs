@@ -280,6 +280,19 @@ impl OctoApp {
                     self.busy = true;
                     self.status_line = format!("Installing {}...", def.name);
                     let mod_url = self.mod_releases.get(&id).map(|(_, u)| u.clone());
+                    let mod_ver = self
+                        .mod_releases
+                        .get(&id)
+                        .map(|(v, _)| v.clone())
+                        .unwrap_or_else(|| def.version.clone());
+                    if !mod_ver.is_empty() {
+                        self.prefs
+                            .mods
+                            .entry(id.clone())
+                            .or_default()
+                            .installed_version = Some(mod_ver);
+                        self.persist();
+                    }
                     let vf_url = self
                         .mod_releases
                         .get("vanillaFixes")

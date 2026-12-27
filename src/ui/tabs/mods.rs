@@ -182,6 +182,19 @@ fn mods_list(app: &mut OctoApp, ui: &mut Ui, p: Palette) {
             .mod_releases
             .get(&m.id)
             .map_or(m.version.as_str(), |(v, _)| v.as_str());
+        let installed_version = app
+            .prefs
+            .mods
+            .get(&m.id)
+            .and_then(|s| s.installed_version.as_deref());
+        fn norm_ver(v: &str) -> &str {
+            v.trim().trim_start_matches(['v', 'V'])
+        }
+        let has_update = enabled
+            && !display_version.is_empty()
+            && !display_version.eq_ignore_ascii_case("latest")
+            && installed_version
+                .is_none_or(|iv| !norm_ver(iv).eq_ignore_ascii_case(norm_ver(display_version)));
         let mut val = enabled;
 
         egui::Frame::new()
@@ -200,11 +213,23 @@ fn mods_list(app: &mut OctoApp, ui: &mut Ui, p: Palette) {
                                     .color(p.text_primary),
                             );
                         }
-                        ui.label(
-                            RichText::new(display_version)
-                                .font(p.mono_font_id(theme::FONT_CAPTION))
-                                .color(p.text_muted),
-                        );
+                        if has_update {
+                            let label = match installed_version {
+                                Some(iv) if !iv.is_empty() => format!("{iv} -> {display_version}"),
+                                _ => display_version.to_string(),
+                            };
+                            ui.label(
+                                RichText::new(label)
+                                    .font(p.mono_font_id(theme::FONT_CAPTION))
+                                    .color(p.accent_fg),
+                            );
+                        } else {
+                            ui.label(
+                                RichText::new(display_version)
+                                    .font(p.mono_font_id(theme::FONT_CAPTION))
+                                    .color(p.text_muted),
+                            );
+                        }
                         if m.recommended {
                             ui.label(icon_text(icons::STAR, theme::ICON_XS, p.accent_fg));
                         }
@@ -230,6 +255,21 @@ fn mods_list(app: &mut OctoApp, ui: &mut Ui, p: Palette) {
                         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                             if toggle_switch(ui, &mut val, p).changed() {
                                 app.emit(Message::ToggleMod(m.id.clone(), val));
+                            }
+                            if has_update
+                                && ui
+                                    .add(
+                                        egui::Button::new(
+                                            RichText::new("Update")
+                                                .size(theme::FONT_CAPTION)
+                                                .color(p.accent_fg),
+                                        )
+                                        .fill(p.card)
+                                        .stroke(egui::Stroke::new(1.0, p.accent)),
+                                    )
+                                    .clicked()
+                            {
+                                app.emit(Message::ToggleMod(m.id.clone(), true));
                             }
                         });
                     });
