@@ -199,11 +199,15 @@ pub async fn fetch_addon_catalog(client_dir: Option<&Path>) -> Result<Vec<AddonI
                 .title
                 .or(remote_toc.title)
                 .map(|t| strip_wow_colors(&t))
-                .filter(|t| !t.is_empty())
+                .filter(|t| !t.is_empty() && !t.to_ascii_lowercase().contains("rename this folder"))
                 .unwrap_or_else(|| a.name.clone());
 
             let description = local_toc
                 .notes
+                .filter(|d| {
+                    !d.to_ascii_lowercase()
+                        .contains("this folder must be called")
+                })
                 .or(remote_toc.notes)
                 .or(a.description)
                 .map(|d| normalize_description(&d))

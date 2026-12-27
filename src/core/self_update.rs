@@ -144,16 +144,32 @@ async fn fetch_release_check() -> Result<ReleaseCheck> {
         .timeout(Duration::from_secs(30))
         .build()?;
 
-    let release: LatestRelease = client
-        .get(releases_api_url())
-        .send()
-        .await
-        .context("Failed to check GitHub releases")?
-        .error_for_status()
-        .context("GitHub release check returned an error")?
-        .json()
-        .await
-        .context("Failed to parse GitHub release JSON")?;
+    let release: LatestRelease = match client.get(releases_api_url()).send().await {
+        Ok(resp) if resp.status().is_success() => resp
+            .json()
+            .await
+            .context("Failed to parse GitHub release JSON")?,
+        _ => {
+            let tag_name = fetch_latest_tag_redirect().await?;
+            let asset_name = if cfg!(target_os = "windows") {
+                "octolauncher.exe"
+            } else {
+                "octolauncher.AppImage"
+            };
+            let base = format!(
+                "https://github.com/{}/releases/download/{tag_name}",
+                crate::config::SERVER.github_repo
+            );
+            LatestRelease {
+                tag_name,
+                assets: vec![ReleaseAsset {
+                    name: asset_name.to_string(),
+                    browser_download_url: format!("{base}/{asset_name}"),
+                    digest: None,
+                }],
+            }
+        }
+    };
 
     let asset = pick_platform_asset(&release.assets)
         .with_context(|| {
