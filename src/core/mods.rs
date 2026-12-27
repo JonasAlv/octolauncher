@@ -382,6 +382,27 @@ fn release_api_url(repo_url: &str) -> Option<String> {
     None
 }
 
+fn rewrite_github_release_url(url: &str, new_tag: &str) -> Option<String> {
+    if url.contains("/releases/latest/download/") {
+        return Some(url.to_string());
+    }
+    let marker = "/releases/download/";
+    let (prefix, rest) = url.split_once(marker)?;
+    let (old_tag, asset) = rest.split_once('/')?;
+    if old_tag.is_empty() || asset.is_empty() {
+        return None;
+    }
+    let old_bare = old_tag.strip_prefix(['v', 'V']).unwrap_or(old_tag);
+    if !old_bare.is_empty()
+        && asset
+            .to_ascii_lowercase()
+            .contains(&old_bare.to_ascii_lowercase())
+    {
+        return None;
+    }
+    Some(format!("{prefix}{marker}{new_tag}/{asset}"))
+}
+
 fn pick_matching_asset(def: &ModDefinition, assets: &[ReleaseAsset]) -> Option<String> {
     let wanted_ext = match def.archive_kind {
         ArchiveKind::DirectDll => {
@@ -472,11 +493,12 @@ pub async fn fetch_latest_mod_releases(_force: bool) -> HashMap<String, (String,
             if tag.eq_ignore_ascii_case("release") || tag.eq_ignore_ascii_case("latest") {
                 return None;
             }
+            let download_url = rewrite_github_release_url(&def.download_url, tag)?;
             Some((
                 def.id.clone(),
                 CachedModRelease {
                     version: tag.to_string(),
-                    download_url: def.download_url.clone(),
+                    download_url,
                 },
             ))
         }

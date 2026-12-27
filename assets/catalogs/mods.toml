@@ -71,16 +71,16 @@ extract_files = [["VanillaMultiMonitorFix.dll", "VanillaMultiMonitorFix.dll"]]
 [[mods]]
 id = "classicApi"
 name = "ClassicAPI"
-version = "v1.15.16"
+version = "v1.27.5"
 description = "Backports 550+ modern WoW API functions, 50+ events, and Lua 5.1 into the 1.12 client, so modern addons run with little or no change."
 recommended = true
 default_enabled = true
 repo_url = "https://github.com/brues-code/ClassicAPI"
 dll_name = "ClassicAPI.dll"
-download_url = "https://github.com/brues-code/ClassicAPI/releases/download/v1.15.16/ClassicAPI.dll"
+download_url = "https://github.com/brues-code/ClassicAPI/releases/download/v1.27.5/ClassicAPI.dll"
 archive_kind = "direct_dll"
 extract_files = [["", "ClassicAPI.dll"]]
-sha256 = "e34886fb9725b9059375a5c37bff81ce220633c4e2c39719ef3223a6b8fc703d"
+sha256 = "a3b1d368a068f608c8381a94c06f0f62bfbf8eb2c5d7be4bf0ebb9f7a35d9325"
 
 [[mods]]
 id = "ducielPerf"
