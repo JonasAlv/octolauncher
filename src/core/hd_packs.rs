@@ -750,6 +750,7 @@ pub fn disable_pack(client_dir: &Path, pack: &HdPackDef) -> Result<()> {
     if pack.includes_hd_switch {
         let _ = crate::core::mods::set_dll_enabled(client_dir, "HDToggle.dll", false);
         let _ = crate::core::mods::set_dll_enabled(client_dir, "mods/HDToggle.dll", false);
+        let _ = crate::core::addons::remove_addon(client_dir, "HDSwitch");
     }
     Ok(())
 }
