@@ -168,3 +168,18 @@ extract_files = [["", "weapondraw.dll"]]
 [mods.companion_addon]
 name = "WeaponDraw"
 zip_url = "https://github.com/celguar/weapon-draw-mod/releases/download/v1.1/WeaponDraw.zip"
+
+[[mods]]
+id = "comfyAtmosphere"
+name = "ComfyAtmosphere Redux"
+version = "v0.70"
+description = "Volumetric light, fog, shadows, SSAO, water, clouds, and weather (targets DXVK)."
+recommended = false
+repo_url = "https://github.com/paokkerkir/comfyatmosphere-redux"
+dll_name = "comfyatmos.dll"
+download_url = "https://github.com/paokkerkir/comfyatmosphere-redux/releases/download/v0.70/ComfyAtmosphere-0.70.zip"
+archive_kind = "zip"
+asset_template = "ComfyAtmosphere-{version}.zip"
+extract_files = [["comfyatmos.dll", "comfyatmos.dll"], ["comfyatmos.ini", "comfyatmos.ini"]]
+extract_dirs = [["Interface/AddOns/ComfyAtmosphere", "Interface/AddOns/ComfyAtmosphere"]]
+preserve_files = ["comfyatmos.ini"]
