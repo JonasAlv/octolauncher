@@ -251,28 +251,43 @@ pub async fn clone_addon(
     branch: Option<&str>,
 ) -> Result<()> {
     let dest = addons_dir(client_dir).join(name);
+    let tmp = addons_dir(client_dir).join(format!(".{name}.octolauncher-tmp"));
     let url = git_url.to_string();
     let branch = branch.map(str::to_string);
     tokio::task::spawn_blocking(move || -> Result<()> {
-        if dest.exists() {
-            std::fs::remove_dir_all(&dest)?;
-        }
         if let Some(parent) = dest.parent() {
             std::fs::create_dir_all(parent)?;
         }
-        let mut prepare = gix::prepare_clone(url.as_str(), &dest)
-            .context("Failed to prepare git clone with gix")?;
-        if let Some(ref b) = branch {
-            prepare = prepare
-                .with_ref_name(Some(b.as_str()))
-                .context("Invalid addon branch name")?;
+        if tmp.exists() {
+            std::fs::remove_dir_all(&tmp)?;
         }
-        let (mut prepare_checkout, _outcome) = prepare
-            .fetch_then_checkout(gix::progress::Discard, &gix::interrupt::IS_INTERRUPTED)
-            .context("Failed to fetch addon repository")?;
-        let (_repo, _outcome) = prepare_checkout
-            .main_worktree(gix::progress::Discard, &gix::interrupt::IS_INTERRUPTED)
-            .context("Failed to checkout addon worktree")?;
+        let result = (|| -> Result<()> {
+            let mut prepare = gix::prepare_clone(url.as_str(), &tmp)
+                .context("Failed to prepare git clone with gix")?
+                .with_shallow(gix::remote::fetch::Shallow::DepthAtRemote(
+                    std::num::NonZeroU32::new(1).expect("non-zero"),
+                ));
+            if let Some(ref b) = branch {
+                prepare = prepare
+                    .with_ref_name(Some(b.as_str()))
+                    .context("Invalid addon branch name")?;
+            }
+            let (mut prepare_checkout, _outcome) = prepare
+                .fetch_then_checkout(gix::progress::Discard, &gix::interrupt::IS_INTERRUPTED)
+                .context("Failed to fetch addon repository")?;
+            let (_repo, _outcome) = prepare_checkout
+                .main_worktree(gix::progress::Discard, &gix::interrupt::IS_INTERRUPTED)
+                .context("Failed to checkout addon worktree")?;
+            Ok(())
+        })();
+        if let Err(err) = result {
+            let _ = std::fs::remove_dir_all(&tmp);
+            return Err(err);
+        }
+        if dest.exists() {
+            std::fs::remove_dir_all(&dest)?;
+        }
+        std::fs::rename(&tmp, &dest)?;
         Ok(())
     })
     .await??;

@@ -35,7 +35,7 @@ impl OctoApp {
                     async move {
                         addons::fetch_addon_catalog(dir.as_deref().map(std::path::Path::new))
                             .await
-                            .map_err(|e| e.to_string())
+                            .map_err(|e| format!("{e:#}"))
                     },
                     Message::AddonsLoaded,
                 ))
@@ -190,7 +190,7 @@ impl OctoApp {
                         )
                         .await
                         .map(|_| format!("Installed addon {name}"))
-                        .map_err(|e| e.to_string())
+                        .map_err(|e| format!("{e:#}"))
                     },
                     Message::AddonActionDone,
                 ))
@@ -308,12 +308,12 @@ impl OctoApp {
                             if needs_vf && let Some(vf) = vf_def.as_ref() {
                                 mods::install_mod_with_url(client_path, vf, vf_url.as_deref())
                                     .await
-                                    .map_err(|e| e.to_string())?;
+                                    .map_err(|e| format!("{e:#}"))?;
                             }
                             mods::install_mod_with_url(client_path, &def, mod_url.as_deref())
                                 .await
                                 .map(|_| format!("Installed {}", def.name))
-                                .map_err(|e| e.to_string())
+                                .map_err(|e| format!("{e:#}"))
                         },
                         Message::ModActionDone,
                     ));
@@ -539,7 +539,7 @@ impl OctoApp {
                         )
                         .await
                         .map(|_| format!("Installed {pack_name}"))
-                        .map_err(|e| e.to_string());
+                        .map_err(|e| format!("{e:#}"));
                         let _ = output.send(Message::HdPackDone(res)).await;
                     },
                 ))
@@ -640,7 +640,7 @@ impl OctoApp {
                         )
                         .await
                         .map(|_| format!("Enabled {file_name}"))
-                        .map_err(|e| e.to_string());
+                        .map_err(|e| format!("{e:#}"));
                         let _ = output.send(Message::HdPackDone(res)).await;
                     },
                 ))
