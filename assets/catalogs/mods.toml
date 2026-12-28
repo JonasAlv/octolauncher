@@ -11,6 +11,9 @@
 # dll_name = "myMod.dll"                                             # (optional) DLL filename in dlls.txt
 # archive_kind = "direct_dll"                                        # (optional) "direct_dll" (default), "zip", or "tar_gz"
 # extract_files = [["", "myMod.dll"]]                                # (optional) [archive_path, dest_name] pairs
+# extract_dirs = [["Interface/AddOns/MyMod", "Interface/AddOns/MyMod"]] # (optional) [archive_dir, dest_dir] pairs extracted recursively from zip/tar.gz
+# preserve_files = ["myMod.ini"]                                     # (optional) Existing dest paths kept untouched on update/remove
+# asset_template = "MyMod-{version}.zip"                             # (optional) Release asset name pattern ({version} without leading v, {tag} exact)
 # sha256 = ""                                                        # (optional) Expected SHA-256 hex digest
 # hidden = false                                                     # (optional) Set true to hide from the launcher (default: false)
 #

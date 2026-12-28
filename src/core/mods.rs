@@ -41,6 +41,12 @@ pub struct ModDefinition {
     #[serde(default)]
     pub extract_files: Vec<(String, String)>,
     #[serde(default)]
+    pub extract_dirs: Vec<(String, String)>,
+    #[serde(default)]
+    pub preserve_files: Vec<String>,
+    #[serde(default)]
+    pub asset_template: Option<String>,
+    #[serde(default)]
     pub sha256: Option<String>,
     #[serde(default)]
     pub companion_addon: Option<CompanionAddon>,
@@ -111,6 +117,37 @@ pub async fn install_mod(client_dir: &Path, def: &ModDefinition) -> Result<()> {
     install_mod_with_url(client_dir, def, None).await
 }
 
+fn is_preserved(def: &ModDefinition, dest_name: &str) -> bool {
+    let norm = dest_name.replace('\\', "/");
+    def.preserve_files
+        .iter()
+        .any(|p| p.replace('\\', "/").eq_ignore_ascii_case(&norm))
+}
+
+fn should_skip_extract(client_dir: &Path, def: &ModDefinition, dest_name: &str) -> bool {
+    is_preserved(def, dest_name) && resolve_rel_path_ci(client_dir, dest_name).is_file()
+}
+
+fn safe_rel_suffix(path: &str, prefix: &str) -> Option<String> {
+    let norm_path = path.replace('\\', "/");
+    let norm_prefix = prefix.replace('\\', "/");
+    let trimmed_prefix = norm_prefix.trim_end_matches('/');
+    let rel = if trimmed_prefix.is_empty() {
+        norm_path.as_str()
+    } else {
+        norm_path.strip_prefix(trimmed_prefix)?.strip_prefix('/')?
+    };
+    if rel.is_empty() || rel.starts_with('/') || rel.contains("..") {
+        return None;
+    }
+    Some(rel.to_string())
+}
+
+fn render_asset_template(template: &str, tag: &str) -> String {
+    let bare = tag.strip_prefix(['v', 'V']).unwrap_or(tag);
+    template.replace("{tag}", tag).replace("{version}", bare)
+}
+
 pub async fn install_mod_with_url(
     client_dir: &Path,
     def: &ModDefinition,
@@ -160,7 +197,9 @@ pub async fn install_mod_with_url(
                 .first()
                 .map(|(_, d)| d.as_str())
                 .or(def.dll_name.as_deref());
-            if let Some(dest_name) = dest {
+            if let Some(dest_name) = dest
+                && !should_skip_extract(client_dir, def, dest_name)
+            {
                 let target = client_dir.join(dest_name);
                 if let Some(parent) = target.parent() {
                     tokio::fs::create_dir_all(parent).await?;
@@ -173,11 +212,34 @@ pub async fn install_mod_with_url(
             let mut archive = tar::Archive::new(gz);
             for entry in archive.entries()? {
                 let mut entry = entry?;
-                let path = entry.path()?.to_string_lossy().to_string();
-                if let Some((_, dest_name)) =
-                    def.extract_files.iter().find(|(inner, _)| inner == &path)
+                if entry.header().entry_type().is_dir() {
+                    continue;
+                }
+                let path = entry.path()?.to_string_lossy().replace('\\', "/");
+                if let Some((_, dest_name)) = def
+                    .extract_files
+                    .iter()
+                    .find(|(inner, _)| inner.replace('\\', "/") == path)
                 {
+                    if should_skip_extract(client_dir, def, dest_name) {
+                        continue;
+                    }
                     let target = client_dir.join(dest_name);
+                    if let Some(parent) = target.parent() {
+                        std::fs::create_dir_all(parent)?;
+                    }
+                    let mut out = std::fs::File::create(&target)?;
+                    std::io::copy(&mut entry, &mut out)?;
+                } else if let Some((dest_dir, rel)) = def
+                    .extract_dirs
+                    .iter()
+                    .find_map(|(inner, dest)| Some((dest, safe_rel_suffix(&path, inner)?)))
+                {
+                    let dest_rel = format!("{}/{}", dest_dir.trim_end_matches('/'), rel);
+                    if should_skip_extract(client_dir, def, &dest_rel) {
+                        continue;
+                    }
+                    let target = client_dir.join(&dest_rel);
                     if let Some(parent) = target.parent() {
                         std::fs::create_dir_all(parent)?;
                     }
@@ -190,6 +252,9 @@ pub async fn install_mod_with_url(
             let mut archive =
                 zip::ZipArchive::new(Cursor::new(&bytes)).context("Failed to open zip archive")?;
             for (inner_path, dest_name) in &def.extract_files {
+                if should_skip_extract(client_dir, def, dest_name) {
+                    continue;
+                }
                 let mut file = archive.by_name(inner_path)?;
                 let target = client_dir.join(dest_name);
                 if let Some(parent) = target.parent() {
@@ -197,6 +262,31 @@ pub async fn install_mod_with_url(
                 }
                 let mut out = std::fs::File::create(&target)?;
                 std::io::copy(&mut file, &mut out)?;
+            }
+            if !def.extract_dirs.is_empty() {
+                for i in 0..archive.len() {
+                    let mut entry = archive.by_index(i)?;
+                    if entry.is_dir() {
+                        continue;
+                    }
+                    let path = entry.name().replace('\\', "/");
+                    if let Some((dest_dir, rel)) = def
+                        .extract_dirs
+                        .iter()
+                        .find_map(|(inner, dest)| Some((dest, safe_rel_suffix(&path, inner)?)))
+                    {
+                        let dest_rel = format!("{}/{}", dest_dir.trim_end_matches('/'), rel);
+                        if should_skip_extract(client_dir, def, &dest_rel) {
+                            continue;
+                        }
+                        let target = client_dir.join(&dest_rel);
+                        if let Some(parent) = target.parent() {
+                            std::fs::create_dir_all(parent)?;
+                        }
+                        let mut out = std::fs::File::create(&target)?;
+                        std::io::copy(&mut entry, &mut out)?;
+                    }
+                }
             }
         }
     }
@@ -284,9 +374,18 @@ pub fn remove_mod(client_dir: &Path, def: &ModDefinition) -> Result<()> {
         set_dll_enabled(client_dir, dll, false)?;
     }
     for (_, dest_name) in &def.extract_files {
+        if is_preserved(def, dest_name) {
+            continue;
+        }
         let target = resolve_rel_path_ci(client_dir, dest_name);
         if target.is_file() {
             std::fs::remove_file(target)?;
+        }
+    }
+    for (_, dest_dir) in &def.extract_dirs {
+        let target = resolve_rel_path_ci(client_dir, dest_dir);
+        if target.is_dir() {
+            std::fs::remove_dir_all(target)?;
         }
     }
     if let Some(addon) = &def.companion_addon {
@@ -382,7 +481,18 @@ fn release_api_url(repo_url: &str) -> Option<String> {
     None
 }
 
-fn rewrite_github_release_url(url: &str, new_tag: &str) -> Option<String> {
+fn rewrite_github_release_url(
+    def: &ModDefinition,
+    repo_path: &str,
+    new_tag: &str,
+) -> Option<String> {
+    if let Some(template) = def.asset_template.as_deref() {
+        let asset = render_asset_template(template, new_tag);
+        return Some(format!(
+            "https://github.com/{repo_path}/releases/download/{new_tag}/{asset}"
+        ));
+    }
+    let url = def.download_url.as_str();
     if url.contains("/releases/latest/download/") {
         return Some(url.to_string());
     }
@@ -403,7 +513,20 @@ fn rewrite_github_release_url(url: &str, new_tag: &str) -> Option<String> {
     Some(format!("{prefix}{marker}{new_tag}/{asset}"))
 }
 
-fn pick_matching_asset(def: &ModDefinition, assets: &[ReleaseAsset]) -> Option<String> {
+fn pick_matching_asset(
+    def: &ModDefinition,
+    tag_name: &str,
+    assets: &[ReleaseAsset],
+) -> Option<String> {
+    if let Some(template) = def.asset_template.as_deref() {
+        let rendered = render_asset_template(template, tag_name);
+        if let Some(found) = assets
+            .iter()
+            .find(|a| a.name.eq_ignore_ascii_case(&rendered))
+        {
+            return Some(found.browser_download_url.clone());
+        }
+    }
     let wanted_ext = match def.archive_kind {
         ArchiveKind::DirectDll => {
             if def.id == "vanillaLoader" {
@@ -458,7 +581,7 @@ pub async fn fetch_latest_mod_releases(_force: bool) -> HashMap<String, (String,
                 && resp.status().is_success()
                 && let Ok(rel) = resp.json::<LatestReleaseResp>().await
             {
-                let dl = pick_matching_asset(def, &rel.assets)
+                let dl = pick_matching_asset(def, &rel.tag_name, &rel.assets)
                     .unwrap_or_else(|| def.download_url.clone());
                 let version = if (rel.tag_name.eq_ignore_ascii_case("release")
                     || rel.tag_name.eq_ignore_ascii_case("latest"))
@@ -493,7 +616,7 @@ pub async fn fetch_latest_mod_releases(_force: bool) -> HashMap<String, (String,
             if tag.eq_ignore_ascii_case("release") || tag.eq_ignore_ascii_case("latest") {
                 return None;
             }
-            let download_url = rewrite_github_release_url(&def.download_url, tag)?;
+            let download_url = rewrite_github_release_url(def, repo_path, tag)?;
             Some((
                 def.id.clone(),
                 CachedModRelease {
