@@ -93,7 +93,6 @@ pub mod icons {
     pub const MAXIMIZE: &str = "\u{eab9}";
     pub const MINIMIZE: &str = "\u{eaba}";
     pub const RESTORE: &str = "\u{eabb}";
-    pub const CLOUD_DOWNLOAD: &str = "\u{eac2}";
     pub const GEAR: &str = "\u{eb51}";
     pub const LINK_EXTERNAL: &str = "\u{eb14}";
     pub const REFRESH: &str = "\u{eb37}";

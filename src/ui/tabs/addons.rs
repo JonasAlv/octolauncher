@@ -5,6 +5,7 @@ use crate::ui::app::{AddonTab, Message, OctoApp};
 use crate::ui::theme::{self, Palette, icons};
 use crate::ui::widgets::{
     accent_link, ghost_icon_button, icon_text, outlined_button, sub_tabs_bar, subtle_rule,
+    toggle_switch,
 };
 
 const ADDONS_PER_PAGE: usize = 8;
@@ -284,47 +285,31 @@ fn addon_row(app: &OctoApp, ui: &mut Ui, addon: &AddonInfo, recommended: bool, p
                     }
 
                     ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                        if addon.installed {
-                            if ghost_icon_button(ui, icons::TRASH, theme::ICON_LG, p.danger, p)
-                                .clicked()
-                            {
-                                app.emit(Message::RemoveAddon(addon.name.clone()));
-                            }
-                            let has_update = app.addon_updates.contains(&addon.name);
-                            let update_color = if has_update {
-                                p.accent_fg
-                            } else {
-                                p.text_muted
-                            };
-                            let update_tip = if has_update {
-                                "Update available — click to update"
-                            } else {
-                                "Reinstall / check update"
-                            };
-                            if ghost_icon_button(
-                                ui,
-                                icons::REFRESH,
-                                theme::ICON_LG,
-                                update_color,
-                                p,
-                            )
-                            .on_hover_text(update_tip)
-                            .clicked()
-                            {
+                        let mut val = addon.installed;
+                        if toggle_switch(ui, &mut val, p).changed() {
+                            if val {
                                 app.emit(Message::InstallAddon(
                                     addon.name.clone(),
                                     addon.git_url.clone(),
                                     addon.branch.clone(),
                                 ));
+                            } else {
+                                app.emit(Message::RemoveAddon(addon.name.clone()));
                             }
-                        } else if ghost_icon_button(
-                            ui,
-                            icons::CLOUD_DOWNLOAD,
-                            theme::ICON_LG,
-                            p.accent_fg,
-                            p,
-                        )
-                        .clicked()
+                        }
+                        let has_update = addon.installed && app.addon_updates.contains(&addon.name);
+                        if has_update
+                            && ui
+                                .add(
+                                    egui::Button::new(
+                                        RichText::new("Update")
+                                            .size(theme::FONT_CAPTION)
+                                            .color(p.accent_fg),
+                                    )
+                                    .fill(p.card)
+                                    .stroke(egui::Stroke::new(1.0, p.accent)),
+                                )
+                                .clicked()
                         {
                             app.emit(Message::InstallAddon(
                                 addon.name.clone(),
