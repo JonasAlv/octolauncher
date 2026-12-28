@@ -12,6 +12,7 @@ impl OctoApp {
         }
         if let Some(ctx) = &self.egui_ctx {
             ctx.send_viewport_cmd(ViewportCommand::Visible(true));
+            ctx.send_viewport_cmd(ViewportCommand::Minimized(false));
             ctx.send_viewport_cmd(ViewportCommand::Focus);
             ctx.request_repaint();
         }
@@ -34,7 +35,6 @@ impl OctoApp {
                 tray.set_visible(false);
             }
             if let Some(ctx) = &self.egui_ctx {
-                ctx.send_viewport_cmd(ViewportCommand::Minimized(true));
                 ctx.send_viewport_cmd(ViewportCommand::Visible(false));
                 ctx.request_repaint();
             }
