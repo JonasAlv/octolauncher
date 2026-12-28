@@ -265,7 +265,7 @@ pub async fn clone_addon(
             let mut prepare = gix::prepare_clone(url.as_str(), &tmp)
                 .context("Failed to prepare git clone with gix")?
                 .with_shallow(gix::remote::fetch::Shallow::DepthAtRemote(
-                    std::num::NonZeroU32::new(1).expect("non-zero"),
+                    std::num::NonZeroU32::MIN,
                 ));
             if let Some(ref b) = branch {
                 prepare = prepare
