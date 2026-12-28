@@ -288,26 +288,65 @@ pub fn remove_addon(client_dir: &Path, name: &str) -> Result<()> {
 }
 
 fn check_single_addon_update(addon_dir: &Path, branch: Option<&str>) -> bool {
-    let Ok(repo) = gix::open(addon_dir) else {
-        return false;
+    let repo = match gix::open(addon_dir) {
+        Ok(r) => r,
+        Err(err) => {
+            tracing::warn!(
+                "Addon update check failed to open {}: {err}",
+                addon_dir.display()
+            );
+            return false;
+        }
     };
-    let Ok(local_id) = repo.head_id().map(gix::Id::detach) else {
-        return false;
+    let local_id = match repo.head_id().map(gix::Id::detach) {
+        Ok(id) => id,
+        Err(err) => {
+            tracing::warn!(
+                "Addon update check failed to read HEAD in {}: {err}",
+                addon_dir.display()
+            );
+            return false;
+        }
     };
+    let head_ref = repo
+        .head_name()
+        .ok()
+        .flatten()
+        .map(|n| n.as_bstr().to_string());
+    let target_ref = branch.map(|b| format!("refs/heads/{b}")).or(head_ref);
     let Some(Ok(remote)) = repo.find_default_remote(gix::remote::Direction::Fetch) else {
+        tracing::warn!(
+            "Addon update check found no default remote in {}",
+            addon_dir.display()
+        );
         return false;
     };
-    let Ok(conn) = remote.connect(gix::remote::Direction::Fetch) else {
-        return false;
+    let conn = match remote.connect(gix::remote::Direction::Fetch) {
+        Ok(c) => c,
+        Err(err) => {
+            tracing::warn!(
+                "Addon update check failed to connect remote in {}: {err}",
+                addon_dir.display()
+            );
+            return false;
+        }
     };
-    let target_ref = branch.map(|b| format!("refs/heads/{b}"));
-    let Ok((refs, _)) = conn.ref_map(
+    let (refs, _) = match conn.ref_map(
         gix::progress::Discard,
         gix::remote::ref_map::Options::default(),
-    ) else {
-        return false;
+    ) {
+        Ok(r) => r,
+        Err(err) => {
+            tracing::warn!(
+                "Addon update check ref_map failed in {}: {err}",
+                addon_dir.display()
+            );
+            return false;
+        }
     };
-    let remote_oid = refs.remote_refs.iter().find_map(|r| {
+    let mut head_oid = None;
+    let mut matched_oid = None;
+    for r in &refs.remote_refs {
         let (full_ref_name, oid) = match r {
             gix::protocol::handshake::Ref::Direct {
                 full_ref_name,
@@ -323,14 +362,19 @@ fn check_single_addon_update(addon_dir: &Path, branch: Option<&str>) -> bool {
                 object,
                 ..
             } => (full_ref_name.to_string(), object.to_owned()),
-            gix::protocol::handshake::Ref::Unborn { .. } => return None,
+            gix::protocol::handshake::Ref::Unborn { .. } => continue,
         };
-        if let Some(ref wanted) = target_ref {
-            (full_ref_name == *wanted).then_some(oid)
-        } else {
-            (full_ref_name == "HEAD").then_some(oid)
+        if full_ref_name == "HEAD" {
+            head_oid = Some(oid);
         }
-    });
+        if let Some(ref wanted) = target_ref
+            && full_ref_name == *wanted
+        {
+            matched_oid = Some(oid);
+            break;
+        }
+    }
+    let remote_oid = matched_oid.or(head_oid);
     remote_oid.is_some_and(|oid| oid != local_id)
 }
 
