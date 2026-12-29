@@ -224,6 +224,7 @@ impl OctoApp {
         cc: &eframe::CreationContext<'_>,
         rt: Arc<tokio::runtime::Runtime>,
         prefs: Preferences,
+        instance: Arc<platform::instance::SingleInstance>,
         #[cfg(target_os = "linux")] hide_to_tray: Arc<AtomicBool>,
     ) -> Self {
         let ctx = &cc.egui_ctx;
@@ -371,6 +372,12 @@ impl OctoApp {
         };
 
         app.refresh_mod_disk_state();
+        let show_tx = app.msg_tx.clone();
+        let show_ctx = ctx.clone();
+        instance.set_on_show(move || {
+            let _ = show_tx.send(Message::WindowShowReady);
+            show_ctx.request_repaint();
+        });
 
         let mut tasks = vec![
             Task::done(Message::LoadNews),

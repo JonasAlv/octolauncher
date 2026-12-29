@@ -94,13 +94,23 @@ fn log_system_info(prefs: &Preferences) {
 fn main() -> eframe::Result {
     #[cfg(target_os = "linux")]
     if std::env::args().any(|a| a == "--tray") {
-        if ui::tray::run_tray_only()
+        let Some(instance) = platform::instance::SingleInstance::acquire(false) else {
+            return Ok(());
+        };
+        if ui::tray::run_tray_only(&instance)
             && let Ok(exe) = std::env::current_exe()
         {
+            drop(instance);
             let _ = std::process::Command::new(exe).spawn();
         }
         return Ok(());
     }
+
+    let restarted = std::env::args().any(|a| a == "--restarted");
+    let Some(instance) = platform::instance::SingleInstance::acquire(restarted) else {
+        return Ok(());
+    };
+    let instance = Arc::new(instance);
 
     let file_layer = init_log_file_path().ok().and_then(|path| {
         let parent = path.parent()?;
@@ -167,6 +177,7 @@ fn main() -> eframe::Result {
     #[cfg(target_os = "linux")]
     let hide_flag = Arc::clone(&hide_to_tray);
 
+    let instance_for_app = Arc::clone(&instance);
     let res = eframe::run_native(
         "OctoWoW Launcher",
         native_options,
@@ -175,6 +186,7 @@ fn main() -> eframe::Result {
                 cc,
                 rt,
                 prefs,
+                instance_for_app,
                 #[cfg(target_os = "linux")]
                 hide_flag,
             )))
@@ -185,6 +197,7 @@ fn main() -> eframe::Result {
     if hide_to_tray.load(std::sync::atomic::Ordering::Relaxed)
         && let Ok(exe) = std::env::current_exe()
     {
+        drop(instance);
         let _ = std::process::Command::new(exe).arg("--tray").spawn();
     }
 

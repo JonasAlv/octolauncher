@@ -283,7 +283,8 @@ where
     }
 
     let mut cmd = std::process::Command::new(&bin_path);
-    cmd.stdin(Stdio::null())
+    cmd.arg("--restarted")
+        .stdin(Stdio::null())
         .stdout(Stdio::null())
         .stderr(Stdio::null());
     cmd.spawn().with_context(|| {

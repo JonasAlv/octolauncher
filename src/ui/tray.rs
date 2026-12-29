@@ -20,11 +20,14 @@ pub struct AppTray {
 
 impl AppTray {
     pub fn new(ctx: egui::Context) -> Option<Self> {
-        Self::create("Hide", move || ctx.request_repaint())
+        let (tx, rx) = channel();
+        Self::create_with_sender("Hide", tx, rx, move || ctx.request_repaint())
     }
 
-    fn create(
+    fn create_with_sender(
         toggle_label: &str,
+        tx: std::sync::mpsc::Sender<TrayAction>,
+        rx: Receiver<TrayAction>,
         on_wake: impl Fn() + Send + Sync + Clone + 'static,
     ) -> Option<Self> {
         let menu = Menu::new();
@@ -47,7 +50,6 @@ impl AppTray {
             .build()
             .ok()?;
 
-        let (tx, rx) = channel();
         let tx = Arc::new(Mutex::new(tx));
 
         let menu_tx = Arc::clone(&tx);
@@ -111,8 +113,13 @@ impl AppTray {
 }
 
 #[cfg(target_os = "linux")]
-pub fn run_tray_only() -> bool {
-    let Some(tray) = AppTray::create("Show", || {}) else {
+pub fn run_tray_only(instance: &crate::platform::instance::SingleInstance) -> bool {
+    let (tx, rx) = channel();
+    let wake_tx = tx.clone();
+    instance.set_on_show(move || {
+        let _ = wake_tx.send(TrayAction::ToggleVisibility);
+    });
+    let Some(tray) = AppTray::create_with_sender("Show", tx, rx, || {}) else {
         return true;
     };
     matches!(tray.rx.recv(), Ok(TrayAction::ToggleVisibility))
