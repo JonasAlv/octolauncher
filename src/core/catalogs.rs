@@ -148,6 +148,8 @@ pub struct AddonCatalogEntry {
     #[serde(default)]
     pub branch: Option<String>,
     #[serde(default)]
+    pub install_dir: Option<String>,
+    #[serde(default)]
     pub owner: Option<String>,
     #[serde(default)]
     pub description: Option<String>,

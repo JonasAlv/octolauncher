@@ -135,6 +135,7 @@ impl OctoApp {
                     name: name.clone(),
                     git_url: url.clone(),
                     branch: branch.clone(),
+                    install_dir: None,
                     owner: Some("Custom".to_string()),
                     description,
                     recommended: false,
@@ -165,7 +166,11 @@ impl OctoApp {
                     .custom_addons
                     .into_iter()
                     .find(|e| e.name.eq_ignore_ascii_case(&name));
-                let mut extra_addons: Vec<(String, String, Option<String>)> = Vec::new();
+                let mut extra_addons: Vec<(String, String, String, Option<String>)> = Vec::new();
+                let install_folder = catalog_entry
+                    .as_ref()
+                    .and_then(|e| e.install_dir.clone())
+                    .unwrap_or_else(|| name.clone());
                 if let Some(entry) = catalog_entry {
                     for replaced in &entry.replaces_addons {
                         let _ = addons::remove_addon(std::path::Path::new(&dir), replaced);
@@ -187,6 +192,7 @@ impl OctoApp {
                             self.addon_updates.remove(&dep.name);
                             extra_addons.push((
                                 dep.name.clone(),
+                                dep.folder_name().to_string(),
                                 dep.git_url.clone(),
                                 dep.branch.clone(),
                             ));
@@ -206,13 +212,13 @@ impl OctoApp {
                 Some(Task::perform(
                     async move {
                         let client_path = std::path::Path::new(&dir);
-                        addons::clone_addon(client_path, &name, &url, branch.as_deref())
+                        addons::clone_addon(client_path, &install_folder, &url, branch.as_deref())
                             .await
                             .map_err(|e| format!("{e:#}"))?;
-                        for (dep_name, dep_url, dep_branch) in &extra_addons {
+                        for (dep_name, dep_folder, dep_url, dep_branch) in &extra_addons {
                             addons::clone_addon(
                                 client_path,
-                                dep_name,
+                                dep_folder,
                                 dep_url,
                                 dep_branch.as_deref(),
                             )
@@ -236,13 +242,16 @@ impl OctoApp {
                     return Some(Task::none());
                 };
                 let client_path = std::path::Path::new(dir);
-                let bundled = catalogs::load_addons_catalog()
+                let cat_entry = catalogs::load_addons_catalog()
                     .custom_addons
                     .into_iter()
-                    .find(|e| e.name.eq_ignore_ascii_case(&name))
-                    .map(|e| e.bundled_addons)
-                    .unwrap_or_default();
-                match addons::remove_addon(client_path, &name) {
+                    .find(|e| e.name.eq_ignore_ascii_case(&name));
+                let install_folder = cat_entry
+                    .as_ref()
+                    .and_then(|e| e.install_dir.clone())
+                    .unwrap_or_else(|| name.clone());
+                let bundled = cat_entry.map(|e| e.bundled_addons).unwrap_or_default();
+                match addons::remove_addon(client_path, &install_folder) {
                     Ok(()) => {
                         for dep_name in &bundled {
                             let _ = addons::remove_addon(client_path, dep_name);

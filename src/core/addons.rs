@@ -16,6 +16,8 @@ pub struct RemoteAddon {
     pub name: String,
     pub git: String,
     pub branch: Option<String>,
+    #[serde(default)]
+    pub install_dir: Option<String>,
     pub toc: Option<TocData>,
     pub description: Option<String>,
     pub dependencies: Option<Vec<String>>,
@@ -27,10 +29,17 @@ pub struct AddonInfo {
     pub display_title: String,
     pub git_url: String,
     pub branch: Option<String>,
+    pub install_dir: Option<String>,
     pub installed: bool,
     pub description: Option<String>,
     pub dependencies: Vec<String>,
     pub bundled_addons: Vec<String>,
+}
+
+impl AddonInfo {
+    pub fn folder_name(&self) -> &str {
+        self.install_dir.as_deref().unwrap_or(&self.name)
+    }
 }
 
 use crate::config::resolve_path_ci;
@@ -158,6 +167,7 @@ pub async fn fetch_addon_catalog(client_dir: Option<&Path>) -> Result<Vec<AddonI
             name: custom.name.clone(),
             git: custom.git_url,
             branch: custom.branch,
+            install_dir: custom.install_dir,
             toc: None,
             description: custom.description,
             dependencies: None,
@@ -174,12 +184,31 @@ pub async fn fetch_addon_catalog(client_dir: Option<&Path>) -> Result<Vec<AddonI
 
     let base = client_dir.map(addons_dir);
 
+    let mut dir_counts: std::collections::HashMap<String, usize> = std::collections::HashMap::new();
+    for a in &list {
+        let folder = a.install_dir.as_deref().unwrap_or(&a.name);
+        *dir_counts.entry(folder.to_ascii_lowercase()).or_insert(0) += 1;
+    }
+
     let out = list
         .into_iter()
         .filter(|a| !matches!(a.name.as_str(), "NampowerSettings" | "UnitXP_SP3_Addon"))
         .map(|a| {
-            let local_dir = base.as_ref().map(|b| b.join(&a.name));
-            let installed = local_dir.as_ref().is_some_and(|d| d.is_dir());
+            let folder = a.install_dir.as_deref().unwrap_or(&a.name);
+            let shared_dir = dir_counts
+                .get(&folder.to_ascii_lowercase())
+                .copied()
+                .unwrap_or(0)
+                > 1;
+            let local_dir = base.as_ref().map(|b| b.join(folder));
+            let dir_exists = local_dir.as_ref().is_some_and(|d| d.is_dir());
+            let installed = if dir_exists && shared_dir {
+                local_dir
+                    .as_deref()
+                    .is_some_and(|d| repo_origin_matches(d, &a.git))
+            } else {
+                dir_exists
+            };
             let local_toc = if installed {
                 local_dir
                     .as_deref()
@@ -190,12 +219,18 @@ pub async fn fetch_addon_catalog(client_dir: Option<&Path>) -> Result<Vec<AddonI
             };
             let remote_toc = a.toc.unwrap_or_default();
 
-            let display_title = local_toc
-                .title
-                .or(remote_toc.title)
-                .map(|t| strip_wow_colors(&t))
-                .filter(|t| !t.is_empty() && !t.to_ascii_lowercase().contains("rename this folder"))
-                .unwrap_or_else(|| a.name.clone());
+            let display_title = if shared_dir && a.install_dir.is_some() {
+                a.name.clone()
+            } else {
+                local_toc
+                    .title
+                    .or(remote_toc.title)
+                    .map(|t| strip_wow_colors(&t))
+                    .filter(|t| {
+                        !t.is_empty() && !t.to_ascii_lowercase().contains("rename this folder")
+                    })
+                    .unwrap_or_else(|| a.name.clone())
+            };
 
             let description = local_toc
                 .notes
@@ -228,6 +263,7 @@ pub async fn fetch_addon_catalog(client_dir: Option<&Path>) -> Result<Vec<AddonI
                 display_title,
                 git_url: a.git,
                 branch: a.branch,
+                install_dir: a.install_dir,
                 installed,
                 description,
                 dependencies: required_deps,
@@ -388,12 +424,32 @@ fn check_single_addon_update(addon_dir: &Path, branch: Option<&str>) -> bool {
     remote_oid.is_some_and(|oid| oid != local_id)
 }
 
+fn normalize_git_url(url: &str) -> String {
+    url.trim()
+        .trim_end_matches('/')
+        .trim_end_matches(".git")
+        .to_ascii_lowercase()
+}
+
+fn repo_origin_matches(addon_dir: &Path, expected_url: &str) -> bool {
+    let Ok(repo) = gix::open(addon_dir) else {
+        return false;
+    };
+    let Some(Ok(remote)) = repo.find_default_remote(gix::remote::Direction::Fetch) else {
+        return false;
+    };
+    let Some(url) = remote.url(gix::remote::Direction::Fetch) else {
+        return false;
+    };
+    normalize_git_url(&url.to_bstring().to_string()) == normalize_git_url(expected_url)
+}
+
 pub async fn check_addon_updates(client_dir: &Path, addons: &[AddonInfo]) -> Vec<String> {
     let base = addons_dir(client_dir);
     let targets: Vec<(String, PathBuf, Option<String>)> = addons
         .iter()
         .filter(|a| a.installed)
-        .map(|a| (a.name.clone(), base.join(&a.name), a.branch.clone()))
+        .map(|a| (a.name.clone(), base.join(a.folder_name()), a.branch.clone()))
         .collect();
     if targets.is_empty() {
         return Vec::new();

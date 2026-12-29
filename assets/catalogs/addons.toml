@@ -11,6 +11,7 @@ recommended = [
 # name = "MyAddon"                                  # (required) Folder / display name
 # git_url = "https://github.com/user/MyAddon.git"   # (required) Git repository URL
 # branch = "main"                                   # (optional) Git branch (defaults to repo default)
+# install_dir = "FolderName"                        # (optional) Target folder under Interface/AddOns/ when name differs
 # owner = "user"                                    # (optional) Owner label
 # description = "Short description of the addon."   # (optional) Description shown in the list
 # recommended = false                               # (optional, built-in only) Show star / Recommended tab
@@ -19,12 +20,14 @@ recommended = [
 # replaces_addons = ["OldAddon", "OtherAddon"]      # (optional) Installed addon folders removed when installing this addon
 # hidden = false                                    # (optional) Set true to hide from the launcher (default: false)
 [[addons]]
-name = "pfUI"
+name = "pfUI ClassicAPI"
+install_dir = "pfUI"
 git_url = "https://github.com/brues-code/pfUI.git"
 owner = "brues-code"
-description = "pfUI ClassicAPI Edition. Requires ClassicAPI; enhanced by nampower, SuperWoW, and UnitXP_SP3."
+description = "pfUI ClassicAPI Edition. Installs to pfUI/ with compatible plugins (pfUI-eliteoverlay, pfUI-fonts); enables ClassicAPI, nampower, UnitXP_SP3, and SuperWoW."
 recommended = true
 enables_mods = ["classicApi", "nampower", "unitXp", "superWow"]
+bundled_addons = ["pfUI-eliteoverlay", "pfUI-fonts"]
 
 [[addons]]
 name = "pfQuest"
