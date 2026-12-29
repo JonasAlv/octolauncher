@@ -183,3 +183,16 @@ asset_template = "ComfyAtmosphere-{version}.zip"
 extract_files = [["comfyatmos.dll", "comfyatmos.dll"], ["comfyatmos.ini", "comfyatmos.ini"]]
 extract_dirs = [["Interface/AddOns/ComfyAtmosphere", "Interface/AddOns/ComfyAtmosphere"]]
 preserve_files = ["comfyatmos.ini"]
+
+[[mods]]
+id = "auctionQueryThrottle"
+name = "AuctionQueryThrottle"
+version = "v1.2.1"
+description = "Removes the hardcoded 5-second client-side throttle between auction house searches."
+recommended = true
+repo_url = "https://github.com/brues-code/AuctionQueryThrottle"
+dll_name = "AuctionQueryThrottle.dll"
+download_url = "https://github.com/brues-code/AuctionQueryThrottle/releases/download/v1.2.1/AuctionQueryThrottle.dll"
+archive_kind = "direct_dll"
+extract_files = [["", "AuctionQueryThrottle.dll"]]
+sha256 = "963de31fe920e2cb0f22a557de112a00a8596b952e7628084bbeffd821171d73"
