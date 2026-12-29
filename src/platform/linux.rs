@@ -393,33 +393,6 @@ pub async fn launch_game(
         )
     };
 
-    let mut cmd = if systemd_run_available().await {
-        let unit = format!("octolauncher-game-{}", std::process::id());
-        let mut c = Command::new("systemd-run");
-        c.args([
-            "--user",
-            "--scope",
-            "--quiet",
-            "--collect",
-            &format!("--unit={unit}"),
-        ]);
-        c.arg(&program);
-        c.args(&args);
-        c
-    } else if which("setsid") {
-        let mut c = Command::new("setsid");
-        c.arg("--fork").arg(&program);
-        c.args(&args);
-        c
-    } else {
-        let mut c = Command::new(&program);
-        c.args(&args);
-        c
-    };
-
-    for key in LAUNCHER_IDENTITY_ENV {
-        cmd.env_remove(key);
-    }
     if using_proton {
         extra_env.push((
             "PROTON_ENABLE_WAYLAND".to_string(),
@@ -450,6 +423,34 @@ pub async fn launch_game(
         } else {
             args.push(token.to_string());
         }
+    }
+
+    let mut cmd = if systemd_run_available().await {
+        let unit = format!("octolauncher-game-{}", std::process::id());
+        let mut c = Command::new("systemd-run");
+        c.args([
+            "--user",
+            "--scope",
+            "--quiet",
+            "--collect",
+            &format!("--unit={unit}"),
+        ]);
+        c.arg(&program);
+        c.args(&args);
+        c
+    } else if which("setsid") {
+        let mut c = Command::new("setsid");
+        c.arg("--fork").arg(&program);
+        c.args(&args);
+        c
+    } else {
+        let mut c = Command::new(&program);
+        c.args(&args);
+        c
+    };
+
+    for key in LAUNCHER_IDENTITY_ENV {
+        cmd.env_remove(key);
     }
     for (k, v) in extra_env {
         cmd.env(k, v);
