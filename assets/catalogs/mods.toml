@@ -27,7 +27,7 @@
 id = "vanillaLoader"
 name = "VanillaLoader"
 version = "latest"
-description = "Lightweight dlls.txt loader (recommended default; smooth on Linux)."
+description = "Lightweight dlls.txt loader with built-in 1000 Hz timer fix (TSC on Windows, stutter-free QPC on Linux/Wine/Proton)."
 recommended = true
 default_enabled = true
 repo_url = "https://github.com/JonasAlv/vanillaloader"
