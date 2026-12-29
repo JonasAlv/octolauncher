@@ -38,8 +38,9 @@ bundled_addons = ["pfQuest-turtle", "pfExtend"]
 name = "SuperCleveRoidMacros"
 git_url = "https://github.com/brues-code/SuperCleveRoidMacros.git"
 owner = "brues-code"
-description = "Supports modern macro formats for Vanilla 1.12.1 (recommended with pfUI)."
+description = "Supports modern macro formats for Vanilla 1.12.1 (auto-enables nampower, UnitXP_SP3, and ClassicAPI)."
 recommended = true
+enables_mods = ["nampower", "unitXp", "classicApi"]
 
 [[addons]]
 name = "pfUI-eliteoverlay"
