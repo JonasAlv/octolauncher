@@ -142,7 +142,7 @@ pub fn ui(app: &mut OctoApp, ui: &mut Ui, p: Palette) {
                     let rec_pos = |a: &AddonInfo| {
                         app.recommended_addons
                             .iter()
-                            .position(|r| a.name.contains(r))
+                            .position(|r| a.name.eq_ignore_ascii_case(r))
                     };
                     let mut visible: Vec<&AddonInfo> = app
                         .addons
