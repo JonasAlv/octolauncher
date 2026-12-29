@@ -24,10 +24,10 @@ name = "pfUI ClassicAPI"
 install_dir = "pfUI"
 git_url = "https://github.com/brues-code/pfUI.git"
 owner = "brues-code"
-description = "pfUI ClassicAPI Edition. Installs to pfUI/ with compatible plugins (pfUI-eliteoverlay, pfUI-fonts); enables ClassicAPI, nampower, UnitXP_SP3, and SuperWoW."
+description = "pfUI ClassicAPI Edition. Installs to pfUI/ with compatible plugins (pfUI-eliteoverlay, pfUI-fonts, pfUI-CustomMedia, pfUI-Gryphons); enables ClassicAPI, nampower, UnitXP_SP3, and SuperWoW."
 recommended = true
 enables_mods = ["classicApi", "nampower", "unitXp", "superWow"]
-bundled_addons = ["pfUI-eliteoverlay", "pfUI-fonts"]
+bundled_addons = ["pfUI-eliteoverlay", "pfUI-fonts", "pfUI-CustomMedia", "pfUI-Gryphons"]
 
 [[addons]]
 name = "pfQuest"
@@ -56,6 +56,18 @@ name = "pfUI-fonts"
 git_url = "https://github.com/shagu/pfUI-fonts.git"
 owner = "shagu"
 description = "pfUI plugin that adds additional fonts for pfUI."
+
+[[addons]]
+name = "pfUI-CustomMedia"
+git_url = "https://github.com/mr-rosh/pfUI-CustomMedia.git"
+owner = "mr-rosh"
+description = "pfUI plugin that adds additional textures for pfUI."
+
+[[addons]]
+name = "pfUI-Gryphons"
+git_url = "https://github.com/Macumbafeh/pfUI-Gryphons.git"
+owner = "Macumbafeh"
+description = "pfUI plugin that adds back the gryphons to your actionbars."
 
 [[addons]]
 name = "CleanBars"
