@@ -25,7 +25,7 @@ git_url = "https://github.com/brues-code/pfUI.git"
 owner = "brues-code"
 description = "pfUI ClassicAPI Edition. Requires ClassicAPI; enhanced by nampower, SuperWoW, and UnitXP_SP3."
 recommended = true
-enables_mods = ["classicApi"]
+enables_mods = ["classicApi", "nampower", "unitXp", "superWow"]
 
 [[addons]]
 name = "pfQuest"
