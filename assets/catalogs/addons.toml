@@ -20,6 +20,40 @@ recommended = [
 # replaces_addons = ["OldAddon", "OtherAddon"]      # (optional) Installed addon folders removed when installing this addon
 # hidden = false                                    # (optional) Set true to hide from the launcher (default: false)
 [[addons]]
+name = "pfUI"
+git_url = "https://github.com/brues-code/pfUI.git"
+owner = "brues-code"
+description = "pfUI ClassicAPI Edition. Requires ClassicAPI; enhanced by nampower, SuperWoW, and UnitXP_SP3."
+recommended = true
+enables_mods = ["classicApi"]
+
+[[addons]]
+name = "pfQuest"
+git_url = "https://github.com/brues-code/pfQuest.git"
+owner = "brues-code"
+description = "A simple database and quest helper addon for Vanilla & TBC (brues-code fork)."
+recommended = true
+
+[[addons]]
+name = "SuperCleveRoidMacros"
+git_url = "https://github.com/brues-code/SuperCleveRoidMacros.git"
+owner = "brues-code"
+description = "Supports modern macro formats for Vanilla 1.12.1 (recommended with pfUI)."
+recommended = true
+
+[[addons]]
+name = "pfUI-eliteoverlay"
+git_url = "https://github.com/shagu/pfUI-eliteoverlay.git"
+owner = "shagu"
+description = "pfUI plugin that adds elite dragons to unitframes."
+
+[[addons]]
+name = "pfUI-fonts"
+git_url = "https://github.com/shagu/pfUI-fonts.git"
+owner = "shagu"
+description = "pfUI plugin that adds additional fonts for pfUI."
+
+[[addons]]
 name = "CleanBars"
 git_url = "https://github.com/JonasAlv/CleanBars.git"
 owner = "JonasAlv"
