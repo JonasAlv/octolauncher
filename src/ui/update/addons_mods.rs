@@ -200,6 +200,9 @@ impl OctoApp {
                     }
                 }
                 self.busy = true;
+                self.cancel_flag
+                    .store(false, std::sync::atomic::Ordering::Relaxed);
+                let cancel = std::sync::Arc::clone(&self.cancel_flag);
                 self.addon_updates.remove(&name);
                 self.status_line = if extra_addons.is_empty() {
                     format!("Cloning {name} via gix...")
@@ -215,7 +218,19 @@ impl OctoApp {
                         addons::clone_addon(client_path, &install_folder, &url, branch.as_deref())
                             .await
                             .map_err(|e| format!("{e:#}"))?;
+                        if cancel.load(std::sync::atomic::Ordering::Relaxed) {
+                            let _ = addons::remove_addon(client_path, &install_folder);
+                            return Ok(format!("Cancelled {name} install."));
+                        }
+                        let mut cloned_deps: Vec<&str> = Vec::new();
                         for (dep_name, dep_folder, dep_url, dep_branch) in &extra_addons {
+                            if cancel.load(std::sync::atomic::Ordering::Relaxed) {
+                                let _ = addons::remove_addon(client_path, &install_folder);
+                                for folder in &cloned_deps {
+                                    let _ = addons::remove_addon(client_path, folder);
+                                }
+                                return Ok(format!("Cancelled {name} install."));
+                            }
                             addons::clone_addon(
                                 client_path,
                                 dep_folder,
@@ -224,6 +239,14 @@ impl OctoApp {
                             )
                             .await
                             .map_err(|e| format!("{dep_name}: {e:#}"))?;
+                            cloned_deps.push(dep_folder.as_str());
+                            if cancel.load(std::sync::atomic::Ordering::Relaxed) {
+                                let _ = addons::remove_addon(client_path, &install_folder);
+                                for folder in &cloned_deps {
+                                    let _ = addons::remove_addon(client_path, folder);
+                                }
+                                return Ok(format!("Cancelled {name} install."));
+                            }
                         }
                         if extra_addons.is_empty() {
                             Ok(format!("Installed addon {name}"))
@@ -238,6 +261,10 @@ impl OctoApp {
                 ))
             }
             Message::RemoveAddon(name) => {
+                if self.busy {
+                    self.cancel_flag
+                        .store(true, std::sync::atomic::Ordering::Relaxed);
+                }
                 let Some(dir) = self.prefs.client_dir.as_deref() else {
                     return Some(Task::none());
                 };
