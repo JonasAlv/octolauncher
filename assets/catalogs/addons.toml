@@ -32,6 +32,7 @@ git_url = "https://github.com/brues-code/pfQuest.git"
 owner = "brues-code"
 description = "Quest helper and database bundle (brues-code fork; also installs pfQuest-turtle DB and pfExtend)."
 recommended = true
+enables_mods = ["classicApi"]
 bundled_addons = ["pfQuest-turtle", "pfExtend"]
 
 [[addons]]
