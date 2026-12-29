@@ -103,6 +103,18 @@ owner = "mr-rosh"
 description = "pfUI plugin that allows the creation of aura tracking icons."
 
 [[addons]]
+name = "pfUI-addonskinner"
+git_url = "https://github.com/mr-rosh/pfUI-addonskinner.git"
+owner = "mr-rosh"
+description = "pfUI module that re-skins other addons to match the pfUI theme."
+
+[[addons]]
+name = "pfUI-bettertotems"
+git_url = "https://github.com/mr-rosh/pfUI-bettertotems.git"
+owner = "mr-rosh"
+description = "pfUI's totem module with extra features."
+
+[[addons]]
 name = "CleanBars"
 git_url = "https://github.com/JonasAlv/CleanBars.git"
 owner = "JonasAlv"
