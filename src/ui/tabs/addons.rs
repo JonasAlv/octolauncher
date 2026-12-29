@@ -148,6 +148,12 @@ pub fn ui(app: &mut OctoApp, ui: &mut Ui, p: Palette) {
                         .addons
                         .iter()
                         .filter(|a| {
+                            let is_child = q.is_empty()
+                                && app.addon_tab != AddonTab::Installed
+                                && bundle_parent_name(a, &app.addons).is_some();
+                            if is_child {
+                                return false;
+                            }
                             let in_tab = match app.addon_tab {
                                 AddonTab::Recommended => rec_pos(a).is_some(),
                                 AddonTab::Available => !a.installed && rec_pos(a).is_none(),
@@ -173,6 +179,7 @@ pub fn ui(app: &mut OctoApp, ui: &mut Ui, p: Palette) {
                         visible.into_iter().cloned().collect()
                     };
 
+                    let mut toggle_bundle: Option<String> = None;
                     let list_h = (ui.available_height() - 34.0).max(100.0);
                     ScrollArea::vertical()
                         .id_salt("addons_scroll")
@@ -202,10 +209,45 @@ pub fn ui(app: &mut OctoApp, ui: &mut Ui, p: Palette) {
                                         subtle_rule(ui, p);
                                     }
                                     let rec = rec_pos(addon).is_some();
-                                    addon_row(app, ui, addon, rec, p);
+                                    let children = bundle_children(addon, &app.addons);
+                                    let expanded = app
+                                        .expanded_addon_bundles
+                                        .contains(&addon.name.to_ascii_lowercase());
+                                    if addon_row(app, ui, addon, rec, !children.is_empty(), expanded, None, p) {
+                                        toggle_bundle = Some(addon.name.to_ascii_lowercase());
+                                    }
+                                    if expanded && !children.is_empty() {
+                                        egui::Frame::new()
+                                            .inner_margin(egui::Margin {
+                                                left: 28,
+                                                right: 0,
+                                                top: 0,
+                                                bottom: 6,
+                                            })
+                                            .show(ui, |ui| {
+                                                for child in &children {
+                                                    subtle_rule(ui, p);
+                                                    let _ = addon_row(
+                                                        app,
+                                                        ui,
+                                                        child,
+                                                        false,
+                                                        false,
+                                                        false,
+                                                        Some(&addon.name),
+                                                        p,
+                                                    );
+                                                }
+                                            });
+                                    }
                                 }
                             }
                         });
+                    if let Some(key) = toggle_bundle
+                        && !app.expanded_addon_bundles.remove(&key)
+                    {
+                        app.expanded_addon_bundles.insert(key);
+                    }
 
                     ui.add_space(6.0);
                     ui.horizontal(|ui| {
@@ -244,7 +286,61 @@ pub fn ui(app: &mut OctoApp, ui: &mut Ui, p: Palette) {
     });
 }
 
-fn addon_row(app: &OctoApp, ui: &mut Ui, addon: &AddonInfo, recommended: bool, p: Palette) {
+fn bundle_parent_name(child: &AddonInfo, all: &[AddonInfo]) -> Option<String> {
+    if let Some(parent) = all.iter().find(|p| {
+        !p.name.eq_ignore_ascii_case(&child.name)
+            && p.bundled_addons
+                .iter()
+                .any(|b| b.eq_ignore_ascii_case(&child.name))
+    }) {
+        return Some(parent.name.clone());
+    }
+    if let Some(parent) = child.dependencies.iter().find_map(|dep| {
+        all.iter()
+            .find(|p| !p.name.eq_ignore_ascii_case(&child.name) && p.name.eq_ignore_ascii_case(dep))
+    }) {
+        return Some(parent.name.clone());
+    }
+    let child_lower = child.name.to_ascii_lowercase();
+    all.iter()
+        .filter(|p| {
+            !p.name.eq_ignore_ascii_case(&child.name)
+                && child_lower.starts_with(&format!("{}-", p.name.to_ascii_lowercase()))
+        })
+        .max_by_key(|p| p.name.len())
+        .map(|p| p.name.clone())
+}
+
+fn bundle_children(parent: &AddonInfo, all: &[AddonInfo]) -> Vec<AddonInfo> {
+    let mut kids: Vec<AddonInfo> = all
+        .iter()
+        .filter(|a| {
+            bundle_parent_name(a, all).is_some_and(|pname| pname.eq_ignore_ascii_case(&parent.name))
+        })
+        .cloned()
+        .collect();
+    kids.sort_by_key(|k| {
+        let is_bundled = parent
+            .bundled_addons
+            .iter()
+            .any(|b| b.eq_ignore_ascii_case(&k.name));
+        (!is_bundled, k.name.to_ascii_lowercase())
+    });
+    kids
+}
+
+#[allow(clippy::too_many_arguments)]
+fn addon_row(
+    app: &OctoApp,
+    ui: &mut Ui,
+    addon: &AddonInfo,
+    recommended: bool,
+    is_bundle: bool,
+    expanded: bool,
+    parent_name: Option<&str>,
+    p: Palette,
+) -> bool {
+    let mut toggled_expand = false;
     egui::Frame::new()
         .inner_margin(egui::Margin::symmetric(16, 10))
         .show(ui, |ui| {
@@ -252,8 +348,14 @@ fn addon_row(app: &OctoApp, ui: &mut Ui, addon: &AddonInfo, recommended: bool, p
                 ui.spacing_mut().item_spacing.y = 4.0;
                 ui.horizontal(|ui| {
                     ui.spacing_mut().item_spacing.x = 6.0;
-                    if !addon.missing_deps.is_empty() {
-                        let tip = format!("Missing required: {}", addon.missing_deps.join(", "));
+                    let visible_missing: Vec<&str> = addon
+                        .missing_deps
+                        .iter()
+                        .filter(|d| !parent_name.is_some_and(|pn| d.eq_ignore_ascii_case(pn)))
+                        .map(String::as_str)
+                        .collect();
+                    if !visible_missing.is_empty() {
+                        let tip = format!("Missing required: {}", visible_missing.join(", "));
                         ui.label(icon_text(icons::WARNING, theme::ICON_LG, p.warning))
                             .on_hover_text(tip);
                     }
@@ -263,18 +365,50 @@ fn addon_row(app: &OctoApp, ui: &mut Ui, addon: &AddonInfo, recommended: bool, p
                     } else {
                         p.text_primary
                     };
-                    let title_max = (ui.available_width() - 120.0).max(120.0);
-                    ui.scope(|ui| {
+                    let title_text = if is_bundle {
+                        format!("{} (bundle)", addon.display_title)
+                    } else {
+                        addon.display_title.clone()
+                    };
+                    let title_max = (ui.available_width() - 140.0).max(120.0);
+                    let title_resp = ui.scope(|ui| {
                         ui.set_max_width(title_max);
-                        ui.add(
+                        let sense = if is_bundle {
+                            egui::Sense::click()
+                        } else {
+                            egui::Sense::hover()
+                        };
+                        let label = ui.add(
                             egui::Label::new(
-                                RichText::new(&addon.display_title)
-                                    .size(theme::FONT_HEADING)
+                                RichText::new(&title_text)
+                                    .size(if parent_name.is_some() {
+                                        theme::FONT_BODY
+                                    } else {
+                                        theme::FONT_HEADING
+                                    })
                                     .color(title_color),
                             )
-                            .truncate(),
+                            .truncate()
+                            .sense(sense),
                         );
+                        if is_bundle {
+                            let arrow = if expanded { "▾" } else { "▸" };
+                            let arrow_resp = ui.add(
+                                egui::Label::new(
+                                    RichText::new(arrow)
+                                        .size(theme::FONT_CAPTION)
+                                        .color(p.text_muted),
+                                )
+                                .sense(egui::Sense::click()),
+                            );
+                            label.clicked() || arrow_resp.clicked()
+                        } else {
+                            false
+                        }
                     });
+                    if title_resp.inner {
+                        toggled_expand = true;
+                    }
                     if recommended {
                         ui.label(icon_text(icons::STAR, theme::ICON_XS, p.accent_fg));
                     }
@@ -325,4 +459,5 @@ fn addon_row(app: &OctoApp, ui: &mut Ui, addon: &AddonInfo, recommended: bool, p
                 }
             });
         });
+    toggled_expand
 }
