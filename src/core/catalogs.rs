@@ -156,6 +156,8 @@ pub struct AddonCatalogEntry {
     #[serde(default)]
     pub enables_mods: Vec<String>,
     #[serde(default)]
+    pub bundled_addons: Vec<String>,
+    #[serde(default)]
     pub replaces_addons: Vec<String>,
     #[serde(default)]
     pub hidden: bool,

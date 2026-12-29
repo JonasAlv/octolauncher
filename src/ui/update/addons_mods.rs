@@ -139,6 +139,7 @@ impl OctoApp {
                     description,
                     recommended: false,
                     enables_mods: Vec::new(),
+                    bundled_addons: Vec::new(),
                     replaces_addons: Vec::new(),
                     hidden: false,
                     installed: Some(true),
@@ -164,6 +165,7 @@ impl OctoApp {
                     .custom_addons
                     .into_iter()
                     .find(|e| e.name.eq_ignore_ascii_case(&name));
+                let mut extra_addons: Vec<(String, String, Option<String>)> = Vec::new();
                 if let Some(entry) = catalog_entry {
                     for replaced in &entry.replaces_addons {
                         let _ = addons::remove_addon(std::path::Path::new(&dir), replaced);
@@ -176,21 +178,55 @@ impl OctoApp {
                             }
                         }
                     }
+                    for dep_name in &entry.bundled_addons {
+                        if let Some(dep) = self
+                            .addons
+                            .iter()
+                            .find(|a| a.name.eq_ignore_ascii_case(dep_name))
+                        {
+                            self.addon_updates.remove(&dep.name);
+                            extra_addons.push((
+                                dep.name.clone(),
+                                dep.git_url.clone(),
+                                dep.branch.clone(),
+                            ));
+                        }
+                    }
                 }
                 self.busy = true;
                 self.addon_updates.remove(&name);
-                self.status_line = format!("Cloning {name} via gix...");
+                self.status_line = if extra_addons.is_empty() {
+                    format!("Cloning {name} via gix...")
+                } else {
+                    format!(
+                        "Cloning {name} bundle ({} addons) via gix...",
+                        1 + extra_addons.len()
+                    )
+                };
                 Some(Task::perform(
                     async move {
-                        addons::clone_addon(
-                            std::path::Path::new(&dir),
-                            &name,
-                            &url,
-                            branch.as_deref(),
-                        )
-                        .await
-                        .map(|_| format!("Installed addon {name}"))
-                        .map_err(|e| format!("{e:#}"))
+                        let client_path = std::path::Path::new(&dir);
+                        addons::clone_addon(client_path, &name, &url, branch.as_deref())
+                            .await
+                            .map_err(|e| format!("{e:#}"))?;
+                        for (dep_name, dep_url, dep_branch) in &extra_addons {
+                            addons::clone_addon(
+                                client_path,
+                                dep_name,
+                                dep_url,
+                                dep_branch.as_deref(),
+                            )
+                            .await
+                            .map_err(|e| format!("{dep_name}: {e:#}"))?;
+                        }
+                        if extra_addons.is_empty() {
+                            Ok(format!("Installed addon {name}"))
+                        } else {
+                            Ok(format!(
+                                "Installed {name} bundle ({} addons)",
+                                1 + extra_addons.len()
+                            ))
+                        }
                     },
                     Message::AddonActionDone,
                 ))
@@ -199,8 +235,19 @@ impl OctoApp {
                 let Some(dir) = self.prefs.client_dir.as_deref() else {
                     return Some(Task::none());
                 };
-                match addons::remove_addon(std::path::Path::new(dir), &name) {
+                let client_path = std::path::Path::new(dir);
+                let bundled = catalogs::load_addons_catalog()
+                    .custom_addons
+                    .into_iter()
+                    .find(|e| e.name.eq_ignore_ascii_case(&name))
+                    .map(|e| e.bundled_addons)
+                    .unwrap_or_default();
+                match addons::remove_addon(client_path, &name) {
                     Ok(()) => {
+                        for dep_name in &bundled {
+                            let _ = addons::remove_addon(client_path, dep_name);
+                            let _ = catalogs::set_custom_addon_installed(dep_name, false);
+                        }
                         let _ = catalogs::set_custom_addon_installed(&name, false);
                         self.status_line = format!("Removed addon {name}.");
                         return Some(Task::done(Message::LoadAddons));
