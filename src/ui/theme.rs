@@ -18,7 +18,6 @@ const CARD_BORDER_ALPHA: u8 = 0x5A;
 const TEXT_PRIMARY: Color32 = Color32::from_rgb(0xF0, 0xEC, 0xE1);
 const TEXT_SECONDARY: Color32 = Color32::from_rgb(0xAD, 0xAB, 0xA8);
 const TEXT_MUTED: Color32 = Color32::from_rgb(0x7A, 0x78, 0x77);
-const WARNING: Color32 = Color32::from_rgb(0xD6, 0xB2, 0x66);
 const DANGER: Color32 = Color32::from_rgb(0xDB, 0x57, 0x57);
 
 pub const FONT_MICRO: f32 = 11.0;
@@ -86,7 +85,6 @@ pub const WOW_FONT_NAME: &str = "Goodmountain";
 
 pub mod icons {
     pub const ADD: &str = "\u{ea60}";
-    pub const WARNING: &str = "\u{ea6c}";
     pub const SEARCH: &str = "\u{ea6d}";
     pub const TRASH: &str = "\u{ea81}";
     pub const CLOSE: &str = "\u{eab8}";
@@ -152,7 +150,6 @@ pub struct Palette {
     pub accent: Color32,
     pub accent_fg: Color32,
     pub accent_text: Color32,
-    pub warning: Color32,
     pub danger: Color32,
 }
 
@@ -279,7 +276,6 @@ impl Palette {
             accent,
             accent_fg: contrast_accent_fg(accent, card),
             accent_text,
-            warning: WARNING,
             danger: DANGER,
         }
     }

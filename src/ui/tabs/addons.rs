@@ -357,17 +357,6 @@ fn addon_row(
                 ui.spacing_mut().item_spacing.y = 4.0;
                 ui.horizontal(|ui| {
                     ui.spacing_mut().item_spacing.x = 6.0;
-                    let visible_missing: Vec<&str> = addon
-                        .missing_deps
-                        .iter()
-                        .filter(|d| !parent_name.is_some_and(|pn| d.eq_ignore_ascii_case(pn)))
-                        .map(String::as_str)
-                        .collect();
-                    if !visible_missing.is_empty() {
-                        let tip = format!("Missing required: {}", visible_missing.join(", "));
-                        ui.label(icon_text(icons::WARNING, theme::ICON_LG, p.warning))
-                            .on_hover_text(tip);
-                    }
 
                     let title_color = if addon.installed {
                         p.accent_fg

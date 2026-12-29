@@ -1,4 +1,3 @@
-use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result};
@@ -32,7 +31,6 @@ pub struct AddonInfo {
     pub description: Option<String>,
     pub dependencies: Vec<String>,
     pub bundled_addons: Vec<String>,
-    pub missing_deps: Vec<String>,
 }
 
 use crate::config::resolve_path_ci;
@@ -175,16 +173,6 @@ pub async fn fetch_addon_catalog(client_dir: Option<&Path>) -> Result<Vec<AddonI
     }
 
     let base = client_dir.map(addons_dir);
-    let mut installed_names = HashSet::new();
-    if let Some(ref b) = base
-        && let Ok(entries) = std::fs::read_dir(b)
-    {
-        for e in entries.flatten() {
-            if e.path().is_dir() {
-                installed_names.insert(e.file_name().to_string_lossy().to_ascii_lowercase());
-            }
-        }
-    }
 
     let out = list
         .into_iter()
@@ -230,11 +218,6 @@ pub async fn fetch_addon_catalog(client_dir: Option<&Path>) -> Result<Vec<AddonI
                 );
             }
 
-            let missing_deps = required_deps
-                .iter()
-                .filter(|dep| !installed_names.contains(&dep.to_ascii_lowercase()))
-                .cloned()
-                .collect();
             let bundled_addons = bundled_map
                 .get(&a.name.to_ascii_lowercase())
                 .cloned()
@@ -249,7 +232,6 @@ pub async fn fetch_addon_catalog(client_dir: Option<&Path>) -> Result<Vec<AddonI
                 description,
                 dependencies: required_deps,
                 bundled_addons,
-                missing_deps,
             }
         })
         .collect();
