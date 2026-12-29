@@ -149,8 +149,16 @@ pub fn ui(app: &mut OctoApp, ui: &mut Ui, p: Palette) {
                         .iter()
                         .filter(|a| {
                             let is_child = q.is_empty()
-                                && app.addon_tab != AddonTab::Installed
-                                && bundle_parent_name(a, &app.addons).is_some();
+                                && bundle_parent_name(a, &app.addons).is_some_and(|pname| {
+                                    app.addon_tab != AddonTab::Installed
+                                        || app.addons.iter().any(|p| {
+                                            p.installed
+                                                && (p.name.eq_ignore_ascii_case(&pname)
+                                                    || p.bundled_addons
+                                                        .iter()
+                                                        .any(|b| b.eq_ignore_ascii_case(&a.name)))
+                                        })
+                                });
                             if is_child {
                                 return false;
                             }
