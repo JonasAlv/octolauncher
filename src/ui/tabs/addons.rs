@@ -217,12 +217,13 @@ pub fn ui(app: &mut OctoApp, ui: &mut Ui, p: Palette) {
                                         toggle_bundle = Some(addon.name.to_ascii_lowercase());
                                     }
                                     if expanded && !children.is_empty() {
-                                        egui::Frame::new()
+                                        let child_resp = egui::Frame::new()
+                                            .fill(p.card.gamma_multiply(0.35))
                                             .inner_margin(egui::Margin {
-                                                left: 28,
+                                                left: 24,
                                                 right: 0,
                                                 top: 0,
-                                                bottom: 6,
+                                                bottom: 4,
                                             })
                                             .show(ui, |ui| {
                                                 for child in &children {
@@ -239,6 +240,14 @@ pub fn ui(app: &mut OctoApp, ui: &mut Ui, p: Palette) {
                                                     );
                                                 }
                                             });
+                                        let r = child_resp.response.rect;
+                                        ui.painter().line_segment(
+                                            [
+                                                egui::pos2(r.left() + 14.0, r.top() + 4.0),
+                                                egui::pos2(r.left() + 14.0, r.bottom() - 4.0),
+                                            ],
+                                            egui::Stroke::new(1.5, p.divider),
+                                        );
                                     }
                                 }
                             }
@@ -365,12 +374,24 @@ fn addon_row(
                     } else {
                         p.text_primary
                     };
-                    let title_text = if is_bundle {
-                        format!("{} (bundle)", addon.display_title)
-                    } else {
-                        addon.display_title.clone()
-                    };
-                    let title_max = (ui.available_width() - 140.0).max(120.0);
+                    if is_bundle {
+                        let chevron = if expanded {
+                            icons::CHEVRON_DOWN
+                        } else {
+                            icons::CHEVRON_RIGHT
+                        };
+                        if ghost_icon_button(ui, chevron, theme::ICON_SM, p.text_muted, p)
+                            .on_hover_text(if expanded {
+                                "Collapse modules"
+                            } else {
+                                "Expand modules"
+                            })
+                            .clicked()
+                        {
+                            toggled_expand = true;
+                        }
+                    }
+                    let title_max = (ui.available_width() - 180.0).max(120.0);
                     let title_resp = ui.scope(|ui| {
                         ui.set_max_width(title_max);
                         let sense = if is_bundle {
@@ -378,9 +399,9 @@ fn addon_row(
                         } else {
                             egui::Sense::hover()
                         };
-                        let label = ui.add(
+                        ui.add(
                             egui::Label::new(
-                                RichText::new(&title_text)
+                                RichText::new(&addon.display_title)
                                     .size(if parent_name.is_some() {
                                         theme::FONT_BODY
                                     } else {
@@ -390,24 +411,20 @@ fn addon_row(
                             )
                             .truncate()
                             .sense(sense),
-                        );
-                        if is_bundle {
-                            let arrow = if expanded { "▾" } else { "▸" };
-                            let arrow_resp = ui.add(
-                                egui::Label::new(
-                                    RichText::new(arrow)
-                                        .size(theme::FONT_CAPTION)
-                                        .color(p.text_muted),
-                                )
-                                .sense(egui::Sense::click()),
-                            );
-                            label.clicked() || arrow_resp.clicked()
-                        } else {
-                            false
-                        }
+                        )
                     });
-                    if title_resp.inner {
-                        toggled_expand = true;
+                    if is_bundle {
+                        let tag_resp = ui.add(
+                            egui::Label::new(
+                                RichText::new("(bundle)")
+                                    .size(theme::FONT_CAPTION)
+                                    .color(p.text_muted),
+                            )
+                            .sense(egui::Sense::click()),
+                        );
+                        if title_resp.inner.clicked() || tag_resp.clicked() {
+                            toggled_expand = true;
+                        }
                     }
                     if recommended {
                         ui.label(icon_text(icons::STAR, theme::ICON_XS, p.accent_fg));

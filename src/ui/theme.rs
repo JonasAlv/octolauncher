@@ -98,6 +98,8 @@ pub mod icons {
     pub const REFRESH: &str = "\u{eb37}";
     pub const GIT_FORK: &str = "\u{ea84}";
     pub const STAR: &str = "\u{ea6a}";
+    pub const CHEVRON_DOWN: &str = "\u{eab4}";
+    pub const CHEVRON_RIGHT: &str = "\u{eab6}";
 }
 
 pub fn install_fonts(ctx: &egui::Context) {
