@@ -20,14 +20,41 @@ recommended = [
 # replaces_addons = ["OldAddon", "OtherAddon"]      # (optional) Installed addon folders removed when installing this addon
 # hidden = false                                    # (optional) Set true to hide from the launcher (default: false)
 [[addons]]
+name = "pfUI"
+git_url = "https://git.octowow.st/git/praxis/pfUI.git"
+owner = "praxis"
+description = "Original pfUI for OctoWoW with full plugin bundle."
+bundled_addons = [
+    "pfUI-addonskinner",
+    "pfUI-bettertotems",
+    "pfUI-CustomMedia",
+    "pfUI-DQB",
+    "pfUI-eliteoverlay",
+    "pfUI-fonts",
+    "pfUI-Gryphons",
+    "pfUI-locplus",
+    "pfUI-WeakIcons",
+]
+
+[[addons]]
 name = "pfUI ClassicAPI"
 install_dir = "pfUI"
 git_url = "https://github.com/brues-code/pfUI.git"
 owner = "brues-code"
-description = "pfUI ClassicAPI Edition. Installs to pfUI/ with compatible plugins (pfUI-eliteoverlay, pfUI-fonts, pfUI-CustomMedia, pfUI-Gryphons); enables ClassicAPI, nampower, UnitXP_SP3, and SuperWoW."
+description = "pfUI ClassicAPI Edition. Installs to pfUI/ with full plugin bundle; enables ClassicAPI, nampower, UnitXP_SP3, and SuperWoW."
 recommended = true
 enables_mods = ["classicApi", "nampower", "unitXp", "superWow"]
-bundled_addons = ["pfUI-eliteoverlay", "pfUI-fonts", "pfUI-CustomMedia", "pfUI-Gryphons"]
+bundled_addons = [
+    "pfUI-addonskinner",
+    "pfUI-bettertotems",
+    "pfUI-CustomMedia",
+    "pfUI-DQB",
+    "pfUI-eliteoverlay",
+    "pfUI-fonts",
+    "pfUI-Gryphons",
+    "pfUI-locplus",
+    "pfUI-WeakIcons",
+]
 
 [[addons]]
 name = "pfQuest"
@@ -68,6 +95,12 @@ name = "pfUI-Gryphons"
 git_url = "https://github.com/Macumbafeh/pfUI-Gryphons.git"
 owner = "Macumbafeh"
 description = "pfUI plugin that adds back the gryphons to your actionbars."
+
+[[addons]]
+name = "pfUI-WeakIcons"
+git_url = "https://github.com/mr-rosh/pfUI-WeakIcons.git"
+owner = "mr-rosh"
+description = "pfUI plugin that allows the creation of aura tracking icons."
 
 [[addons]]
 name = "CleanBars"

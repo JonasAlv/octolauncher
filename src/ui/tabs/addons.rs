@@ -324,7 +324,13 @@ fn bundle_children(parent: &AddonInfo, all: &[AddonInfo]) -> Vec<AddonInfo> {
     let mut kids: Vec<AddonInfo> = all
         .iter()
         .filter(|a| {
-            bundle_parent_name(a, all).is_some_and(|pname| pname.eq_ignore_ascii_case(&parent.name))
+            !a.name.eq_ignore_ascii_case(&parent.name)
+                && (parent
+                    .bundled_addons
+                    .iter()
+                    .any(|b| b.eq_ignore_ascii_case(&a.name))
+                    || bundle_parent_name(a, all)
+                        .is_some_and(|pname| pname.eq_ignore_ascii_case(&parent.name)))
         })
         .cloned()
         .collect();
