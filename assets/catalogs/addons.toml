@@ -63,9 +63,9 @@ optional_addons = [
 name = "pfQuest"
 git_url = "https://github.com/brues-code/pfQuest.git"
 owner = "brues-code"
-description = "Quest helper and database bundle (brues-code fork; also installs pfQuest-turtle DB and pfExtend)."
+description = "Quest helper and database bundle (brues-code fork; expand bundle for pfQuest-turtle DB and pfExtend)."
 recommended = true
-bundled_addons = ["pfQuest-turtle", "pfExtend"]
+optional_addons = ["pfQuest-turtle", "pfExtend"]
 
 [[addons]]
 name = "SuperCleveRoidMacros"
