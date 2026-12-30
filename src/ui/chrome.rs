@@ -125,7 +125,7 @@ pub fn header(
     }
 
     let ctrl_rect = Rect::from_min_max(
-        pos2(header_rect.right() - 346.0, win_ctrl_rect.top()),
+        pos2(header_rect.right() - 420.0, win_ctrl_rect.top()),
         pos2(win_ctrl_rect.left() - 6.0, win_ctrl_rect.bottom()),
     );
     let mut ctrl_ui = shell_ui.new_child(
@@ -174,7 +174,13 @@ pub fn header(
                 }
             }
         });
-    if app.available_launcher_update.is_some() {
+    let current_ver = format!("v{}", env!("CARGO_PKG_VERSION"));
+    if let Some(new_tag) = app.available_launcher_update.as_deref() {
+        let new_ver = if new_tag.starts_with(['v', 'V']) {
+            new_tag.to_string()
+        } else {
+            format!("v{new_tag}")
+        };
         let btn = egui::Button::new(
             RichText::new("Update")
                 .size(theme::FONT_CAPTION)
@@ -191,6 +197,17 @@ pub fn header(
         {
             app.emit(Message::CheckLauncherUpdate);
         }
+        ctrl_ui.label(
+            RichText::new(format!("{current_ver} => {new_ver}"))
+                .font(p.mono_font_id(theme::FONT_CAPTION))
+                .color(p.accent_fg),
+        );
+    } else {
+        ctrl_ui.label(
+            RichText::new(current_ver)
+                .font(p.mono_font_id(theme::FONT_CAPTION))
+                .color(p.text_muted),
+        );
     }
 
     let nav_used = nav_ui.min_rect();
