@@ -14,6 +14,7 @@
 # extract_dirs = [["Interface/AddOns/MyMod", "Interface/AddOns/MyMod"]] # (optional) [archive_dir, dest_dir] pairs extracted recursively from zip/tar.gz
 # preserve_files = ["myMod.ini"]                                     # (optional) Existing dest paths kept untouched on update/remove
 # asset_template = "MyMod-{version}.zip"                             # (optional) Release asset name pattern ({version} without leading v, {tag} exact)
+# load_first = false                                                 # (optional) Insert at top of dlls.txt when enabled (default: false)
 # sha256 = ""                                                        # (optional) Expected SHA-256 hex digest
 # hidden = false                                                     # (optional) Set true to hide from the launcher (default: false)
 #
@@ -208,5 +209,6 @@ dll_name = "SaureksCloset.dll"
 download_url = "https://github.com/mu-arch/SaureksCloset/releases/download/v4.3.4/SaureksCloset-4.3.4.zip"
 archive_kind = "zip"
 asset_template = "SaureksCloset-{version}.zip"
+load_first = true
 extract_files = [["SaureksCloset/Installation instructions/SaureksCloset.dll", "SaureksCloset.dll"]]
 extract_dirs = [["SaureksCloset", "Interface/AddOns/SaureksCloset"]]

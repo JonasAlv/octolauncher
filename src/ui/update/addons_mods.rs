@@ -473,6 +473,7 @@ impl OctoApp {
                     extract_dirs: Vec::new(),
                     preserve_files: Vec::new(),
                     asset_template: None,
+                    load_first: false,
                     sha256: None,
                     companion_addon: None,
                     hidden: false,
@@ -489,6 +490,20 @@ impl OctoApp {
                 self.custom_mod_dll.clear();
                 self.custom_mod_url.clear();
                 self.status_line = format!("Added {name} to custom mods.");
+                Some(Task::none())
+            }
+            Message::MoveDllOrder(idx, delta) => {
+                if let Some(dir) = self.prefs.client_dir.as_deref() {
+                    match mods::move_dll_order(std::path::Path::new(dir), idx, delta) {
+                        Ok(updated) => {
+                            self.dll_order = updated;
+                            self.status_line = "Updated dlls.txt load order.".to_string();
+                        }
+                        Err(err) => {
+                            self.status_line = format!("Failed to update dlls.txt: {err}");
+                        }
+                    }
+                }
                 Some(Task::none())
             }
             Message::PickCustomDll => {

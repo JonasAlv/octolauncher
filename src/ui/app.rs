@@ -124,6 +124,7 @@ pub enum Message {
     HdPackDone(Result<String, String>),
     PickCustomDll,
     CustomDllSelected(Option<PathBuf>),
+    MoveDllOrder(usize, isize),
     ModActionDone(Result<String, String>),
     Noop,
 }
@@ -187,6 +188,8 @@ pub struct OctoApp {
     pub(super) active_mod_task: Option<ModQueueItem>,
     pub(super) desktop_entry_installed: bool,
     pub(super) show_hd_pack_config: bool,
+    pub(super) show_dll_order: bool,
+    pub(super) dll_order: Vec<String>,
     pub(super) show_custom_addon: bool,
     pub(super) custom_addon_name: String,
     pub(super) custom_addon_url: String,
@@ -356,6 +359,8 @@ impl OctoApp {
             active_mod_task: None,
             desktop_entry_installed: platform::is_desktop_entry_installed(),
             show_hd_pack_config: false,
+            show_dll_order: false,
+            dll_order: Vec::new(),
             show_custom_addon: false,
             custom_addon_name: String::new(),
             custom_addon_url: String::new(),
@@ -633,6 +638,8 @@ impl eframe::App for OctoApp {
             modals::settings::ui(self, &ctx, p);
         } else if self.show_hd_pack_config {
             modals::hd_packs::ui(self, &ctx, p);
+        } else if self.show_dll_order {
+            modals::dll_order::ui(self, &ctx, p);
         }
     }
 }

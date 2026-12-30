@@ -89,6 +89,17 @@ pub fn ui(app: &mut OctoApp, ui: &mut Ui, p: Palette) {
                                             {
                                                 app.emit(Message::PickCustomDll);
                                             }
+                                            if ghost_button(ui, "Load Order", p.accent_fg, p)
+                                                .clicked()
+                                            {
+                                                if let Some(dir) = app.prefs.client_dir.as_deref() {
+                                                    app.dll_order =
+                                                        crate::core::mods::list_dlls_txt(
+                                                            std::path::Path::new(dir),
+                                                        );
+                                                }
+                                                app.show_dll_order = true;
+                                            }
                                             if accent_link(
                                                 ui,
                                                 Some(icons::ADD),

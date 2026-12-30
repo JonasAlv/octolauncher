@@ -98,6 +98,7 @@ pub mod icons {
     pub const STAR: &str = "\u{ea6a}";
     pub const CHEVRON_DOWN: &str = "\u{eab4}";
     pub const CHEVRON_RIGHT: &str = "\u{eab6}";
+    pub const CHEVRON_UP: &str = "\u{eab7}";
 }
 
 pub fn install_fonts(ctx: &egui::Context) {

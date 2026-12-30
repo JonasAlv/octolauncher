@@ -47,6 +47,8 @@ pub struct ModDefinition {
     #[serde(default)]
     pub asset_template: Option<String>,
     #[serde(default)]
+    pub load_first: bool,
+    #[serde(default)]
     pub sha256: Option<String>,
     #[serde(default)]
     pub companion_addon: Option<CompanionAddon>,
@@ -93,17 +95,8 @@ pub fn list_dlls_txt(client_dir: &Path) -> Vec<String> {
         .collect()
 }
 
-pub fn set_dll_enabled(client_dir: &Path, dll_name: &str, enabled: bool) -> Result<()> {
+pub fn write_dlls_txt(client_dir: &Path, lines: &[String]) -> Result<()> {
     let path = resolve_path_ci(client_dir, &["dlls.txt"]);
-    let mut lines = list_dlls_txt(client_dir);
-    let exists = lines.iter().any(|l| l.eq_ignore_ascii_case(dll_name));
-
-    if enabled && !exists {
-        lines.push(dll_name.to_string());
-    } else if !enabled && exists {
-        lines.retain(|l| !l.eq_ignore_ascii_case(dll_name));
-    }
-
     let body = if lines.is_empty() {
         String::new()
     } else {
@@ -111,6 +104,45 @@ pub fn set_dll_enabled(client_dir: &Path, dll_name: &str, enabled: bool) -> Resu
     };
     std::fs::write(path, body)?;
     Ok(())
+}
+
+pub fn move_dll_order(client_dir: &Path, idx: usize, delta: isize) -> Result<Vec<String>> {
+    let mut lines = list_dlls_txt(client_dir);
+    let target = idx.checked_add_signed(delta);
+    if let Some(new_idx) = target
+        && idx < lines.len()
+        && new_idx < lines.len()
+    {
+        lines.swap(idx, new_idx);
+        write_dlls_txt(client_dir, &lines)?;
+    }
+    Ok(lines)
+}
+
+pub fn set_dll_enabled_with_order(
+    client_dir: &Path,
+    dll_name: &str,
+    enabled: bool,
+    load_first: bool,
+) -> Result<()> {
+    let mut lines = list_dlls_txt(client_dir);
+    let exists = lines.iter().any(|l| l.eq_ignore_ascii_case(dll_name));
+
+    if enabled && !exists {
+        if load_first {
+            lines.insert(0, dll_name.to_string());
+        } else {
+            lines.push(dll_name.to_string());
+        }
+    } else if !enabled && exists {
+        lines.retain(|l| !l.eq_ignore_ascii_case(dll_name));
+    }
+
+    write_dlls_txt(client_dir, &lines)
+}
+
+pub fn set_dll_enabled(client_dir: &Path, dll_name: &str, enabled: bool) -> Result<()> {
+    set_dll_enabled_with_order(client_dir, dll_name, enabled, false)
 }
 
 pub async fn install_mod(client_dir: &Path, def: &ModDefinition) -> Result<()> {
@@ -296,7 +328,7 @@ pub async fn install_mod_with_url(
     }
 
     if let Some(dll) = def.dll_name.as_deref() {
-        set_dll_enabled(client_dir, dll, true)?;
+        set_dll_enabled_with_order(client_dir, dll, true, def.load_first)?;
     }
     if let Some(addon) = &def.companion_addon {
         if let Some(git_url) = addon.git_url.as_deref() {
