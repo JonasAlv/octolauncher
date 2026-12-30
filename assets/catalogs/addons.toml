@@ -1,5 +1,6 @@
 recommended = [
-    "UpsiUI",
+    "pfUI ClassicAPI",
+    "pfUI",
     "AtlasLoot",
     "pfQuest",
     "SellValue",
@@ -24,6 +25,7 @@ name = "pfUI"
 git_url = "https://git.octowow.st/git/praxis/pfUI.git"
 owner = "praxis"
 description = "Original pfUI for OctoWoW with full plugin bundle."
+recommended = true
 bundled_addons = [
     "pfUI-addonskinner",
     "pfUI-bettertotems",
