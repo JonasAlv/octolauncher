@@ -236,8 +236,15 @@ fn safe_rel_suffix(path: &str, prefix: &str) -> Option<String> {
     let trimmed_prefix = norm_prefix.trim_end_matches('/');
     let rel = if trimmed_prefix.is_empty() {
         norm_path.as_str()
+    } else if let Some(rest) = norm_path
+        .strip_prefix(trimmed_prefix)
+        .and_then(|s| s.strip_prefix('/'))
+    {
+        rest
     } else {
-        norm_path.strip_prefix(trimmed_prefix)?.strip_prefix('/')?
+        norm_path
+            .split_once(&format!("/{trimmed_prefix}/"))
+            .map(|(_, rest)| rest)?
     };
     if rel.is_empty() || rel.starts_with('/') || rel.contains("..") {
         return None;
@@ -357,7 +364,18 @@ pub async fn install_mod_with_url(
                 if should_skip_extract(client_dir, def, dest_name) {
                     continue;
                 }
-                let mut file = archive.by_name(inner_path)?;
+                let norm_inner = inner_path.replace('\\', "/");
+                let suffix = format!("/{norm_inner}");
+                let matched_idx = (0..archive.len()).find(|&i| {
+                    archive.by_index(i).ok().is_some_and(|e| {
+                        let n = e.name().replace('\\', "/");
+                        n == norm_inner || n.ends_with(&suffix)
+                    })
+                });
+                let mut file = match matched_idx {
+                    Some(i) => archive.by_index(i)?,
+                    None => archive.by_name(inner_path)?,
+                };
                 let target = client_dir.join(dest_name);
                 if let Some(parent) = target.parent() {
                     std::fs::create_dir_all(parent)?;

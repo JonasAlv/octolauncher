@@ -37,6 +37,20 @@ archive_kind = "direct_dll"
 extract_files = [["", "vanillaloader.exe"]]
 
 [[mods]]
+id = "hdSwitch"
+name = "HDSwitch"
+version = "v1.2.7"
+description = "In-game toggle for HD models and patches (mods/HDToggle.dll + HDSwitch addon)."
+recommended = false
+repo_url = "https://github.com/fmustafayaman/OctoWoW-HD-Switch"
+dll_name = "mods/HDToggle.dll"
+download_url = "https://github.com/fmustafayaman/OctoWoW-HD-Switch/releases/download/v1.2.7/OctoWoW-HD-Switch-v1.2.7.zip"
+archive_kind = "zip"
+asset_template = "OctoWoW-HD-Switch-{tag}.zip"
+extract_files = [["mods/HDToggle.dll", "mods/HDToggle.dll"]]
+extract_dirs = [["Interface/AddOns/HDSwitch", "Interface/AddOns/HDSwitch"]]
+
+[[mods]]
 id = "dxvk"
 name = "dxvk"
 version = "v2.7.1"

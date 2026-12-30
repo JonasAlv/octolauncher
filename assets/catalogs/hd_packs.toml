@@ -23,9 +23,8 @@ id = "octowow-hd-core"
 name = "OctoWoW HD Core (Characters & Creatures)"
 version = "v1.2.7"
 size_label = "5 files · 4.4 GB"
-description = "Recommended base: HD character models, creatures/druid forms, textures, defect fixes, merged tables, and HDSwitch."
+description = "Recommended base: HD character models, creatures/druid forms, textures, defect fixes, and merged tables."
 recommended = true
-includes_hd_switch = true
 requires_vanilla_helpers = true
 
 [[packs.files]]

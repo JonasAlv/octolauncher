@@ -191,7 +191,12 @@ fn mods_list(app: &mut OctoApp, ui: &mut Ui, p: Palette) {
                 .mods
                 .get(&m.id)
                 .map(|s| s.enabled)
-                .unwrap_or_else(|| m.id == "vanillaFixes" && app.has_vanilla_fixes)
+                .unwrap_or_else(|| {
+                    (m.id == "vanillaFixes" && app.has_vanilla_fixes)
+                        || m.dll_name.as_deref().is_some_and(|dll| {
+                            app.custom_dlls.iter().any(|d| d.eq_ignore_ascii_case(dll))
+                        })
+                })
         };
         let display_version = app
             .mod_releases
@@ -373,7 +378,7 @@ fn hd_packs_ui(app: &OctoApp, ui: &mut Ui, p: Palette) {
         accent_label(ui, "OctoWoW HD Core", theme::FONT_CAPTION, p);
         ui.label(
             RichText::new(
-                " installs character & creature models + HDSwitch; optional packs stack on top.",
+                " installs character & creature models; optional packs stack on top. Toggle HDSwitch from the Mods tab.",
             )
             .size(theme::FONT_CAPTION)
             .color(p.text_muted),
