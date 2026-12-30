@@ -119,6 +119,23 @@ pub fn move_dll_order(client_dir: &Path, idx: usize, delta: isize) -> Result<Vec
     Ok(lines)
 }
 
+pub fn set_dll_order_position(
+    client_dir: &Path,
+    from_idx: usize,
+    to_pos_1based: usize,
+) -> Result<Vec<String>> {
+    let mut lines = list_dlls_txt(client_dir);
+    if from_idx < lines.len() && !lines.is_empty() {
+        let target_idx = to_pos_1based.saturating_sub(1).min(lines.len() - 1);
+        if target_idx != from_idx {
+            let item = lines.remove(from_idx);
+            lines.insert(target_idx, item);
+            write_dlls_txt(client_dir, &lines)?;
+        }
+    }
+    Ok(lines)
+}
+
 pub fn set_dll_enabled_with_order(
     client_dir: &Path,
     dll_name: &str,

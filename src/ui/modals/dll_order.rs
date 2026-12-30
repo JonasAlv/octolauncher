@@ -6,7 +6,8 @@ use crate::ui::widgets::{ghost_icon_button, subtle_rule};
 
 pub fn ui(app: &mut OctoApp, ctx: &egui::Context, p: Palette) {
     let rect = ctx.content_rect();
-    let mut close = ctx.input(|i| i.key_pressed(egui::Key::Escape));
+    let mut close =
+        !ctx.egui_wants_keyboard_input() && ctx.input(|i| i.key_pressed(egui::Key::Escape));
     egui::Area::new(egui::Id::unique("dll_order_backdrop"))
         .fixed_pos(rect.min)
         .order(egui::Order::Middle)
@@ -21,6 +22,10 @@ pub fn ui(app: &mut OctoApp, ctx: &egui::Context, p: Palette) {
                 close = true;
             }
         });
+
+    if app.dll_order_inputs.len() != app.dll_order.len() {
+        app.dll_order_inputs = (1..=app.dll_order.len()).map(|n| n.to_string()).collect();
+    }
 
     let modal_resp = egui::Window::new("Configure DLL Load Order")
         .id(egui::Id::unique("dll_order_modal"))
@@ -40,7 +45,7 @@ pub fn ui(app: &mut OctoApp, ctx: &egui::Context, p: Palette) {
                     );
                     ui.label(
                         RichText::new(
-                            "DLLs load top-to-bottom from dlls.txt. Reorder if two DLLs conflict.",
+                            "DLLs load top-to-bottom from dlls.txt. Use arrows or type a slot number.",
                         )
                         .size(theme::FONT_CAPTION)
                         .color(p.text_muted),
@@ -87,16 +92,11 @@ pub fn ui(app: &mut OctoApp, ctx: &egui::Context, p: Palette) {
                                         .as_deref()
                                         .is_some_and(|d| d.eq_ignore_ascii_case(dll))
                                 })
-                                .map(|m| m.name.as_str());
+                                .map(|m| m.name.clone());
                             egui::Frame::new()
                                 .inner_margin(egui::Margin::symmetric(14, 10))
                                 .show(ui, |ui| {
                                     ui.horizontal(|ui| {
-                                        ui.label(
-                                            RichText::new(format!("{:>2}.", idx + 1))
-                                                .font(p.mono_font_id(theme::FONT_CAPTION))
-                                                .color(p.text_muted),
-                                        );
                                         ui.vertical(|ui| {
                                             ui.label(
                                                 RichText::new(dll)
@@ -131,6 +131,36 @@ pub fn ui(app: &mut OctoApp, ctx: &egui::Context, p: Palette) {
                                                 {
                                                     app.emit(Message::MoveDllOrder(idx, 1));
                                                 }
+
+                                                let buf = &mut app.dll_order_inputs[idx];
+                                                let resp = ui.add(
+                                                    egui::TextEdit::singleline(buf)
+                                                        .id_salt(("dll_order_pos", idx))
+                                                        .font(p.mono_font_id(theme::FONT_CAPTION))
+                                                        .align(egui::Align2::CENTER_CENTER)
+                                                        .desired_width(34.0)
+                                                        .char_limit(3),
+                                                );
+                                                if resp.changed() {
+                                                    buf.retain(|c| c.is_ascii_digit());
+                                                }
+                                                if resp.lost_focus() {
+                                                    if let Ok(pos) = buf.trim().parse::<usize>()
+                                                        && pos >= 1
+                                                    {
+                                                        let clamped = pos.min(total);
+                                                        if clamped - 1 != idx {
+                                                            app.emit(Message::SetDllOrderPosition(
+                                                                idx, clamped,
+                                                            ));
+                                                        } else {
+                                                            *buf = (idx + 1).to_string();
+                                                        }
+                                                    } else {
+                                                        *buf = (idx + 1).to_string();
+                                                    }
+                                                }
+
                                                 let up_color = if idx > 0 {
                                                     p.text_primary
                                                 } else {

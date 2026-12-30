@@ -496,6 +496,25 @@ impl OctoApp {
                 if let Some(dir) = self.prefs.client_dir.as_deref() {
                     match mods::move_dll_order(std::path::Path::new(dir), idx, delta) {
                         Ok(updated) => {
+                            self.dll_order_inputs =
+                                (1..=updated.len()).map(|n| n.to_string()).collect();
+                            self.dll_order = updated;
+                            self.status_line = "Updated dlls.txt load order.".to_string();
+                        }
+                        Err(err) => {
+                            self.status_line = format!("Failed to update dlls.txt: {err}");
+                        }
+                    }
+                }
+                Some(Task::none())
+            }
+            Message::SetDllOrderPosition(from_idx, to_pos) => {
+                if let Some(dir) = self.prefs.client_dir.as_deref() {
+                    match mods::set_dll_order_position(std::path::Path::new(dir), from_idx, to_pos)
+                    {
+                        Ok(updated) => {
+                            self.dll_order_inputs =
+                                (1..=updated.len()).map(|n| n.to_string()).collect();
                             self.dll_order = updated;
                             self.status_line = "Updated dlls.txt load order.".to_string();
                         }

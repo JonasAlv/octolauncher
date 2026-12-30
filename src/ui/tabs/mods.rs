@@ -97,6 +97,10 @@ pub fn ui(app: &mut OctoApp, ui: &mut Ui, p: Palette) {
                                                         crate::core::mods::list_dlls_txt(
                                                             std::path::Path::new(dir),
                                                         );
+                                                    app.dll_order_inputs =
+                                                        (1..=app.dll_order.len())
+                                                            .map(|n| n.to_string())
+                                                            .collect();
                                                 }
                                                 app.show_dll_order = true;
                                             }

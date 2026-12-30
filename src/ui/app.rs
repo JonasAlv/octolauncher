@@ -125,6 +125,7 @@ pub enum Message {
     PickCustomDll,
     CustomDllSelected(Option<PathBuf>),
     MoveDllOrder(usize, isize),
+    SetDllOrderPosition(usize, usize),
     ModActionDone(Result<String, String>),
     Noop,
 }
@@ -190,6 +191,7 @@ pub struct OctoApp {
     pub(super) show_hd_pack_config: bool,
     pub(super) show_dll_order: bool,
     pub(super) dll_order: Vec<String>,
+    pub(super) dll_order_inputs: Vec<String>,
     pub(super) show_custom_addon: bool,
     pub(super) custom_addon_name: String,
     pub(super) custom_addon_url: String,
@@ -361,6 +363,7 @@ impl OctoApp {
             show_hd_pack_config: false,
             show_dll_order: false,
             dll_order: Vec::new(),
+            dll_order_inputs: Vec::new(),
             show_custom_addon: false,
             custom_addon_name: String::new(),
             custom_addon_url: String::new(),
