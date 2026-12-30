@@ -182,6 +182,28 @@ async fn systemd_run_available() -> bool {
         .unwrap_or(false)
 }
 
+fn is_game_exe_arg(arg: &str) -> bool {
+    let base = arg.rsplit(['/', '\\']).next().unwrap_or(arg);
+    matches!(
+        base.to_ascii_lowercase().as_str(),
+        "wow.exe" | "vanillafixes.exe" | "vanillaloader.exe"
+    )
+}
+
+fn is_wine_runner_arg(arg: &str) -> bool {
+    let base = arg
+        .rsplit(['/', '\\'])
+        .next()
+        .unwrap_or(arg)
+        .to_ascii_lowercase();
+    base == "umu-run"
+        || base == "proton"
+        || base == "wine"
+        || base == "wine64"
+        || base == "wine-preloader"
+        || base == "wine64-preloader"
+}
+
 pub fn is_game_running() -> bool {
     let Ok(entries) = std::fs::read_dir("/proc") else {
         return false;
@@ -194,11 +216,17 @@ pub fn is_game_running() -> bool {
         }
         let cmdline_path = entry.path().join("cmdline");
         if let Ok(raw) = std::fs::read(&cmdline_path) {
-            let text = String::from_utf8_lossy(&raw).to_ascii_lowercase();
-            if text.contains("wow.exe")
-                || text.contains("vanillafixes.exe")
-                || text.contains("vanillaloader.exe")
-            {
+            let mut args = raw
+                .split(|&b| b == 0)
+                .filter(|s| !s.is_empty())
+                .map(|s| String::from_utf8_lossy(s));
+            let Some(first) = args.next() else {
+                continue;
+            };
+            if is_game_exe_arg(&first) {
+                return true;
+            }
+            if is_wine_runner_arg(&first) && args.any(|a| is_game_exe_arg(&a)) {
                 return true;
             }
         }
