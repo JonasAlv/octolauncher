@@ -102,6 +102,7 @@ pub fn ui(app: &mut OctoApp, ui: &mut Ui, p: Palette) {
                                                             .map(|n| n.to_string())
                                                             .collect();
                                                 }
+                                                app.dll_order_note = None;
                                                 app.show_dll_order = true;
                                             }
                                             if accent_link(

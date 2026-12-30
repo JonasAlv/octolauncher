@@ -4,6 +4,44 @@ use crate::ui::app::{Message, OctoApp};
 use crate::ui::theme::{self, Palette, icons};
 use crate::ui::widgets::{ghost_button, ghost_icon_button, subtle_rule};
 
+fn read_clipboard_text() -> Option<String> {
+    let arboard_text = arboard::Clipboard::new()
+        .and_then(|mut cb| cb.get_text())
+        .ok()
+        .filter(|t| !t.trim().is_empty());
+    if let Some(ref text) = arboard_text
+        && text.to_ascii_lowercase().contains(".dll")
+    {
+        return arboard_text;
+    }
+    #[cfg(target_os = "linux")]
+    {
+        if std::env::var_os("WAYLAND_DISPLAY").is_some()
+            && let Ok(out) = std::process::Command::new("wl-paste")
+                .arg("--no-newline")
+                .output()
+            && out.status.success()
+        {
+            let text = String::from_utf8_lossy(&out.stdout).into_owned();
+            if text.to_ascii_lowercase().contains(".dll") {
+                return Some(text);
+            }
+        }
+        if std::env::var_os("DISPLAY").is_some()
+            && let Ok(out) = std::process::Command::new("xclip")
+                .args(["-o", "-selection", "clipboard"])
+                .output()
+            && out.status.success()
+        {
+            let text = String::from_utf8_lossy(&out.stdout).into_owned();
+            if text.to_ascii_lowercase().contains(".dll") {
+                return Some(text);
+            }
+        }
+    }
+    arboard_text
+}
+
 pub fn ui(app: &mut OctoApp, ctx: &egui::Context, p: Palette) {
     let rect = ctx.content_rect();
     let mut close =
@@ -69,15 +107,15 @@ pub fn ui(app: &mut OctoApp, ctx: &egui::Context, p: Palette) {
                         app.show_dll_order = false;
                     }
                     if ghost_button(ui, "Paste", p.text_secondary, p)
-                        .on_hover_text("Apply a copied load order from clipboard")
+                        .on_hover_text("Apply a copied load order from clipboard (or press Ctrl+V)")
                         .clicked()
                     {
-                        match arboard::Clipboard::new().and_then(|mut cb| cb.get_text()) {
-                            Ok(text) => app.emit(Message::ApplyDllOrderText(text)),
-                            Err(_) => {
-                                app.status_line =
-                                    "Could not read clipboard. Try pressing Ctrl+V.".to_string();
-                            }
+                        if let Some(text) = read_clipboard_text() {
+                            app.emit(Message::ApplyDllOrderText(text));
+                        } else {
+                            let msg = "Could not read clipboard. Try pressing Ctrl+V.".to_string();
+                            app.dll_order_note = Some(msg.clone());
+                            app.status_line = msg;
                         }
                     }
                     if ghost_button(ui, "Copy", p.text_secondary, p)
@@ -85,10 +123,20 @@ pub fn ui(app: &mut OctoApp, ctx: &egui::Context, p: Palette) {
                         .clicked()
                     {
                         ctx.copy_text(app.dll_order.join("\n"));
-                        app.status_line = "Copied DLL load order to clipboard.".to_string();
+                        let msg = format!("Copied {} DLLs to clipboard.", app.dll_order.len());
+                        app.dll_order_note = Some(msg.clone());
+                        app.status_line = msg;
                     }
                 });
             });
+            if let Some(note) = app.dll_order_note.as_deref() {
+                ui.add_space(4.0);
+                ui.label(
+                    RichText::new(note)
+                        .size(theme::FONT_CAPTION)
+                        .color(p.accent_fg),
+                );
+            }
             ui.add_space(6.0);
             subtle_rule(ui, p);
             ui.add_space(8.0);

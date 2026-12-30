@@ -532,15 +532,19 @@ impl OctoApp {
                             self.dll_order_inputs =
                                 (1..=updated.len()).map(|n| n.to_string()).collect();
                             self.dll_order = updated;
-                            self.status_line =
-                                format!("Applied pasted load order ({matched} matched).");
+                            let msg = format!("Applied pasted load order ({matched} matched).");
+                            self.dll_order_note = Some(msg.clone());
+                            self.status_line = msg;
                         }
                         Ok(_) => {
-                            self.status_line =
-                                "No matching enabled DLLs found in clipboard.".to_string();
+                            let msg = "No matching enabled DLLs found in clipboard.".to_string();
+                            self.dll_order_note = Some(msg.clone());
+                            self.status_line = msg;
                         }
                         Err(err) => {
-                            self.status_line = format!("Failed to update dlls.txt: {err}");
+                            let msg = format!("Failed to update dlls.txt: {err}");
+                            self.dll_order_note = Some(msg.clone());
+                            self.status_line = msg;
                         }
                     }
                 }

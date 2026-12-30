@@ -136,22 +136,30 @@ pub fn set_dll_order_position(
     Ok(lines)
 }
 
-fn normalize_pasted_dll_line(line: &str) -> Option<&str> {
-    let trimmed = line.trim();
-    if trimmed.is_empty() || trimmed.starts_with('#') {
-        return None;
+fn extract_pasted_dlls(raw: &str) -> Vec<String> {
+    let mut out = Vec::new();
+    for line in raw.lines() {
+        let trimmed = line.trim();
+        if trimmed.is_empty() || trimmed.starts_with('#') {
+            continue;
+        }
+        for token in trimmed.split(|c: char| {
+            c.is_whitespace()
+                || matches!(
+                    c,
+                    ',' | ';' | '`' | '\'' | '"' | '(' | ')' | '[' | ']' | '<' | '>' | '*'
+                )
+        }) {
+            let cleaned = token.trim_matches(|c: char| matches!(c, '.' | ':' | '-' | '/'));
+            if cleaned.len() > 4
+                && cleaned[cleaned.len() - 4..].eq_ignore_ascii_case(".dll")
+                && !cleaned.starts_with('#')
+            {
+                out.push(cleaned.to_string());
+            }
+        }
     }
-    let stripped = trimmed
-        .trim_start_matches(|c: char| c.is_ascii_digit())
-        .strip_prefix(['.', ')', ':'])
-        .map(str::trim)
-        .filter(|rest| !rest.is_empty())
-        .unwrap_or(trimmed);
-    if stripped.is_empty() || stripped.starts_with('#') {
-        None
-    } else {
-        Some(stripped)
-    }
+    out
 }
 
 fn dll_basename(entry: &str) -> &str {
@@ -165,7 +173,7 @@ pub fn apply_dll_order_list(client_dir: &Path, raw: &str) -> Result<(Vec<String>
     }
     let mut reordered = Vec::with_capacity(remaining.len());
     let mut matched = 0usize;
-    for wanted in raw.lines().filter_map(normalize_pasted_dll_line) {
+    for wanted in extract_pasted_dlls(raw) {
         let wanted_norm = wanted.replace('\\', "/");
         let exact = remaining
             .iter()
