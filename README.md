@@ -8,7 +8,6 @@ cross-platform launcher for **OctoWoW (Mysteries of Azeroth)** targeting **Linux
 [![Total Downloads](https://img.shields.io/github/downloads/JonasAlv/octolauncher/total?style=for-the-badge&label=Downloads&color=2ea043)](https://github.com/JonasAlv/octolauncher/releases/latest)
 
 [![Download for Linux](https://img.shields.io/badge/Linux-AppImage-1f6feb?style=for-the-badge&logo=linux&logoColor=white)](https://github.com/JonasAlv/octolauncher/releases/latest)
-
 [![Download for Windows](https://img.shields.io/badge/Windows-.exe-0078d4?style=for-the-badge&logo=data%3Aimage%2Fsvg%2Bxml%3Bbase64%2CPHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0id2hpdGUiPjxwYXRoIGQ9Ik0wIDMuNEw5LjggMi4xdjkuNEgwVjMuNHptMTAuOS0xLjVMMjQgMHYxMS41SDEwLjlWMS45ek0wIDEyLjVoOS44djkuNEwwIDIwLjZ2LTguMXptMTAuOSAwSDI0VjI0bC0xMy4xLTEuOXYtOS42eiIvPjwvc3ZnPg%3D%3D)](https://github.com/JonasAlv/octolauncher/releases/latest) 
 
 
