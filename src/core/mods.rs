@@ -136,6 +136,59 @@ pub fn set_dll_order_position(
     Ok(lines)
 }
 
+fn normalize_pasted_dll_line(line: &str) -> Option<&str> {
+    let trimmed = line.trim();
+    if trimmed.is_empty() || trimmed.starts_with('#') {
+        return None;
+    }
+    let stripped = trimmed
+        .trim_start_matches(|c: char| c.is_ascii_digit())
+        .strip_prefix(['.', ')', ':'])
+        .map(str::trim)
+        .filter(|rest| !rest.is_empty())
+        .unwrap_or(trimmed);
+    if stripped.is_empty() || stripped.starts_with('#') {
+        None
+    } else {
+        Some(stripped)
+    }
+}
+
+fn dll_basename(entry: &str) -> &str {
+    entry.rsplit(['/', '\\']).next().unwrap_or(entry)
+}
+
+pub fn apply_dll_order_list(client_dir: &Path, raw: &str) -> Result<(Vec<String>, usize)> {
+    let mut remaining = list_dlls_txt(client_dir);
+    if remaining.is_empty() {
+        return Ok((remaining, 0));
+    }
+    let mut reordered = Vec::with_capacity(remaining.len());
+    let mut matched = 0usize;
+    for wanted in raw.lines().filter_map(normalize_pasted_dll_line) {
+        let wanted_norm = wanted.replace('\\', "/");
+        let exact = remaining
+            .iter()
+            .position(|entry| entry.replace('\\', "/").eq_ignore_ascii_case(&wanted_norm));
+        let found = exact.or_else(|| {
+            let wanted_base = dll_basename(&wanted_norm);
+            remaining
+                .iter()
+                .position(|entry| dll_basename(entry).eq_ignore_ascii_case(wanted_base))
+        });
+        if let Some(pos) = found {
+            reordered.push(remaining.remove(pos));
+            matched += 1;
+        }
+    }
+    if matched == 0 {
+        return Ok((remaining, 0));
+    }
+    reordered.extend(remaining);
+    write_dlls_txt(client_dir, &reordered)?;
+    Ok((reordered, matched))
+}
+
 pub fn set_dll_enabled_with_order(
     client_dir: &Path,
     dll_name: &str,

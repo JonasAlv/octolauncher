@@ -126,6 +126,7 @@ pub enum Message {
     CustomDllSelected(Option<PathBuf>),
     MoveDllOrder(usize, isize),
     SetDllOrderPosition(usize, usize),
+    ApplyDllOrderText(String),
     ModActionDone(Result<String, String>),
     Noop,
 }

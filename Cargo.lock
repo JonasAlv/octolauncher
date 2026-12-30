@@ -4661,6 +4661,7 @@ name = "octolauncher"
 version = "0.1.23"
 dependencies = [
  "anyhow",
+ "arboard",
  "directories",
  "eframe",
  "egui",

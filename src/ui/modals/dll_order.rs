@@ -2,7 +2,7 @@ use egui::{Align, Color32, Layout, RichText, ScrollArea};
 
 use crate::ui::app::{Message, OctoApp};
 use crate::ui::theme::{self, Palette, icons};
-use crate::ui::widgets::{ghost_icon_button, subtle_rule};
+use crate::ui::widgets::{ghost_button, ghost_icon_button, subtle_rule};
 
 pub fn ui(app: &mut OctoApp, ctx: &egui::Context, p: Palette) {
     let rect = ctx.content_rect();
@@ -25,6 +25,17 @@ pub fn ui(app: &mut OctoApp, ctx: &egui::Context, p: Palette) {
 
     if app.dll_order_inputs.len() != app.dll_order.len() {
         app.dll_order_inputs = (1..=app.dll_order.len()).map(|n| n.to_string()).collect();
+    }
+
+    if !ctx.egui_wants_keyboard_input()
+        && let Some(pasted) = ctx.input(|i| {
+            i.events.iter().find_map(|e| match e {
+                egui::Event::Paste(text) => Some(text.clone()),
+                _ => None,
+            })
+        })
+    {
+        app.emit(Message::ApplyDllOrderText(pasted));
     }
 
     let modal_resp = egui::Window::new("Configure DLL Load Order")
@@ -56,6 +67,25 @@ pub fn ui(app: &mut OctoApp, ctx: &egui::Context, p: Palette) {
                         .clicked()
                     {
                         app.show_dll_order = false;
+                    }
+                    if ghost_button(ui, "Paste", p.text_secondary, p)
+                        .on_hover_text("Apply a copied load order from clipboard")
+                        .clicked()
+                    {
+                        match arboard::Clipboard::new().and_then(|mut cb| cb.get_text()) {
+                            Ok(text) => app.emit(Message::ApplyDllOrderText(text)),
+                            Err(_) => {
+                                app.status_line =
+                                    "Could not read clipboard. Try pressing Ctrl+V.".to_string();
+                            }
+                        }
+                    }
+                    if ghost_button(ui, "Copy", p.text_secondary, p)
+                        .on_hover_text("Copy current DLL load order to clipboard")
+                        .clicked()
+                    {
+                        ctx.copy_text(app.dll_order.join("\n"));
+                        app.status_line = "Copied DLL load order to clipboard.".to_string();
                     }
                 });
             });

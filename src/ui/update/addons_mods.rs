@@ -525,6 +525,27 @@ impl OctoApp {
                 }
                 Some(Task::none())
             }
+            Message::ApplyDllOrderText(raw) => {
+                if let Some(dir) = self.prefs.client_dir.as_deref() {
+                    match mods::apply_dll_order_list(std::path::Path::new(dir), &raw) {
+                        Ok((updated, matched)) if matched > 0 => {
+                            self.dll_order_inputs =
+                                (1..=updated.len()).map(|n| n.to_string()).collect();
+                            self.dll_order = updated;
+                            self.status_line =
+                                format!("Applied pasted load order ({matched} matched).");
+                        }
+                        Ok(_) => {
+                            self.status_line =
+                                "No matching enabled DLLs found in clipboard.".to_string();
+                        }
+                        Err(err) => {
+                            self.status_line = format!("Failed to update dlls.txt: {err}");
+                        }
+                    }
+                }
+                Some(Task::none())
+            }
             Message::PickCustomDll => {
                 if self.prefs.client_dir.is_none() {
                     self.status_line = "Set a client directory first.".to_string();
