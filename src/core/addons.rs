@@ -34,6 +34,7 @@ pub struct AddonInfo {
     pub description: Option<String>,
     pub dependencies: Vec<String>,
     pub bundled_addons: Vec<String>,
+    pub optional_addons: Vec<String>,
 }
 
 impl AddonInfo {
@@ -159,9 +160,14 @@ pub async fn fetch_addon_catalog(client_dir: Option<&Path>) -> Result<Vec<AddonI
 
     let mut bundled_map: std::collections::HashMap<String, Vec<String>> =
         std::collections::HashMap::new();
+    let mut optional_map: std::collections::HashMap<String, Vec<String>> =
+        std::collections::HashMap::new();
     for custom in catalog.custom_addons {
         if !custom.bundled_addons.is_empty() {
             bundled_map.insert(custom.name.to_ascii_lowercase(), custom.bundled_addons);
+        }
+        if !custom.optional_addons.is_empty() {
+            optional_map.insert(custom.name.to_ascii_lowercase(), custom.optional_addons);
         }
         let remote = RemoteAddon {
             name: custom.name.clone(),
@@ -257,6 +263,10 @@ pub async fn fetch_addon_catalog(client_dir: Option<&Path>) -> Result<Vec<AddonI
                 .get(&a.name.to_ascii_lowercase())
                 .cloned()
                 .unwrap_or_default();
+            let optional_addons = optional_map
+                .get(&a.name.to_ascii_lowercase())
+                .cloned()
+                .unwrap_or_default();
 
             AddonInfo {
                 name: a.name,
@@ -268,6 +278,7 @@ pub async fn fetch_addon_catalog(client_dir: Option<&Path>) -> Result<Vec<AddonI
                 description,
                 dependencies: required_deps,
                 bundled_addons,
+                optional_addons,
             }
         })
         .collect();

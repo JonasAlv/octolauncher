@@ -141,6 +141,7 @@ impl OctoApp {
                     recommended: false,
                     enables_mods: Vec::new(),
                     bundled_addons: Vec::new(),
+                    optional_addons: Vec::new(),
                     replaces_addons: Vec::new(),
                     hidden: false,
                     installed: Some(true),
@@ -277,7 +278,14 @@ impl OctoApp {
                     .as_ref()
                     .and_then(|e| e.install_dir.clone())
                     .unwrap_or_else(|| name.clone());
-                let bundled = cat_entry.map(|e| e.bundled_addons).unwrap_or_default();
+                let bundled: Vec<String> = cat_entry
+                    .map(|e| {
+                        e.bundled_addons
+                            .into_iter()
+                            .chain(e.optional_addons)
+                            .collect()
+                    })
+                    .unwrap_or_default();
                 match addons::remove_addon(client_path, &install_folder) {
                     Ok(()) => {
                         for dep_name in &bundled {

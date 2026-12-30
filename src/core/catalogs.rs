@@ -160,6 +160,8 @@ pub struct AddonCatalogEntry {
     #[serde(default)]
     pub bundled_addons: Vec<String>,
     #[serde(default)]
+    pub optional_addons: Vec<String>,
+    #[serde(default)]
     pub replaces_addons: Vec<String>,
     #[serde(default)]
     pub hidden: bool,

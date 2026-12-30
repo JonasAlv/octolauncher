@@ -156,6 +156,7 @@ pub fn ui(app: &mut OctoApp, ui: &mut Ui, p: Palette) {
                                                 && (p.name.eq_ignore_ascii_case(&pname)
                                                     || p.bundled_addons
                                                         .iter()
+                                                        .chain(p.optional_addons.iter())
                                                         .any(|b| b.eq_ignore_ascii_case(&a.name)))
                                         })
                                 });
@@ -308,6 +309,7 @@ fn bundle_parent_name(child: &AddonInfo, all: &[AddonInfo]) -> Option<String> {
         !p.name.eq_ignore_ascii_case(&child.name)
             && p.bundled_addons
                 .iter()
+                .chain(p.optional_addons.iter())
                 .any(|b| b.eq_ignore_ascii_case(&child.name))
     }) {
         return Some(parent.name.clone());
@@ -336,6 +338,7 @@ fn bundle_children(parent: &AddonInfo, all: &[AddonInfo]) -> Vec<AddonInfo> {
                 && (parent
                     .bundled_addons
                     .iter()
+                    .chain(parent.optional_addons.iter())
                     .any(|b| b.eq_ignore_ascii_case(&a.name))
                     || bundle_parent_name(a, all)
                         .is_some_and(|pname| pname.eq_ignore_ascii_case(&parent.name)))

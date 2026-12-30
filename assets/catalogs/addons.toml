@@ -17,16 +17,17 @@ recommended = [
 # description = "Short description of the addon."   # (optional) Description shown in the list
 # recommended = false                               # (optional, built-in only) Show star / Recommended tab
 # enables_mods = ["classicApi", "nampower"]         # (optional) Mod IDs auto-enabled & installed with this addon
-# bundled_addons = ["pfQuest-turtle", "pfExtend"]   # (optional) Companion addons installed/removed with this addon
+# bundled_addons = ["pfQuest-turtle", "pfExtend"]   # (optional) Companion addons auto-installed/removed with this addon
+# optional_addons = ["pfUI-fonts"]                  # (optional) Optional bundle modules (off by default, toggleable inside bundle)
 # replaces_addons = ["OldAddon", "OtherAddon"]      # (optional) Installed addon folders removed when installing this addon
 # hidden = false                                    # (optional) Set true to hide from the launcher (default: false)
 [[addons]]
 name = "pfUI"
 git_url = "https://git.octowow.st/git/praxis/pfUI.git"
 owner = "praxis"
-description = "Original pfUI for OctoWoW with full plugin bundle."
+description = "Original pfUI for OctoWoW with optional plugin bundle."
 recommended = true
-bundled_addons = [
+optional_addons = [
     "pfUI-addonskinner",
     "pfUI-bettertotems",
     "pfUI-CustomMedia",
@@ -43,10 +44,10 @@ name = "pfUI ClassicAPI"
 install_dir = "pfUI"
 git_url = "https://github.com/brues-code/pfUI.git"
 owner = "brues-code"
-description = "pfUI ClassicAPI Edition. Installs to pfUI/ with full plugin bundle; enables ClassicAPI, nampower, UnitXP_SP3, and SuperWoW."
+description = "pfUI ClassicAPI Edition. Installs to pfUI/ with optional plugin bundle; enables ClassicAPI, nampower, UnitXP_SP3, and SuperWoW."
 recommended = true
 enables_mods = ["classicApi", "nampower", "unitXp", "superWow"]
-bundled_addons = [
+optional_addons = [
     "pfUI-addonskinner",
     "pfUI-bettertotems",
     "pfUI-CustomMedia",
