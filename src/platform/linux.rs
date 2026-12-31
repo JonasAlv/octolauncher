@@ -243,6 +243,30 @@ pub async fn launch_game(
     proton_wow64: bool,
     launch_args: &str,
 ) -> Result<()> {
+    launch_game_with_args(
+        client_dir,
+        exe_name,
+        use_proton,
+        proton_path,
+        proton_wayland,
+        proton_wow64,
+        launch_args,
+        &[],
+    )
+    .await
+}
+
+#[allow(clippy::too_many_arguments)]
+pub async fn launch_game_with_args(
+    client_dir: &Path,
+    exe_name: &str,
+    use_proton: bool,
+    proton_path: Option<&Path>,
+    proton_wayland: bool,
+    proton_wow64: bool,
+    launch_args: &str,
+    extra_exe_args: &[String],
+) -> Result<()> {
     let exe_path = client_dir.join(exe_name);
     if !exe_path.is_file() {
         bail!("{exe_name} not found at {}", exe_path.display());
@@ -452,6 +476,7 @@ pub async fn launch_game(
             args.push(token.to_string());
         }
     }
+    args.extend(extra_exe_args.iter().cloned());
 
     let mut cmd = if systemd_run_available().await {
         let unit = format!("octolauncher-game-{}", std::process::id());

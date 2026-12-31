@@ -128,7 +128,7 @@ impl OctoApp {
                                 },
                             )
                             .await
-                            .map_err(|e| e.to_string());
+                            .map_err(|e| format!("{e:#}"));
                             let _ = output.send(Message::VerifyFinished(res)).await;
                         },
                     ));
