@@ -277,7 +277,7 @@ fn resolve_file_source<'a>(
     }
 }
 
-const MAX_CONCURRENT_HD_DOWNLOADS: usize = 3;
+const MAX_CONCURRENT_HD_DOWNLOADS: usize = 8;
 const PATCH_T_STANDARD_BACKUP: &str = "patch-T.mpq.standard";
 const PATCH_T_ULTRA_BACKUP: &str = "patch-T.mpq.ultra";
 

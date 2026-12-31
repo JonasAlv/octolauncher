@@ -13,7 +13,7 @@ use crate::config::SERVER;
 use crate::core::torrent;
 use crate::core::transfer::{self, DownloadOptions, HashAlgo, HashSpec};
 
-const MAX_CONCURRENT_DOWNLOADS: usize = 3;
+const MAX_CONCURRENT_DOWNLOADS: usize = 8;
 const SPEED_WINDOW: Duration = Duration::from_millis(250);
 const EMIT_INTERVAL: Duration = Duration::from_millis(180);
 

@@ -346,7 +346,7 @@ pub async fn load_or_fetch_thumbs_batch(
                     .ok()
             }
         }))
-        .buffer_unordered(3);
+        .buffer_unordered(8);
         while let Some(res) = fetched.next().await {
             if let Some((id, path)) = res {
                 cached.push((id, path));
