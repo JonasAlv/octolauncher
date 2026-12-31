@@ -71,6 +71,9 @@ pub async fn launch_game_with_args(
         }
     }
     cmd.args(extra_exe_args);
+    if exe_name.eq_ignore_ascii_case("svptr-install.exe") {
+        cmd.creation_flags(CREATE_NO_WINDOW);
+    }
     cmd.current_dir(client_dir)
         .stdin(Stdio::null())
         .stdout(Stdio::null())

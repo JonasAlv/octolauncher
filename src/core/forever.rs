@@ -113,6 +113,7 @@ const FOREVER_PIECE_STAMP: &str = ".octo_forever_piece_id";
 const FOREVER_SYNCED_TORRENT: &str = ".octo_forever_synced.torrent";
 const SVPTR_INSTALLER: &str = "svptr-install.exe";
 const FOREVER_PORTAL_LINE: &str = "SET portal \"127.0.0.1\"";
+#[cfg(target_os = "linux")]
 const FOREVER_DXVK_OVERRIDES: &str =
     "WINEDLLOVERRIDES=d3d11=n,b;d3d10core=n,b;d3d12=n,b;d3d12core=n,b";
 const MAX_CONCURRENT_FOREVER_DOWNLOADS: usize = 4;
@@ -129,7 +130,14 @@ fn to_windows_path(path: &Path) -> String {
     }
     #[cfg(not(target_os = "linux"))]
     {
-        path.to_string_lossy().into_owned()
+        let raw = path.to_string_lossy();
+        if let Some(rest) = raw.strip_prefix(r"\\?\UNC\") {
+            format!(r"\\{rest}")
+        } else if let Some(rest) = raw.strip_prefix(r"\\?\") {
+            rest.to_string()
+        } else {
+            raw.into_owned()
+        }
     }
 }
 
@@ -1035,11 +1043,14 @@ pub async fn launch_forever_client(prefs: &Preferences) -> Result<()> {
         .map(|n| n.to_string_lossy().into_owned())
         .unwrap_or_else(|| "Wow.exe".to_string());
 
+    #[cfg(target_os = "linux")]
     let launch_args = if prefs.launch_args.trim().is_empty() {
         FOREVER_DXVK_OVERRIDES.to_string()
     } else {
         format!("{FOREVER_DXVK_OVERRIDES}, {}", prefs.launch_args.trim())
     };
+    #[cfg(not(target_os = "linux"))]
+    let launch_args = prefs.launch_args.trim().to_string();
 
     if let Some(svptr_path) = find_installed_svptr(forever_dir)
         && let Some(p_dir) = svptr_path.parent()

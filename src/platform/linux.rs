@@ -645,38 +645,100 @@ pub async fn run_windows_cli(
     exe_path: &Path,
     args: &[String],
 ) -> Result<(i32, String)> {
-    let (program, full_args): (PathBuf, Vec<String>) = if has_wine_cachyos() {
-        let mut a = vec![exe_path.to_string_lossy().into_owned()];
-        a.extend(args.iter().cloned());
-        (PathBuf::from(WINE_CACHYOS_BIN), a)
-    } else if has_system_wine() {
-        let mut a = vec![exe_path.to_string_lossy().into_owned()];
-        a.extend(args.iter().cloned());
-        (PathBuf::from("wine"), a)
-    } else if has_umu_run() {
-        let mut a = vec![exe_path.to_string_lossy().into_owned()];
-        a.extend(args.iter().cloned());
-        (PathBuf::from("umu-run"), a)
-    } else {
-        bail!(
-            "No Wine / umu-run runner found to execute {}",
-            exe_path.display()
-        );
-    };
-
-    let output = Command::new(&program)
-        .args(&full_args)
-        .current_dir(work_dir)
-        .stdin(Stdio::null())
-        .output()
-        .await
-        .with_context(|| {
-            format!(
-                "Failed running {} via {}",
-                exe_path.display(),
-                program.display()
+    let (program, full_args, extra_env): (PathBuf, Vec<String>, Vec<(String, String)>) =
+        if has_wine_cachyos() {
+            let wine_prefix = prefix_dir("wine-cachyos")?;
+            std::fs::create_dir_all(&wine_prefix)?;
+            let mut a = vec![exe_path.to_string_lossy().into_owned()];
+            a.extend(args.iter().cloned());
+            (
+                PathBuf::from(WINE_CACHYOS_BIN),
+                a,
+                vec![(
+                    "WINEPREFIX".to_string(),
+                    wine_prefix.to_string_lossy().into_owned(),
+                )],
             )
-        })?;
+        } else if has_system_wine() {
+            let wine_prefix = prefix_dir("wine")?;
+            std::fs::create_dir_all(&wine_prefix)?;
+            let mut a = vec![exe_path.to_string_lossy().into_owned()];
+            a.extend(args.iter().cloned());
+            (
+                PathBuf::from("wine"),
+                a,
+                vec![(
+                    "WINEPREFIX".to_string(),
+                    wine_prefix.to_string_lossy().into_owned(),
+                )],
+            )
+        } else if has_umu_run() {
+            let wine_prefix = prefix_dir("umu")?;
+            std::fs::create_dir_all(&wine_prefix)?;
+            let mut a = vec![exe_path.to_string_lossy().into_owned()];
+            a.extend(args.iter().cloned());
+            (
+                PathBuf::from("umu-run"),
+                a,
+                vec![
+                    ("PROTONPATH".to_string(), "GE-Proton".to_string()),
+                    (
+                        "WINEPREFIX".to_string(),
+                        wine_prefix.to_string_lossy().into_owned(),
+                    ),
+                    ("GAMEID".to_string(), "umu-0".to_string()),
+                ],
+            )
+        } else if let Some(chosen_proton) = list_proton_versions().into_iter().next() {
+            let compat_dir = prefix_dir("proton")?;
+            std::fs::create_dir_all(&compat_dir)?;
+            let steam_client = existing_steam_roots()
+                .into_iter()
+                .next()
+                .unwrap_or_else(|| {
+                    chosen_proton
+                        .path
+                        .parent()
+                        .unwrap_or(Path::new("/"))
+                        .to_path_buf()
+                });
+            let mut a = vec!["run".to_string(), exe_path.to_string_lossy().into_owned()];
+            a.extend(args.iter().cloned());
+            (
+                chosen_proton.path.join("proton"),
+                a,
+                vec![
+                    (
+                        "STEAM_COMPAT_DATA_PATH".to_string(),
+                        compat_dir.to_string_lossy().into_owned(),
+                    ),
+                    (
+                        "STEAM_COMPAT_CLIENT_INSTALL_PATH".to_string(),
+                        steam_client.to_string_lossy().into_owned(),
+                    ),
+                ],
+            )
+        } else {
+            bail!(
+                "No Wine, Proton, or umu-run runner found to execute {}",
+                exe_path.display()
+            );
+        };
+
+    let mut cmd = Command::new(&program);
+    cmd.args(&full_args)
+        .current_dir(work_dir)
+        .stdin(Stdio::null());
+    for (k, v) in extra_env {
+        cmd.env(k, v);
+    }
+    let output = cmd.output().await.with_context(|| {
+        format!(
+            "Failed running {} via {}",
+            exe_path.display(),
+            program.display()
+        )
+    })?;
 
     let code = output.status.code().unwrap_or(-1);
     let stdout = String::from_utf8_lossy(&output.stdout).into_owned();
