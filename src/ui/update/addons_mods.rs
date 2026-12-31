@@ -825,20 +825,16 @@ impl OctoApp {
             }
             Message::HdPackProgress(p) => {
                 self.progress = Some(p.fraction);
-                self.status_line = format!(
-                    "Installing {} ({}/{}): {} ({:.0}%)",
-                    p.pack_name,
-                    p.file_idx,
-                    p.file_total,
-                    p.file_name,
-                    p.fraction * 100.0
-                );
+                self.status_line =
+                    format!("{} • {}/{} files", p.pack_name, p.file_idx, p.file_total);
+                self.active_download_lines = vec![p.file_name];
                 Some(Task::none())
             }
             Message::HdPackDone(res) => {
                 self.busy = false;
                 self.active_mod_task = None;
                 self.progress = None;
+                self.active_download_lines.clear();
                 self.refresh_mod_disk_state();
                 if res.is_ok()
                     && self

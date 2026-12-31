@@ -310,10 +310,10 @@ pub fn footer(app: &mut OctoApp, shell_ui: &mut Ui, p: Palette) {
                 )
                 .truncate(),
             );
-            for line in app.active_download_lines.iter().take(2) {
+            if let Some(summary) = format_active_files(&app.active_download_lines) {
                 ui.add(
                     egui::Label::new(
-                        RichText::new(sanitize_status(line))
+                        RichText::new(sanitize_status(&summary))
                             .size(theme::FONT_MICRO)
                             .color(p.text_secondary),
                     )
@@ -500,6 +500,26 @@ pub fn draw_resize_handles(ctx: &egui::Context) {
                 }
             }
         });
+}
+
+fn format_active_files(lines: &[String]) -> Option<String> {
+    if lines.is_empty() {
+        return None;
+    }
+    if lines.len() == 1 {
+        return Some(lines[0].clone());
+    }
+    let names: Vec<&str> = lines
+        .iter()
+        .take(2)
+        .map(|l| l.rsplit(['/', '\\']).next().unwrap_or(l.as_str()))
+        .collect();
+    let extra = lines.len().saturating_sub(2);
+    if extra > 0 {
+        Some(format!("{} (+{extra} more)", names.join(", ")))
+    } else {
+        Some(names.join(", "))
+    }
 }
 
 fn sanitize_status(raw: &str) -> String {

@@ -176,19 +176,16 @@ impl OctoApp {
                     let ratio = (p.bytes_done as f32 / p.bytes_total as f32).clamp(0.0, 1.0);
                     self.progress = Some(ratio);
                     self.active_download_lines = p.active_lines;
-                    let pct = ratio * 100.0;
-                    let done_mb = p.bytes_done as f64 / (1024.0 * 1024.0);
-                    let total_mb = p.bytes_total as f64 / (1024.0 * 1024.0);
-                    self.status_line = match p.speed {
-                        Some(ref spd) => format!(
-                            "{} {pct:.1}% ({done_mb:.1} / {total_mb:.1} MB) • {spd}",
-                            p.current_file
-                        ),
-                        None => format!(
-                            "{} {pct:.1}% ({done_mb:.1} / {total_mb:.1} MB)",
-                            p.current_file
-                        ),
-                    };
+                    let done = format_bytes(p.bytes_done);
+                    let total = format_bytes(p.bytes_total);
+                    let mut parts = vec![p.current_file, format!("{done} / {total}")];
+                    if p.files_total > 1 {
+                        parts.push(format!("{}/{} files", p.files_done, p.files_total));
+                    }
+                    if let Some(spd) = p.speed {
+                        parts.push(spd);
+                    }
+                    self.status_line = parts.join(" • ");
                 } else if p.files_total > 0 {
                     self.active_download_lines.clear();
                     self.progress =
@@ -342,5 +339,19 @@ impl OctoApp {
             }
             _ => None,
         }
+    }
+}
+
+fn format_bytes(bytes: u64) -> String {
+    const KB: f64 = 1024.0;
+    const MB: f64 = 1024.0 * 1024.0;
+    const GB: f64 = 1024.0 * 1024.0 * 1024.0;
+    let b = bytes as f64;
+    if b >= GB {
+        format!("{:.1} GB", b / GB)
+    } else if b >= MB {
+        format!("{:.1} MB", b / MB)
+    } else {
+        format!("{:.0} KB", (b / KB).max(1.0))
     }
 }
