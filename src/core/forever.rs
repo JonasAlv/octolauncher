@@ -116,7 +116,7 @@ const FOREVER_PORTAL_LINE: &str = "SET portal \"127.0.0.1\"";
 #[cfg(target_os = "linux")]
 const FOREVER_DXVK_OVERRIDES: &str =
     "WINEDLLOVERRIDES=d3d11=n,b;d3d10core=n,b;d3d12=n,b;d3d12core=n,b";
-const MAX_CONCURRENT_FOREVER_DOWNLOADS: usize = 4;
+const MAX_CONCURRENT_FOREVER_DOWNLOADS: usize = 8;
 
 fn to_windows_path(path: &Path) -> String {
     #[cfg(target_os = "linux")]
@@ -723,6 +723,7 @@ pub async fn import_bnet_forever(bnet_path: &Path, dest_dir: &Path) -> Result<Im
         .unwrap_or("http://forever-dl.octowow.st:18081/forever");
     let client = crate::core::transfer::http_client_builder()
         .connect_timeout(Duration::from_secs(15))
+        .pool_max_idle_per_host(MAX_CONCURRENT_FOREVER_DOWNLOADS * 2)
         .build()?;
 
     let mut outcome = ImportOutcome::Ready;
@@ -778,6 +779,7 @@ where
 
     let client = crate::core::transfer::http_client_builder()
         .connect_timeout(Duration::from_secs(15))
+        .pool_max_idle_per_host(MAX_CONCURRENT_FOREVER_DOWNLOADS * 2)
         .build()?;
 
     let mut total_bytes = manifest.torrent.bytes;
@@ -892,6 +894,7 @@ where
     let torrent_prefix = encode_url_path(&parsed_torrent.name);
 
     if !to_download.is_empty() {
+        to_download.sort_by_key(|f| std::cmp::Reverse(f.length));
         let dl_total_files = to_download.len();
         let dl_total_bytes: u64 = to_download.iter().map(|f| f.length).sum();
         let dl_done_bytes = Arc::new(AtomicU64::new(0));
