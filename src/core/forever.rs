@@ -646,13 +646,14 @@ async fn download_piece_files(
 
 pub async fn import_bnet_forever(bnet_path: &Path, dest_dir: &Path) -> Result<ImportOutcome> {
     let (bnet_root, bnet_game) = {
-        let direct_exe = resolve_path_ci(bnet_path, &["Wow.exe"]);
-        if direct_exe.is_file() {
+        let nested_game = resolve_path_ci(bnet_path, &["_forever_"]);
+        if resolve_path_ci(&nested_game, &["Wow.exe"]).is_file() {
+            (bnet_path.to_path_buf(), nested_game)
+        } else if resolve_path_ci(bnet_path, &["Wow.exe"]).is_file() {
             let root = bnet_path.parent().unwrap_or(bnet_path).to_path_buf();
             (root, bnet_path.to_path_buf())
         } else {
-            let game = resolve_path_ci(bnet_path, &["_forever_"]);
-            (bnet_path.to_path_buf(), game)
+            (bnet_path.to_path_buf(), nested_game)
         }
     };
 
@@ -676,6 +677,8 @@ pub async fn import_bnet_forever(bnet_path: &Path, dest_dir: &Path) -> Result<Im
 
     let dst_data = dest_dir.join("Data");
     let dst_game = dest_dir.join("_forever_");
+    let src_build_info = resolve_path_ci(&bnet_root, &[".build.info"]);
+    let dst_build_info = dest_dir.join(".build.info");
     let src_data_c = src_data.clone();
     let dst_data_c = dst_data.clone();
     let src_game_c = bnet_game.clone();
@@ -684,6 +687,15 @@ pub async fn import_bnet_forever(bnet_path: &Path, dest_dir: &Path) -> Result<Im
     tokio::task::spawn_blocking(move || -> Result<()> {
         clone_dir_recursive(&src_data_c, &dst_data_c, true, &[])?;
         clone_dir_recursive(&src_game_c, &dst_game_c, false, &["Cache", "Logs"])?;
+        if src_build_info.is_file() {
+            std::fs::copy(&src_build_info, &dst_build_info).with_context(|| {
+                format!(
+                    "Failed copying {} -> {}",
+                    src_build_info.display(),
+                    dst_build_info.display()
+                )
+            })?;
+        }
         Ok(())
     })
     .await
