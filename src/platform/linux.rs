@@ -646,26 +646,26 @@ pub async fn run_windows_cli(
     args: &[String],
 ) -> Result<(i32, String)> {
     let (program, full_args, extra_env): (PathBuf, Vec<String>, Vec<(String, String)>) =
-        if has_wine_cachyos() {
-            let wine_prefix = prefix_dir("wine-cachyos")?;
-            std::fs::create_dir_all(&wine_prefix)?;
-            let mut a = vec![exe_path.to_string_lossy().into_owned()];
-            a.extend(args.iter().cloned());
-            (
-                PathBuf::from(WINE_CACHYOS_BIN),
-                a,
-                vec![(
-                    "WINEPREFIX".to_string(),
-                    wine_prefix.to_string_lossy().into_owned(),
-                )],
-            )
-        } else if has_system_wine() {
+        if has_system_wine() {
             let wine_prefix = prefix_dir("wine")?;
             std::fs::create_dir_all(&wine_prefix)?;
             let mut a = vec![exe_path.to_string_lossy().into_owned()];
             a.extend(args.iter().cloned());
             (
                 PathBuf::from("wine"),
+                a,
+                vec![(
+                    "WINEPREFIX".to_string(),
+                    wine_prefix.to_string_lossy().into_owned(),
+                )],
+            )
+        } else if has_wine_cachyos() {
+            let wine_prefix = prefix_dir("wine-cachyos")?;
+            std::fs::create_dir_all(&wine_prefix)?;
+            let mut a = vec![exe_path.to_string_lossy().into_owned()];
+            a.extend(args.iter().cloned());
+            (
+                PathBuf::from(WINE_CACHYOS_BIN),
                 a,
                 vec![(
                     "WINEPREFIX".to_string(),
