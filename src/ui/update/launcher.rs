@@ -175,24 +175,20 @@ impl OctoApp {
                 if p.bytes_total > 0 {
                     let ratio = (p.bytes_done as f32 / p.bytes_total as f32).clamp(0.0, 1.0);
                     self.progress = Some(ratio);
-                    if !p.active_lines.is_empty() {
-                        self.active_download_lines = p.active_lines;
-                    } else {
-                        self.active_download_lines.clear();
-                        let pct = ratio * 100.0;
-                        let done_mb = p.bytes_done as f64 / (1024.0 * 1024.0);
-                        let total_mb = p.bytes_total as f64 / (1024.0 * 1024.0);
-                        self.status_line = match p.speed {
-                            Some(ref spd) => format!(
-                                "{} {pct:.1}% ({done_mb:.1} / {total_mb:.1} MB) • {spd}",
-                                p.current_file
-                            ),
-                            None => format!(
-                                "{} {pct:.1}% ({done_mb:.1} / {total_mb:.1} MB)",
-                                p.current_file
-                            ),
-                        };
-                    }
+                    self.active_download_lines = p.active_lines;
+                    let pct = ratio * 100.0;
+                    let done_mb = p.bytes_done as f64 / (1024.0 * 1024.0);
+                    let total_mb = p.bytes_total as f64 / (1024.0 * 1024.0);
+                    self.status_line = match p.speed {
+                        Some(ref spd) => format!(
+                            "{} {pct:.1}% ({done_mb:.1} / {total_mb:.1} MB) • {spd}",
+                            p.current_file
+                        ),
+                        None => format!(
+                            "{} {pct:.1}% ({done_mb:.1} / {total_mb:.1} MB)",
+                            p.current_file
+                        ),
+                    };
                 } else if p.files_total > 0 {
                     self.active_download_lines.clear();
                     self.progress =

@@ -302,26 +302,23 @@ pub fn footer(app: &mut OctoApp, shell_ui: &mut Ui, p: Palette) {
                         .color(p.accent_fg),
                 );
             });
-            if app.active_download_lines.is_empty() {
+            ui.add(
+                egui::Label::new(
+                    RichText::new(sanitize_status(&app.status_line))
+                        .size(theme::FONT_MICRO)
+                        .color(p.text_primary),
+                )
+                .truncate(),
+            );
+            for line in app.active_download_lines.iter().take(2) {
                 ui.add(
                     egui::Label::new(
-                        RichText::new(sanitize_status(&app.status_line))
+                        RichText::new(sanitize_status(line))
                             .size(theme::FONT_MICRO)
                             .color(p.text_secondary),
                     )
                     .truncate(),
                 );
-            } else {
-                for line in app.active_download_lines.iter().take(3) {
-                    ui.add(
-                        egui::Label::new(
-                            RichText::new(sanitize_status(line))
-                                .size(theme::FONT_MICRO)
-                                .color(p.text_secondary),
-                        )
-                        .truncate(),
-                    );
-                }
             }
         } else {
             ui.horizontal(|ui| {
